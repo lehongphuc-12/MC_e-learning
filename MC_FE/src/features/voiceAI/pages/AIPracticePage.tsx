@@ -36,6 +36,7 @@ import type {
   AIPracticeHistoryItem,
   AIPracticeResult,
 } from '../types/aiPracticeTypes';
+import { lessonApi } from '@/features/courses/api/lessonApi';
 
 const MAX_AUDIO_SIZE = 20 * 1024 * 1024;
 const HISTORY_PAGE_SIZE = 10;
@@ -117,7 +118,9 @@ export function AIPracticePage() {
   >('record');
 
   const [fileError, setFileError] = useState('');
-
+const [isSpeakingLesson, setIsSpeakingLesson] = useState(false);
+const [checkingLesson, setCheckingLesson] = useState(true);
+const [lessonError, setLessonError] = useState('');
   const {
     result,
     loading,
@@ -176,6 +179,58 @@ export function AIPracticePage() {
 
   const validLesson =
     Number.isInteger(lessonId) && lessonId > 0;
+    useEffect(() => {
+  let cancelled = false;
+
+  const checkSpeakingLesson = async () => {
+    setCheckingLesson(true);
+    setIsSpeakingLesson(false);
+    setLessonError('');
+
+    try {
+      if (!validCourse || !validLesson) {
+        return;
+      }
+
+      const lessons =
+        await lessonApi.getLessonsByCourseId(courseId);
+
+      const currentLesson = lessons.find(
+        (lesson) => lesson.lessonId === lessonId
+      );
+
+      if (cancelled) return;
+
+      if (
+        !currentLesson ||
+        currentLesson.lessonType !== 'ASSIGNMENT'
+      ) {
+        setLessonError(
+          'Chỉ được luyện AI trong bài tập Speaking.'
+        );
+        return;
+      }
+
+      setIsSpeakingLesson(true);
+    } catch {
+      if (!cancelled) {
+        setLessonError(
+          'Không thể kiểm tra thông tin bài tập.'
+        );
+      }
+    } finally {
+      if (!cancelled) {
+        setCheckingLesson(false);
+      }
+    }
+  };
+
+  void checkSpeakingLesson();
+
+  return () => {
+    cancelled = true;
+  };
+}, [courseId, lessonId, validCourse, validLesson]);
 
   // =========================
   // TELEPROMPTER PREFILL
@@ -378,22 +433,35 @@ export function AIPracticePage() {
   };
 
   const handleSubmit = async () => {
-    if (
-      !audio ||
-      loading ||
-      !validCourse ||
-      !validLesson
-    ) {
-      return;
-    }
+  if (
+    !audio ||
+    loading ||
+    checkingLesson ||
+    !isSpeakingLesson ||
+    !validCourse ||
+    !validLesson
+  ) {
+    return;
+  }
 
-    await submit(
-      courseId,
-      lessonId,
-      audio,
-      expectedText
+  const text = expectedText.trim();
+
+  if (text.length > 5000) {
+    setFileError(
+      'Kịch bản không được vượt quá 5000 ký tự.'
     );
-  };
+    return;
+  }
+
+  setFileError('');
+
+  await submit(
+    courseId,
+    lessonId,
+    audio,
+    text
+  );
+};
 
   // =========================
   // HISTORY HANDLERS
@@ -605,7 +673,12 @@ export function AIPracticePage() {
                       </div>
                     </div>}
                     {audioUrl && <audio className="h-9 w-full" controls src={audioUrl}/>}
-                    <button type="button" disabled={!audio||loading} onClick={()=>void handleSubmit()} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#1559ff] px-5 py-3 text-sm font-black text-white shadow-[0_6px_14px_rgba(21,89,255,.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0647e0] hover:shadow-[0_9px_22px_rgba(21,89,255,.3)] active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[#b7c9e7] disabled:shadow-none">{loading?<Loader2 size={18} className="animate-spin"/>:<Sparkles size={18}/>} {loading?'AI đang phân tích...':'Phân tích giọng nói với AI'}</button>
+                    <button type="button" disabled={
+  !audio ||
+  loading ||
+  checkingLesson ||
+  !isSpeakingLesson
+} onClick={()=>void handleSubmit()} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#1559ff] px-5 py-3 text-sm font-black text-white shadow-[0_6px_14px_rgba(21,89,255,.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0647e0] hover:shadow-[0_9px_22px_rgba(21,89,255,.3)] active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[#b7c9e7] disabled:shadow-none">{loading?<Loader2 size={18} className="animate-spin"/>:<Sparkles size={18}/>} {loading?'AI đang phân tích...':'Phân tích giọng nói với AI'}</button>
                     {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
                     {result && <button type="button" onClick={()=>switchPageTab('feedback')} className="w-full rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-bold text-emerald-700">Đã có kết quả — Xem nhận xét AI →</button>}
                   </div>
