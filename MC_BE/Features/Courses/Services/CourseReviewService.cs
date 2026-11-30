@@ -33,11 +33,29 @@ public sealed class CourseReviewService : ICourseReviewService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<CourseReviewListDto?> GetPublishedReviewsAsync(int courseId, int page, int pageSize)
+    public async Task<CourseReviewListDto?> GetVisibleReviewsAsync(int courseId, int? viewerLearnerId, int page, int pageSize)
     {
-        var courseExists = await _courseRepository.AnyAsync(course =>
-            course.CourseId == courseId && course.Status == CourseStatus.PUBLISHED);
-        if (!courseExists) return null;
+        var status = await _courseRepository.GetQueryable()
+            .AsNoTracking()
+            .Where(course => course.CourseId == courseId)
+            .Select(course => (CourseStatus?)course.Status)
+            .FirstOrDefaultAsync();
+        if (!status.HasValue) return null;
+
+        if (status.Value != CourseStatus.PUBLISHED)
+        {
+            // Archived-course reviews are private to learners who completed that course.
+            if (status.Value != CourseStatus.ARCHIVED || !viewerLearnerId.HasValue)
+                return null;
+
+            var completedCourse = await _certificateRepository.GetQueryable()
+                .AsNoTracking()
+                .AnyAsync(certificate => certificate.Status == "ACTIVE"
+                    && certificate.Enrollment.LearnerId == viewerLearnerId.Value
+                    && certificate.Enrollment.CourseId == courseId);
+            if (!completedCourse) return null;
+        }
+
         return await BuildListAsync(courseId, page, pageSize);
     }
 

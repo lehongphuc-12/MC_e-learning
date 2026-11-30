@@ -17,7 +17,6 @@ import {
   Home,
   Mic2,
   MessageSquare,
-  Clock3,
   Activity,
   Headset,
 } from 'lucide-react';
@@ -98,12 +97,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       id: 'reviews' as AdminTabType,
       label: 'Đánh Giá Khóa Học',
       icon: ShieldAlert,
-      badge: null,
-    },
-    {
-      id: 'access-extensions' as AdminTabType,
-      label: 'Gia hạn quyền học',
-      icon: Clock3,
       badge: null,
     },
     { id: 'support-requests' as AdminTabType, label: 'Yêu cầu hỗ trợ', icon: Headset, badge: null },

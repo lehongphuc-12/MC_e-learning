@@ -15,7 +15,6 @@ import {
   RevenueDataPoint,
   defaultPlatformSettings,
   emptyAdminStats,
-  AccessExtensionRequest,
   ActivityLogItem,
   SupportRequest,
 } from '../types/adminTypes';
@@ -44,16 +43,6 @@ export const adminApi = {
   },
   async replySupportRequest(id: number, body: string, isInternalNote: boolean) {
     await request(`/admin/support-requests/${id}/messages`, { method: 'POST', body: JSON.stringify({ body, isInternalNote }) });
-  },
-  async getPendingAccessExtensions(): Promise<AccessExtensionRequest[]> {
-    const res = await request<{ success: boolean; data: AccessExtensionRequest[] }>('/enrollments/access-extensions/pending');
-    return res.data ?? [];
-  },
-
-  async decideAccessExtension(requestId: number, approve: boolean, grantedDays: number, decisionNote: string): Promise<void> {
-    await request(`/enrollments/access-extensions/${requestId}/${approve ? 'approve' : 'reject'}`, {
-      method: 'POST', body: JSON.stringify({ grantedDays, decisionNote }),
-    });
   },
   async getCourseGiftPolicy(): Promise<CourseGiftPolicy> {
     const res = await request<{ success: boolean; data: CourseGiftPolicy }>('/admin/courses/gift-policy');

@@ -136,7 +136,6 @@ export const CourseForm: React.FC<CourseFormProps> = ({
   const [thumbnailMode, setThumbnailMode] = useState<'url' | 'upload'>('url');
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
   const [thumbnailUploadError, setThumbnailUploadError] = useState<string | null>(null);
-  const [approvalFormError, setApprovalFormError] = useState<string | null>(null);
   const [syllabusFile, setSyllabusFile] = useState<File | undefined>();
   const [approvedSyllabus, setApprovedSyllabus] = useState<SyllabusVersion | null>(null);
   const [syllabusChoice, setSyllabusChoice] = useState<'KEEP_APPROVED' | 'UPLOAD_NEW'>('UPLOAD_NEW');
@@ -592,44 +591,6 @@ export const CourseForm: React.FC<CourseFormProps> = ({
               {isSubmitting ? 'Đang lưu khóa học...' : isEditMode ? 'Lưu thay đổi' : 'Lưu bản nháp'}
             </button>
 
-            <button
-              id="course-form-submit-approval-btn"
-              type="button"
-              disabled={isSubmitting || isUploadingThumbnail}
-      onClick={handleSubmit((data) => {
-                if (approvedSyllabus && syllabusChoice === 'UPLOAD_NEW' && !syllabusFile
-                    && currentSyllabus?.syllabusVersionId === approvedSyllabus.syllabusVersionId) {
-                  setApprovalFormError('Hãy chọn tải lên syllabus mới hoặc chọn giữ lại phiên bản đã duyệt trước khi gửi Admin.');
-                  return;
-                }
-                setApprovalFormError(null);
-                onSubmit({
-                  ...data,
-                  syllabusFile,
-                  keepApprovedSyllabus: !!approvedSyllabus && syllabusChoice === 'KEEP_APPROVED',
-                  submitForApproval: true,
-                } as any);
-              }, () => {
-                const missing: string[] = [];
-                if ((watchedValues.title ?? '').trim().length < 3) missing.push('Nhập tên khóa học (ít nhất 3 ký tự).');
-                if (!watchedValues.isFree && Number(watchedValues.price) <= 0) missing.push('Chọn khóa miễn phí hoặc nhập học phí lớn hơn 0 VNĐ.');
-                if (errors.thumbnailUrl) missing.push('Kiểm tra lại đường dẫn ảnh đại diện.');
-                setApprovalFormError(`Hãy hoàn tất thông tin bắt buộc trước khi gửi duyệt. ${missing.join(' ')}`);
-              })}
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-amber-500/25 hover:from-amber-600 hover:to-orange-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Đang gửi...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  Gửi Admin duyệt ngay
-                </>
-              )}
-            </button>
           </div>
         </div>
 
@@ -727,15 +688,6 @@ export const CourseForm: React.FC<CourseFormProps> = ({
         </div>
       </div>
 
-      {approvalFormError && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setApprovalFormError(null); }}>
-          <section className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="approval-form-error-title">
-            <h2 id="approval-form-error-title" className="text-lg font-extrabold text-slate-900">Chưa đủ thông tin khóa học</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{approvalFormError}</p>
-            <div className="mt-5 flex justify-end"><button type="button" autoFocus onClick={() => setApprovalFormError(null)} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">Đã hiểu</button></div>
-          </section>
-        </div>
-      )}
     </form>
   );
 };
