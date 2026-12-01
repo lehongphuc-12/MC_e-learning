@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { INSTRUCTOR_SPEAKING_ROUTES } from './speaking/speakingRoutes';
 import {
   Mic2,
   UploadCloud,
@@ -34,6 +35,7 @@ import {
   Headphones,
   Clock,
   Lightbulb,
+  Video,
 } from 'lucide-react';
 import { speakingApi } from '../../api/speakingApi';
 import { courseApi } from '../../api/courseApi';
@@ -42,6 +44,7 @@ import { lessonApi } from '../../api/lessonApi';
 import {
   SpeakingLevel,
   SpeakingScope,
+  SpeakingSubmissionFormat,
   ParsePreviewDto,
   SpeakingScriptDto,
   BackgroundMusicDto,
@@ -105,9 +108,12 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
   onToast,
 }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams<{ id?: string }>();
   const [searchParams] = useSearchParams();
   const isEditMode = Boolean(id);
+  const returnPath =
+    (location.state as { from?: string } | null)?.from || INSTRUCTOR_SPEAKING_ROUTES.list;
 
   // Core Form States
   const [scope, setScope] = useState<SpeakingScope>(
@@ -119,6 +125,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
   const [selectedModuleId, setSelectedModuleId] = useState<number | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<number | null>(null);
   const [scriptType, setScriptType] = useState<'Scripted' | 'OpenPrompt'>('Scripted');
+  const [submissionFormat, setSubmissionFormat] = useState<SpeakingSubmissionFormat>('Audio');
   const [promptContent, setPromptContent] = useState('');
   const [structureHints, setStructureHints] = useState('');
   const [targetDurationSeconds, setTargetDurationSeconds] = useState<number | ''>('');
@@ -237,6 +244,12 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
             setScope(s.scope || 'FINAL');
             const isOP = s.scriptType === 'OpenPrompt' || s.scriptType === 2;
             setScriptType(isOP ? 'OpenPrompt' : 'Scripted');
+            const rawFormat = String(s.submissionFormat ?? (s as any).SubmissionFormat ?? 'Audio');
+            setSubmissionFormat(
+              rawFormat === 'Video' || rawFormat === 'Both'
+                ? rawFormat
+                : 'Audio'
+            );
             setPromptContent(s.promptContent || '');
             setStructureHints(s.structureHints || '');
             setTargetDurationSeconds(s.targetDurationSeconds ?? '');
@@ -420,25 +433,58 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
     }
   };
 
-  // Sample Audio Handlers
+  // Sample Media (Audio/Video) Handlers
+  const isSampleVideo = useMemo(() => {
+    if (sampleAudioFile) {
+      const ext = sampleAudioFile.name.split('.').pop()?.toLowerCase() || '';
+      return sampleAudioFile.type.startsWith('video/') || ['mp4', 'mov', 'webm', 'm4v'].includes(ext);
+    }
+    if (sampleAudioPreviewUrl) {
+      const cleanUrl = sampleAudioPreviewUrl.split('?')[0].toLowerCase();
+      return /\.(mp4|mov|webm|m4v)$/.test(cleanUrl);
+    }
+    return false;
+  }, [sampleAudioFile, sampleAudioPreviewUrl]);
+
   const handleSampleAudioChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      const isVideo = file.type.startsWith('video/') || ['mp4', 'mov', 'webm', 'm4v'].includes(ext);
+      const maxSize = isVideo ? 100 * 1024 * 1024 : 25 * 1024 * 1024;
+      if (file.size > maxSize) {
+        onToast?.(
+          'File quá lớn',
+          isVideo ? 'Video mẫu tối đa 100MB.' : 'Audio mẫu tối đa 25MB.',
+          'warning'
+        );
+        return;
+      }
+      if (sampleAudioPreviewUrl && sampleAudioPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(sampleAudioPreviewUrl);
+      }
       setSampleAudioFile(file);
       const preview = URL.createObjectURL(file);
       setSampleAudioPreviewUrl(preview);
-      onToast?.('Đã chọn file audio mẫu', `File: ${file.name}`, 'info');
+      onToast?.(
+        isVideo ? 'Đã chọn file video mẫu' : 'Đã chọn file audio mẫu',
+        `File: ${file.name}`,
+        'info'
+      );
     }
   };
 
   const handleRemoveSampleAudio = () => {
+    if (sampleAudioPreviewUrl && sampleAudioPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(sampleAudioPreviewUrl);
+    }
     setSampleAudioFile(null);
     setSampleAudioPreviewUrl(null);
     setSampleAudioUrl(null);
     if (sampleAudioInputRef.current) {
       sampleAudioInputRef.current.value = '';
     }
-    onToast?.('Đã gỡ bỏ audio mẫu', 'Audio mẫu sẽ được xóa khi lưu bài tập.', 'info');
+    onToast?.('Đã gỡ bỏ file mẫu', 'File mẫu sẽ được xóa khi lưu bài tập.', 'info');
   };
 
   // Parsing file kịch bản
@@ -682,6 +728,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
           courseId: selectedCourseId,
           scope,
           scriptType,
+          submissionFormat,
           promptContent: scriptType === 'OpenPrompt' ? promptContent.trim() : null,
           structureHints: scriptType === 'OpenPrompt' && structureHints.trim() ? structureHints.trim() : null,
           targetDurationSeconds: scriptType === 'OpenPrompt' && Number(targetDurationSeconds) > 0 ? Number(targetDurationSeconds) : null,
@@ -701,7 +748,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
 
         if (res.success) {
           onToast?.('Cập nhật thành công!', 'Bài tập luyện nói đã được lưu thành công.', 'success');
-          navigate('/instructor/speaking-assignments');
+          navigate(returnPath);
         } else {
           setErrorMsg(res.message || 'Không thể cập nhật bài tập nói.');
         }
@@ -710,6 +757,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
           courseId: selectedCourseId,
           scope,
           scriptType,
+          submissionFormat,
           promptContent: scriptType === 'OpenPrompt' ? promptContent.trim() : null,
           structureHints: scriptType === 'OpenPrompt' && structureHints.trim() ? structureHints.trim() : null,
           targetDurationSeconds: scriptType === 'OpenPrompt' && Number(targetDurationSeconds) > 0 ? Number(targetDurationSeconds) : null,
@@ -728,7 +776,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
 
         if (res.success) {
           onToast?.('Tạo bài nói thành công!', 'Bài tập luyện nói 3 cấp độ đã được xuất bản.', 'success');
-          navigate('/instructor/speaking-assignments');
+          navigate(returnPath);
         } else {
           setErrorMsg(res.message || 'Không thể tạo bài tập nói.');
         }
@@ -875,9 +923,9 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
             <div className="flex items-start gap-4">
               <button
                 type="button"
-                onClick={() => navigate('/instructor/speaking-assignments')}
+                onClick={() => navigate(returnPath)}
                 className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white hover:bg-white/20 hover:border-white/30 transition-all cursor-pointer shadow-xs"
-                title="Quay lại danh sách"
+                title="Quay lại"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
@@ -922,7 +970,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
             <div className="flex items-center gap-3 self-end md:self-center">
               <button
                 type="button"
-                onClick={() => navigate('/instructor/speaking-assignments')}
+                onClick={() => navigate(returnPath)}
                 className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition-all cursor-pointer"
               >
                 Hủy bỏ
@@ -1626,6 +1674,78 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                   </p>
                 </button>
               </div>
+
+              {/* Hình thức nộp bài của học viên */}
+              <div className="mt-5 pt-5 border-t border-slate-100">
+                <div className="mb-3">
+                  <h3 className="text-xs font-bold text-slate-800">Hình thức nộp bài của học viên</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Quy định định dạng bài nói học viên được phép nộp (Audio, Video hoặc tự chọn)
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Hình thức nộp bài của học viên">
+                  {[
+                    {
+                      value: 'Audio' as SpeakingSubmissionFormat,
+                      title: 'Chỉ nộp Audio',
+                      badge: 'Mặc định',
+                      desc: 'Học viên ghi âm trực tiếp trên web hoặc tải lên file âm thanh (.mp3, .wav).',
+                      icon: <Mic2 className="h-4 w-4 text-blue-600" />,
+                      activeBorder: 'border-blue-600 bg-blue-50/50',
+                      checkColor: 'text-blue-600',
+                    },
+                    {
+                      value: 'Video' as SpeakingSubmissionFormat,
+                      title: 'Chỉ nộp Video',
+                      badge: null,
+                      desc: 'Học viên sử dụng máy cuộn chữ để quay hình bên ngoài và tải lên file video (.mp4).',
+                      icon: <Video className="h-4 w-4 text-indigo-600" />,
+                      activeBorder: 'border-indigo-600 bg-indigo-50/50',
+                      checkColor: 'text-indigo-600',
+                    },
+                    {
+                      value: 'Both' as SpeakingSubmissionFormat,
+                      title: 'Học viên tự chọn',
+                      badge: 'Audio hoặc Video',
+                      desc: 'Hiển thị cả hai phương thức để học viên linh hoạt lựa chọn khi nộp bài.',
+                      icon: <Layers className="h-4 w-4 text-emerald-600" />,
+                      activeBorder: 'border-emerald-600 bg-emerald-50/50',
+                      checkColor: 'text-emerald-600',
+                    },
+                  ].map((option) => {
+                    const isSelected = submissionFormat === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => setSubmissionFormat(option.value)}
+                        className={`relative flex flex-col p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? `${option.activeBorder} shadow-xs`
+                            : 'border-slate-200 bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-black text-slate-900">
+                            {option.icon}
+                            <span>{option.title}</span>
+                          </span>
+                          {isSelected && <CheckCircle2 className={`h-4 w-4 shrink-0 ${option.checkColor}`} />}
+                        </div>
+                        {option.badge && (
+                          <span className="inline-block w-fit mb-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                            {option.badge}
+                          </span>
+                        )}
+                        <p className="text-[11px] text-slate-500 leading-relaxed">{option.desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             {scriptType === 'OpenPrompt' ? (
@@ -1691,7 +1811,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                         step={10}
                         value={targetDurationSeconds ?? ''}
                         onChange={(e) => {
-                          const val = e.target.value ? Number(e.target.value) : null;
+                          const val = e.target.value ? Number(e.target.value) : '';
                           setTargetDurationSeconds(val);
                         }}
                         placeholder="120"
@@ -1885,11 +2005,11 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                   </div>
                   <div>
                     <h2 className="text-sm font-bold text-slate-900">
-                      Hướng dẫn & Audio đọc mẫu từ giảng viên{' '}
+                      Hướng dẫn & Bài mẫu từ giảng viên{' '}
                       <span className="text-xs font-normal text-slate-400">(Không bắt buộc)</span>
                     </h2>
                     <p className="text-[11px] text-slate-500">
-                      Cung cấp audio đọc mẫu và lưu ý về ngữ điệu, cảm xúc cho học viên
+                      Cung cấp audio hoặc video dẫn mẫu và lưu ý về ngữ điệu, phong thái cho học viên
                     </p>
                   </div>
                 </div>
@@ -1902,11 +2022,16 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
               </div>
 
               <div className="space-y-4">
-                {/* 1. Audio đọc mẫu */}
+                {/* 1. File mẫu (Audio hoặc Video) */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Volume2 className="h-3.5 w-3.5 text-indigo-600" /> Audio giảng viên đọc mẫu (.mp3, .wav, .m4a, .aac)
+                      {isSampleVideo ? (
+                        <Video className="h-3.5 w-3.5 text-indigo-600" />
+                      ) : (
+                        <Volume2 className="h-3.5 w-3.5 text-indigo-600" />
+                      )}
+                      File mẫu của giảng viên (Audio hoặc Video)
                     </span>
                     {sampleAudioPreviewUrl && (
                       <button
@@ -1924,11 +2049,23 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-indigo-950 flex items-center gap-1.5">
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          {sampleAudioFile ? `File mới chọn: ${sampleAudioFile.name}` : 'File audio mẫu hiện tại trên hệ thống'}
+                          {sampleAudioFile
+                            ? `File mới chọn: ${sampleAudioFile.name}`
+                            : isSampleVideo
+                            ? 'File video mẫu hiện tại trên hệ thống'
+                            : 'File audio mẫu hiện tại trên hệ thống'}
                         </span>
                         <span className="text-[10px] text-indigo-500 font-medium">Sẵn sàng phát</span>
                       </div>
-                      <audio controls src={sampleAudioPreviewUrl} className="w-full h-9 rounded-lg" />
+                      {isSampleVideo ? (
+                        <video
+                          controls
+                          src={sampleAudioPreviewUrl}
+                          className="w-full max-h-72 rounded-xl bg-black border border-indigo-100"
+                        />
+                      ) : (
+                        <audio controls src={sampleAudioPreviewUrl} className="w-full h-9 rounded-lg" />
+                      )}
                       <div className="flex items-center justify-between pt-1">
                         <span className="text-[11px] text-slate-500">
                           {sampleAudioFile ? 'File sẽ tự động tải lên khi bạn nhấn Lưu / Xuất bản.' : 'Bạn có thể tải file khác để thay thế.'}
@@ -1943,7 +2080,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                         <input
                           ref={sampleAudioInputRef}
                           type="file"
-                          accept="audio/*"
+                          accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.wav,.m4a,.aac,.mp4,.mov,.webm"
                           onChange={handleSampleAudioChange}
                           className="hidden"
                         />
@@ -1957,7 +2094,7 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                       <input
                         ref={sampleAudioInputRef}
                         type="file"
-                        accept="audio/*"
+                        accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.wav,.m4a,.aac,.mp4,.mov,.webm"
                         onChange={handleSampleAudioChange}
                         className="hidden"
                       />
@@ -1966,10 +2103,10 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
                           <UploadCloud className="h-4 w-4 text-indigo-600" />
                         </div>
                         <p className="text-xs font-bold text-slate-700">
-                          Chọn hoặc kéo thả file âm thanh đọc mẫu vào đây
+                          Chọn hoặc kéo thả file Audio hoặc Video mẫu vào đây
                         </p>
                         <p className="text-[11px] text-slate-400">
-                          Hỗ trợ MP3, WAV, M4A, AAC (Dung lượng khuyến nghị dưới 20MB)
+                          Hỗ trợ Audio (.mp3, .wav, .m4a — tối đa 25MB) hoặc Video (.mp4, .mov, .webm — tối đa 100MB)
                         </p>
                       </div>
                     </div>
