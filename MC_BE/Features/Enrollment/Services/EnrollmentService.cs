@@ -6,6 +6,7 @@ using MC_BE.Core.DTOs;
 using MC_BE.Core.Entities;
 using MC_BE.Core.Enums;
 using MC_BE.Features.Courses.Services.Interfaces;
+using MC_BE.Features.Learning.Services;
 using MC_BE.Shared.Data;
 using MC_BE.Shared.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -500,17 +501,51 @@ public class EnrollmentService : IEnrollmentService
         var userIds = enrollments.Select(e => e.LearnerId).Distinct().ToList();
         var users = await _context.Users.AsNoTracking().Where(u => userIds.Contains(u.UserId))
             .ToDictionaryAsync(u => u.UserId);
-        var modules = await _context.Modules.AsNoTracking().Where(m => m.CourseId == courseId).Select(m => m.ModuleId).ToListAsync();
+        var moduleRows = await _context.Modules.AsNoTracking().Where(m => m.CourseId == courseId)
+            .OrderBy(m => m.OrderIndex).ThenBy(m => m.ModuleId)
+            .Select(m => new { m.ModuleId, m.OrderIndex }).ToListAsync();
+        var modules = moduleRows.Select(m => m.ModuleId).ToList();
+        var orderedModuleIds = modules;
         var lessons = await _context.Lessons.AsNoTracking().Where(l => l.CourseId == courseId && l.Status == LessonStatus.ACTIVE && !l.IsRemedial).ToListAsync();
         var lessonIds = lessons.Select(l => l.LessonId).ToList();
+        var videoLessons = await _context.Lessons.AsNoTracking()
+            .Where(l => l.CourseId == courseId && l.Status == LessonStatus.ACTIVE &&
+                l.CourseMaterials.Any(m => m.MaterialType == MaterialType.VIDEO &&
+                    ((m.ObjectKey != null && m.ObjectKey != "") || (m.FileUrl != null && m.FileUrl != ""))))
+            .Select(l => new { l.LessonId, l.ModuleId, l.OrderIndex }).ToListAsync();
+        var videoLessonNodes = videoLessons
+            .Select(l => new QuizDeadlinePolicy.VideoLesson(l.LessonId, l.ModuleId, l.OrderIndex))
+            .ToList();
 
         var quizzes = await _context.Quizzes.AsNoTracking()
             .Where(q => (q.Status == QuizStatus.ACTIVE ||
                     (q.Status == QuizStatus.INACTIVE && q.AvailableUntil.HasValue && q.AvailableUntil.Value <= now)) &&
                 !q.IsRemedial &&
                 (q.CourseId == courseId || (q.ModuleId.HasValue && modules.Contains(q.ModuleId.Value)) || (q.LessonId.HasValue && lessonIds.Contains(q.LessonId.Value))))
-            .Select(q => new { q.QuizId, q.Title, q.AvailableUntil, q.MaxAttempts })
+            .Select(q => new { q.QuizId, q.Title, q.AvailableUntil, q.MaxAttempts, q.Purpose, q.LessonId, q.ModuleId })
             .ToListAsync();
+        var progressLessonIds = quizzes
+            .Select(q => QuizDeadlinePolicy.ResolveAnchorLessonId(q.Purpose, q.LessonId, q.ModuleId,
+                orderedModuleIds, videoLessonNodes))
+            .Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
+        var completionByLearnerAndLesson = new Dictionary<(int LearnerId, int LessonId), DateTime>();
+        if (progressLessonIds.Count > 0)
+        {
+            var completionRows = await _context.LessonProgresses.AsNoTracking()
+                .Where(p => progressLessonIds.Contains(p.LessonId) && userIds.Contains(p.Enrollment.LearnerId) &&
+                    p.Enrollment.CourseId == courseId && p.Enrollment.Status != "PENDING_PAYMENT" &&
+                    (p.IsCompleted || p.Status == LessonProgressStatus.COMPLETED))
+                .Select(p => new
+                {
+                    LearnerId = p.Enrollment.LearnerId,
+                    p.LessonId,
+                    CompletedAt = p.CompletedAt ?? p.UpdatedAt
+                })
+                .ToListAsync();
+            completionByLearnerAndLesson = completionRows
+                .GroupBy(p => (p.LearnerId, p.LessonId))
+                .ToDictionary(group => group.Key, group => group.Min(p => p.CompletedAt));
+        }
         var scripts = await _context.SpeakingScripts.AsNoTracking()
             .Where(s => s.CourseId == courseId && s.Status == SpeakingScriptStatus.PUBLISHED && !s.IsRemedial)
             .Select(s => new { s.ScriptId, s.Title, s.DueAt })
@@ -537,12 +572,19 @@ public class EnrollmentService : IEnrollmentService
                 var latestScore = latest?.Score;
                 var hasPassed = attempts.Any(a => a.ResultStatus == QuizAttemptStatus.PASSED);
                 var attemptLimitReached = quiz.MaxAttempts > 0 && attempts.Count(a => a.SubmittedAt.HasValue) >= quiz.MaxAttempts && !hasPassed;
-                var assessmentStatus = ResolveAssessmentStatus(hasPassed, pending, latest?.ResultStatus?.ToString(), attempts.Any(a => a.SubmittedAt.HasValue), quiz.AvailableUntil, now);
+                var anchorLessonId = QuizDeadlinePolicy.ResolveAnchorLessonId(
+                    quiz.Purpose, quiz.LessonId, quiz.ModuleId, orderedModuleIds, videoLessonNodes);
+                DateTime? completedAt = anchorLessonId.HasValue && completionByLearnerAndLesson.TryGetValue(
+                    (enrollment.LearnerId, anchorLessonId.Value), out var learnerVideoCompletedAt)
+                    ? learnerVideoCompletedAt
+                    : null;
+                var quizDueAt = QuizDeadlinePolicy.ResolveDueAt(quiz.Purpose, completedAt, quiz.AvailableUntil);
+                var assessmentStatus = ResolveAssessmentStatus(hasPassed, pending, latest?.ResultStatus?.ToString(), attempts.Any(a => a.SubmittedAt.HasValue), quizDueAt, now);
                 assessments.Add(new StudentAssessmentInsightDto
                 {
                     AssessmentType = "QUIZ", AssessmentId = quiz.QuizId, Title = quiz.Title,
                     BestScore = bestScore, LatestScore = latestScore, MaxAttempts = quiz.MaxAttempts,
-                    AttemptLimitReached = attemptLimitReached, DueAt = quiz.AvailableUntil,
+                    AttemptLimitReached = attemptLimitReached, DueAt = quizDueAt,
                     LastSubmittedAt = attempts.Where(a => a.SubmittedAt.HasValue).Select(a => a.SubmittedAt).Max(),
                     AttemptCount = attempts.Count(a => a.SubmittedAt.HasValue),
                     Status = assessmentStatus
