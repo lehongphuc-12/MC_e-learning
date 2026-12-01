@@ -189,7 +189,7 @@ export const useCoursesQuery = () => {
 // GET /courses/learned-courses
 // ============================================================
 
-export const useLearnedCoursesQuery = () => {
+export const useLearnedCoursesQuery = (enabled: boolean = true) => {
   return useQuery({
     queryKey:
       COURSE_QUERY_KEYS.learned,
@@ -250,6 +250,7 @@ export const useLearnedCoursesQuery = () => {
       }));
     },
 
+    enabled,
     staleTime: 1000 * 10,
 
   });
@@ -377,7 +378,7 @@ export function mapRecommendedToUICourse(
 // GET /courses/recommendations?top=3
 // ============================================================
 
-export const useRecommendedCoursesQuery = (top: number = 3) => {
+export const useRecommendedCoursesQuery = (top: number = 3, enabled: boolean = true) => {
   return useQuery({
     queryKey: COURSE_QUERY_KEYS.recommended(top),
     queryFn: async () => {
@@ -389,6 +390,7 @@ export const useRecommendedCoursesQuery = (top: number = 3) => {
         return [];
       }
     },
+    enabled,
     staleTime: 1000 * 60 * 3, // 3 minutes cache
   });
 };
