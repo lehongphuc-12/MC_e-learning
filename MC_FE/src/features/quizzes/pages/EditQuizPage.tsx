@@ -1267,9 +1267,9 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
     return (
 
-      <div className="min-h-[60vh] bg-slate-50 px-4 py-10">
+      <div className="min-h-[60vh] bg-slate-50 px-4 py-10 max-md:px-3 max-md:py-6">
 
-        <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 text-center shadow-sm max-md:p-4 max-md:break-words">
 
           <h1 className="text-xl font-bold text-slate-900">
 
@@ -1289,7 +1289,7 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
             onClick={() => navigate(-1)}
 
-            className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+            className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 max-md:min-h-[44px] max-md:w-full"
 
           >
 
@@ -1333,9 +1333,9 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
     return (
 
-      <div className="min-h-[60vh] bg-slate-50 px-4 py-10">
+      <div className="min-h-[60vh] bg-slate-50 px-4 py-10 max-md:px-3 max-md:py-6">
 
-        <div className="mx-auto max-w-3xl rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm max-md:p-4 max-md:break-words">
 
           <h1 className="text-xl font-bold text-slate-900">
 
@@ -1359,7 +1359,7 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
             onClick={() => navigate(-1)}
 
-            className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+            className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 max-md:min-h-[44px] max-md:w-full"
 
           >
 
@@ -1377,7 +1377,7 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
   return (
 
-    <div className="min-h-screen bg-[#eaf2fd] pb-12 text-[#10265b]">
+    <div className="min-h-screen bg-[#eaf2fd] pb-12 text-[#10265b] max-md:min-h-[100dvh] max-md:min-w-0 max-md:pb-6">
 
       <style>{`@keyframes eq-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes eq-wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}@keyframes eq-glow{0%,100%{opacity:.45;transform:translateX(0)}50%{opacity:.8;transform:translateX(15px)}}.eq-rise{animation:eq-rise .55s ease both}.eq-card{transition:box-shadow .25s ease,transform .25s ease}.eq-card:hover{box-shadow:0 14px 36px rgba(31,89,167,.09)}.eq-wave span{display:block;width:3px;border-radius:6px;background:#70c6ff;animation:eq-wave 1.3s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.eq-rise,.eq-wave span{animation:none!important}.eq-card{transition:none!important}}`}</style>
 
@@ -1387,15 +1387,15 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
         <div className="pointer-events-none absolute bottom-0 left-1/3 h-24 w-[650px] rounded-[100%] bg-blue-400/15 blur-3xl" />
 
-        <div className="relative mx-auto flex max-w-[1460px] items-center justify-between gap-6 px-5 pb-12 pt-5 sm:px-8 lg:px-10">
+        <div className="relative mx-auto flex max-w-[1460px] items-center justify-between gap-6 px-5 pb-12 pt-5 sm:px-8 lg:px-10 max-md:px-3 max-md:pb-9 max-md:pt-3 max-md:gap-2">
 
-          <div className="eq-rise relative z-10 max-w-3xl">
+          <div className="eq-rise relative z-10 max-w-3xl max-md:min-w-0 max-md:break-words">
 
-            <button type="button" onClick={() => navigate(-1)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold transition hover:bg-white/20"><ArrowLeft className="h-4 w-4" /> Quay lại</button>
+            <button type="button" onClick={() => navigate(-1)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold transition hover:bg-white/20 max-md:min-h-[44px] max-md:mb-3"><ArrowLeft className="h-4 w-4" /> Quay lại</button>
 
             <p className="text-[11px] font-bold uppercase tracking-[.2em] text-blue-100">Quiz Management / Chỉnh sửa Quiz</p>
 
-            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Chỉnh sửa Quiz</h1>
+            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl max-md:text-2xl">Chỉnh sửa Quiz</h1>
 
             <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-50/90">Cập nhật thông tin, chỉnh sửa câu hỏi và thiết lập cấu hình phù hợp với mục tiêu bài học.</p>
 
@@ -1417,19 +1417,19 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
       </header>
 
-      <div className="relative z-10 mx-auto -mt-6 max-w-[1460px] px-4 sm:px-7 lg:px-9">
+      <div className="relative z-10 mx-auto -mt-6 max-w-[1460px] px-4 sm:px-7 lg:px-9 max-md:px-3 max-md:-mt-4 max-md:min-w-0">
 
-        {errorMessage && <div role="alert" className="eq-rise mb-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-semibold text-red-700"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />{errorMessage}</div>}
+        {errorMessage && <div role="alert" className="eq-rise mb-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-semibold text-red-700 max-md:px-3 max-md:py-3 max-md:[overflow-wrap:anywhere]"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />{errorMessage}</div>}
 
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_350px]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_350px] max-md:grid-cols-[minmax(0,1fr)] max-md:gap-3">
 
           <main className="min-w-0 space-y-4">
 
-            <section className="eq-rise eq-card rounded-[22px] border border-[#dce8fa] bg-white p-5 shadow-sm sm:p-6">
+            <section className="eq-rise eq-card rounded-[22px] border border-[#dce8fa] bg-white p-5 shadow-sm sm:p-6 max-md:p-3 max-md:min-w-0 max-md:rounded-2xl">
 
-              <div className="mb-5 flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600"><ClipboardList className="h-6 w-6" /></div><div><h2 className="text-base font-extrabold">Thông tin Quiz</h2><p className="text-xs text-slate-500">Cập nhật các thông tin cơ bản của bài kiểm tra.</p></div></div>
+              <div className="mb-5 flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600 max-md:h-10 max-md:w-10 max-md:shrink-0"><ClipboardList className="h-6 w-6" /></div><div><h2 className="text-base font-extrabold">Thông tin Quiz</h2><p className="text-xs text-slate-500">Cập nhật các thông tin cơ bản của bài kiểm tra.</p></div></div>
 
-              <div className="grid gap-x-5 gap-y-4 md:grid-cols-[minmax(0,1fr)_230px]">
+              <div className="grid gap-x-5 gap-y-4 md:grid-cols-[minmax(0,1fr)_230px] max-md:grid-cols-[minmax(0,1fr)] max-md:gap-y-3">
 
                 <label className="block"><span className={labelClass}>Tên Quiz <span className="text-red-500">*</span></span><input value={title} onChange={e => {setTitle(e.target.value);setErrorMessage('');}} className={inputClass} placeholder="Nhập tên bài kiểm tra" /></label>
 
@@ -1439,31 +1439,31 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
                 <label className="block"><span className={labelClass}>Thời gian làm bài (phút)</span><input type="number" min={0} value={timeLimitMinutes} onChange={e => setTimeLimitMinutes(Math.max(0,Number(e.target.value)))} className={inputClass} /><span className="mt-1 block text-[11px] text-slate-400">0 = không giới hạn thời gian.</span></label>
 
-                {isSelfPacedLessonQuiz && <p className="md:col-span-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">Quiz buổi/chương có hạn 7 ngày theo video; Quiz cuối khóa mở khi hoàn thành chương và đóng theo hạn khóa học.</p>}
+                {isSelfPacedLessonQuiz && <p className="md:col-span-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 max-md:p-3">Quiz buổi/chương có hạn 7 ngày theo video; Quiz cuối khóa mở khi hoàn thành chương và đóng theo hạn khóa học.</p>}
 
                 <div className="md:col-span-2 grid gap-4 sm:grid-cols-2"><label><span className={labelClass}>Điểm đạt (%)</span><input type="number" min={0} max={100} value={80} disabled title="Điểm đạt cố định là 80% theo quy định MSEEK" className={inputClass} /></label></div>
 
-                <label className="md:col-span-2 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3"><input type="checkbox" checked={isRemedial} onChange={e=>setIsRemedial(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600"/><span><b className="block text-sm text-amber-900">Quiz bổ trợ cá nhân</b><span className="mt-1 block text-xs text-amber-800">Chỉ học viên được giao nhìn thấy; không tính vào hoàn thành khóa học/chứng chỉ.</span></span></label>
+                <label className="md:col-span-2 flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3"><input type="checkbox" checked={isRemedial} onChange={e=>setIsRemedial(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-amber-300 text-amber-600 max-md:h-5 max-md:w-5 max-md:shrink-0"/><span><b className="block text-sm text-amber-900">Quiz bổ trợ cá nhân</b><span className="mt-1 block text-xs text-amber-800">Chỉ học viên được giao nhìn thấy; không tính vào hoàn thành khóa học/chứng chỉ.</span></span></label>
 
               </div>
 
             </section>
 
-            <section className="eq-rise eq-card rounded-[22px] border border-[#dce8fa] bg-white p-5 shadow-sm sm:p-6" style={{animationDelay:'.08s'}}>
+            <section className="eq-rise eq-card rounded-[22px] border border-[#dce8fa] bg-white p-5 shadow-sm sm:p-6 max-md:p-3 max-md:min-w-0 max-md:rounded-2xl" style={{animationDelay:'.08s'}}>
 
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600"><FileQuestion className="h-6 w-6" /></div><div><h2 className="text-base font-extrabold">Danh sách câu hỏi</h2><p className="text-xs text-slate-500">{questions.length} câu hỏi · Mở từng câu để chỉnh sửa nội dung.</p></div></div><button type="button" onClick={handleAddAndExpand} className="inline-flex items-center gap-2 rounded-xl bg-[#0865f6] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700"><Plus className="h-4 w-4" /> Thêm câu hỏi</button></div>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600 max-md:h-10 max-md:w-10 max-md:shrink-0"><FileQuestion className="h-6 w-6" /></div><div><h2 className="text-base font-extrabold">Danh sách câu hỏi</h2><p className="text-xs text-slate-500">{questions.length} câu hỏi · Mở từng câu để chỉnh sửa nội dung.</p></div></div><button type="button" onClick={handleAddAndExpand} className="inline-flex items-center gap-2 rounded-xl bg-[#0865f6] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 max-md:min-h-[44px] max-md:w-full max-md:justify-center"><Plus className="h-4 w-4" /> Thêm câu hỏi</button></div>
 
               <div className="space-y-3">
 
-                {questions.map((question,index) => { const expanded = expandedQuestions.includes(index); return <div key={`${identities[index]?.questionId ?? 0}-${index}`} className="overflow-hidden rounded-xl border border-[#dbe6f6] bg-white transition hover:border-blue-200 hover:shadow-sm">
+                {questions.map((question,index) => { const expanded = expandedQuestions.includes(index); return <div key={`${identities[index]?.questionId ?? 0}-${index}`} className="overflow-hidden rounded-xl border border-[#dbe6f6] bg-white transition hover:border-blue-200 hover:shadow-sm max-md:min-w-0">
 
-                  <div className="flex items-start gap-2 px-3 py-3 sm:px-4"><GripVertical className="mt-1 h-4 w-4 shrink-0 text-slate-300" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-extrabold">Câu {index+1}</span><span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{question.questionType.replaceAll('_',' ')}</span><span className="rounded-md bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">{question.points ?? 0} điểm</span>{question.isRequired && <span className="rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Bắt buộc</span>}</div><p className="mt-1.5 truncate text-xs text-slate-600">{question.questionText || 'Câu hỏi chưa có nội dung'}</p></div>
+                  <div className="flex items-start gap-2 px-3 py-3 sm:px-4 max-md:flex-wrap max-md:px-2"><GripVertical className="mt-1 h-4 w-4 shrink-0 text-slate-300" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-extrabold">Câu {index+1}</span><span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{question.questionType.replaceAll('_',' ')}</span><span className="rounded-md bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">{question.points ?? 0} điểm</span>{question.isRequired && <span className="rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Bắt buộc</span>}</div><p className="mt-1.5 truncate text-xs text-slate-600 max-md:whitespace-normal max-md:[overflow-wrap:anywhere]">{question.questionText || 'Câu hỏi chưa có nội dung'}</p></div>
 
-                    <div className="flex shrink-0 items-center gap-1"><button type="button" title="Di chuyển lên" disabled={index===0} onClick={() => handleMoveQuestion(index,-1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button><button type="button" title="Di chuyển xuống" disabled={index===questions.length-1} onClick={() => handleMoveQuestion(index,1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button><button type="button" title="Nhân bản câu hỏi" onClick={() => handleDuplicateQuestion(index)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50"><Copy className="h-4 w-4" /></button><button type="button" title={expanded?'Thu gọn':'Chỉnh sửa'} onClick={() => toggleQuestion(index)} className="rounded-lg border border-blue-200 p-1.5 text-blue-600 hover:bg-blue-50">{expanded?<ChevronUp className="h-4 w-4" />:<ChevronDown className="h-4 w-4" />}</button><button type="button" title="Xóa câu hỏi" disabled={questions.length<=1} onClick={() => handleRemoveAndCollapse(index)} className="rounded-lg border border-red-100 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button></div>
+                    <div className="flex shrink-0 items-center gap-1 max-md:w-full max-md:grid max-md:grid-cols-5 max-md:gap-1"><button type="button" title="Di chuyển lên" disabled={index===0} onClick={() => handleMoveQuestion(index,-1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><ChevronUp className="h-4 w-4" /></button><button type="button" title="Di chuyển xuống" disabled={index===questions.length-1} onClick={() => handleMoveQuestion(index,1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><ChevronDown className="h-4 w-4" /></button><button type="button" title="Nhân bản câu hỏi" onClick={() => handleDuplicateQuestion(index)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><Copy className="h-4 w-4" /></button><button type="button" title={expanded?'Thu gọn':'Chỉnh sửa'} onClick={() => toggleQuestion(index)} className="rounded-lg border border-blue-200 p-1.5 text-blue-600 hover:bg-blue-50 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center">{expanded?<ChevronUp className="h-4 w-4" />:<ChevronDown className="h-4 w-4" />}</button><button type="button" title="Xóa câu hỏi" disabled={questions.length<=1} onClick={() => handleRemoveAndCollapse(index)} className="rounded-lg border border-red-100 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><Trash2 className="h-4 w-4" /></button></div>
 
                   </div>
 
-                  {expanded && <div className="border-t border-[#e6edf9] bg-[#f8fbff] p-3 sm:p-4"><QuizQuestionEditor question={question} questionNumber={index+1} onChange={updated => handleQuestionChange(index,updated)} onRemove={() => handleRemoveAndCollapse(index)} canRemove={questions.length>1} /></div>}
+                  {expanded && <div className="border-t border-[#e6edf9] bg-[#f8fbff] p-3 sm:p-4 max-md:min-w-0 max-md:p-2 max-md:overflow-x-auto"><QuizQuestionEditor question={question} questionNumber={index+1} onChange={updated => handleQuestionChange(index,updated)} onRemove={() => handleRemoveAndCollapse(index)} canRemove={questions.length>1} /></div>}
 
                 </div>; })}
 
@@ -1471,17 +1471,17 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
             </section>
 
-            <div className="flex flex-wrap justify-end gap-3 pb-6"><DeleteQuizButton quizId={validQuizId!} quizTitle={quiz.title} disabled={updateQuizMutation.isPending} onToast={onToast} onError={setErrorMessage} /><button type="button" disabled={updateQuizMutation.isPending} onClick={() => navigate(-1)} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-60">Hủy</button><button type="button" disabled={updateQuizMutation.isPending} onClick={handleUpdateQuiz} className="inline-flex items-center gap-2 rounded-xl bg-[#0865f6] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-60">{updateQuizMutation.isPending?<Loader2 className="h-4 w-4 animate-spin" />:<Save className="h-4 w-4" />}{updateQuizMutation.isPending?'Đang lưu...':'Lưu thay đổi'}</button></div>
+            <div className="flex flex-wrap justify-end gap-3 pb-6 max-md:flex-col max-md:gap-2 max-md:[&>button]:w-full max-md:[&>button]:min-h-[44px]"><DeleteQuizButton quizId={validQuizId!} quizTitle={quiz.title} disabled={updateQuizMutation.isPending} onToast={onToast} onError={setErrorMessage} /><button type="button" disabled={updateQuizMutation.isPending} onClick={() => navigate(-1)} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-60">Hủy</button><button type="button" disabled={updateQuizMutation.isPending} onClick={handleUpdateQuiz} className="inline-flex items-center gap-2 rounded-xl bg-[#0865f6] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-60 max-md:min-h-[44px] max-md:w-full max-md:justify-center">{updateQuizMutation.isPending?<Loader2 className="h-4 w-4 animate-spin" />:<Save className="h-4 w-4" />}{updateQuizMutation.isPending?'Đang lưu...':'Lưu thay đổi'}</button></div>
 
           </main>
 
-          <aside className="space-y-4 xl:sticky xl:top-5">
+          <aside className="space-y-4 xl:sticky xl:top-5 max-md:min-w-0 max-md:space-y-3">
 
-            <section className="eq-rise eq-card rounded-[22px] border border-[#dce8fa] bg-white p-5 shadow-sm" style={{animationDelay:'.1s'}}><div className="mb-4 flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600"><Target className="h-6 w-6" /></div><div><h2 className="text-base font-extrabold">Tổng quan Quiz</h2><p className="text-xs text-slate-500">Thông tin và thống kê nhanh</p></div></div><div className="grid grid-cols-2 gap-3"><div className="rounded-xl border border-blue-50 bg-[#f5f9ff] p-3"><FileQuestion className="mb-2 h-5 w-5 text-blue-600" /><strong className="block text-lg font-black">{questions.length}</strong><span className="text-[11px] text-slate-500">Tổng câu hỏi</span></div><div className="rounded-xl border border-amber-100 bg-amber-50/60 p-3"><Sparkles className="mb-2 h-5 w-5 text-amber-500" /><strong className="block text-lg font-black">{totalPoints}</strong><span className="text-[11px] text-slate-500">Tổng điểm</span></div><div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3"><Clock3 className="mb-2 h-5 w-5 text-emerald-600" /><strong className="block text-lg font-black">{timeLimitMinutes || '∞'}</strong><span className="text-[11px] text-slate-500">{timeLimitMinutes?'Phút làm bài':'Không giới hạn'}</span></div><div className="rounded-xl border border-blue-50 bg-[#f7f7ff] p-3"><ShieldCheck className="mb-2 h-5 w-5 text-blue-600" /><strong className="block truncate text-sm font-extrabold">{statusLabel[status] || status}</strong><span className="text-[11px] text-slate-500">Trạng thái</span></div></div><div className="mt-4 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"><span className="text-slate-500">Điểm đạt</span><span className="font-extrabold text-blue-700">{passingScore}%</span></div></section>
+            <section className="eq-rise eq-card rounded-[22px] border border-[#dce8fa] bg-white p-5 shadow-sm max-md:p-3 max-md:min-w-0 max-md:rounded-2xl" style={{animationDelay:'.1s'}}><div className="mb-4 flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-600 max-md:h-10 max-md:w-10 max-md:shrink-0"><Target className="h-6 w-6" /></div><div><h2 className="text-base font-extrabold">Tổng quan Quiz</h2><p className="text-xs text-slate-500">Thông tin và thống kê nhanh</p></div></div><div className="grid grid-cols-2 gap-3 max-md:gap-2"><div className="rounded-xl border border-blue-50 bg-[#f5f9ff] p-3"><FileQuestion className="mb-2 h-5 w-5 text-blue-600" /><strong className="block text-lg font-black">{questions.length}</strong><span className="text-[11px] text-slate-500">Tổng câu hỏi</span></div><div className="rounded-xl border border-amber-100 bg-amber-50/60 p-3"><Sparkles className="mb-2 h-5 w-5 text-amber-500" /><strong className="block text-lg font-black">{totalPoints}</strong><span className="text-[11px] text-slate-500">Tổng điểm</span></div><div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3"><Clock3 className="mb-2 h-5 w-5 text-emerald-600" /><strong className="block text-lg font-black">{timeLimitMinutes || '∞'}</strong><span className="text-[11px] text-slate-500">{timeLimitMinutes?'Phút làm bài':'Không giới hạn'}</span></div><div className="rounded-xl border border-blue-50 bg-[#f7f7ff] p-3"><ShieldCheck className="mb-2 h-5 w-5 text-blue-600" /><strong className="block truncate text-sm font-extrabold max-md:whitespace-normal max-md:break-words">{statusLabel[status] || status}</strong><span className="text-[11px] text-slate-500">Trạng thái</span></div></div><div className="mt-4 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"><span className="text-slate-500">Điểm đạt</span><span className="font-extrabold text-blue-700">{passingScore}%</span></div></section>
 
-            <section className="eq-rise rounded-[22px] border border-amber-100 bg-[#fff9ed] p-5" style={{animationDelay:'.16s'}}><h3 className="flex items-center gap-2 text-sm font-extrabold text-amber-800"><Lightbulb className="h-5 w-5 text-amber-500" /> Mẹo chỉnh sửa hiệu quả</h3><div className="mt-4 space-y-3">{['Kiểm tra nội dung câu hỏi trước khi lưu','Đảm bảo đáp án đúng cho mỗi câu hỏi','Cung cấp hướng dẫn chi tiết cho học viên','Thiết lập thời gian phù hợp','Kiểm tra lại Quiz sau khi cập nhật'].map(item => <div key={item} className="flex items-start gap-2 text-xs leading-5 text-[#25406b]"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />{item}</div>)}</div></section>
+            <section className="eq-rise rounded-[22px] border border-amber-100 bg-[#fff9ed] p-5 max-md:p-3 max-md:rounded-2xl" style={{animationDelay:'.16s'}}><h3 className="flex items-center gap-2 text-sm font-extrabold text-amber-800"><Lightbulb className="h-5 w-5 text-amber-500" /> Mẹo chỉnh sửa hiệu quả</h3><div className="mt-4 space-y-3">{['Kiểm tra nội dung câu hỏi trước khi lưu','Đảm bảo đáp án đúng cho mỗi câu hỏi','Cung cấp hướng dẫn chi tiết cho học viên','Thiết lập thời gian phù hợp','Kiểm tra lại Quiz sau khi cập nhật'].map(item => <div key={item} className="flex items-start gap-2 text-xs leading-5 text-[#25406b]"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />{item}</div>)}</div></section>
 
-            <section className="eq-rise rounded-[22px] border border-blue-100 bg-[#eff6ff] p-5" style={{animationDelay:'.22s'}}><div className="flex items-start gap-3"><div className="rounded-xl bg-blue-100 p-3 text-blue-600"><Headphones className="h-6 w-6" /></div><div><h3 className="text-sm font-extrabold">Cần hỗ trợ?</h3><p className="mt-1 text-xs leading-5 text-slate-500">Mở từng câu hỏi để sử dụng đầy đủ bộ công cụ chỉnh sửa nội dung, âm thanh và đáp án.</p></div></div></section>
+            <section className="eq-rise rounded-[22px] border border-blue-100 bg-[#eff6ff] p-5 max-md:p-3 max-md:rounded-2xl" style={{animationDelay:'.22s'}}><div className="flex items-start gap-3"><div className="rounded-xl bg-blue-100 p-3 text-blue-600 max-md:shrink-0 max-md:p-2"><Headphones className="h-6 w-6" /></div><div><h3 className="text-sm font-extrabold">Cần hỗ trợ?</h3><p className="mt-1 text-xs leading-5 text-slate-500">Mở từng câu hỏi để sử dụng đầy đủ bộ công cụ chỉnh sửa nội dung, âm thanh và đáp án.</p></div></div></section>
 
           </aside>
 
@@ -1495,7 +1495,7 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
 };
 
-const inputClass = 'w-full rounded-xl border border-[#d5e1f2] bg-white px-3.5 py-2.5 text-sm text-[#18305c] outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400';
+const inputClass = 'w-full max-md:min-w-0 max-md:min-h-[44px] max-md:text-base rounded-xl border border-[#d5e1f2] bg-white px-3.5 py-2.5 text-sm text-[#18305c] outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 placeholder:text-slate-400';
 
 const labelClass = 'mb-1.5 block text-xs font-bold text-[#18305c]';
 

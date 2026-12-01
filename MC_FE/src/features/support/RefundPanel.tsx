@@ -155,8 +155,10 @@ export function RefundPanel({
   useEffect(() => {
     let active = true;
 
+    let polling = false;
     const poll = async () => {
-      if (pending.current) return;
+      if (pending.current || polling) return;
+      polling = true;
       const version = revision.current;
       try {
         const result = await request<Result>(path);
@@ -169,6 +171,8 @@ export function RefundPanel({
         }
       } catch {
         // Giữ nguyên trạng thái đã xác nhận gần nhất.
+      } finally {
+        polling = false;
       }
     };
 
@@ -183,13 +187,13 @@ export function RefundPanel({
   }, [id]);
 
   const btn =
-    'rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40';
+    'min-h-11 w-full whitespace-normal rounded-lg bg-blue-600 px-3 py-3 text-sm font-medium @min-[600px]:w-auto text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40';
 
   const inputClass =
-    'mt-1 block w-full rounded-lg border border-slate-400 bg-transparent p-3 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500';
+    'mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-400 bg-transparent px-3 py-2.5 text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500';
 
   return (
-    <section className="my-4 space-y-4 rounded-xl border border-blue-400/40 p-4 text-sm">
+    <section className="@container my-4 w-full min-w-0 max-w-full space-y-3 rounded-xl border border-blue-400/40 p-3 text-sm leading-relaxed [overflow-wrap:anywhere]">
       <h3 className="text-base font-bold">
         {admin ? 'Xử lý giao dịch' : 'Hoàn tiền qua payOS'}
       </h3>
@@ -260,7 +264,7 @@ export function RefundPanel({
               <span className="font-medium">Căn cứ hoàn tiền</span>
 
               <select
-                className="mt-1 block w-full rounded-lg border border-slate-400 bg-slate-900 p-3 text-white"
+                className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-400 bg-slate-900 px-3 py-2.5 text-base text-white"
                 value={reason}
                 disabled={busy}
                 onChange={(e) => setReason(e.target.value)}
@@ -340,7 +344,7 @@ export function RefundPanel({
 
             <p>
               Số tiền hoàn:{' '}
-              <strong className="text-base">
+              <strong className="block text-xl font-bold tabular-nums @min-[600px]:inline">
                 {formatMoney(row.amount)}
               </strong>
             </p>
@@ -370,7 +374,7 @@ export function RefundPanel({
                 </span>
 
                 <select
-                  className="mt-1 block w-full rounded-lg border border-slate-400 bg-white p-3 text-slate-900"
+                  className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-400 bg-white px-3 py-2.5 text-base text-slate-900"
                   value={bank.bin || ''}
                   disabled={busy}
                   onChange={(e) =>
@@ -481,7 +485,7 @@ export function RefundPanel({
           {/* ====================================== */}
 
           {!admin && row.status === 'BANK_INFO_SUBMITTED' && (
-            <div className="space-y-3 rounded-xl border border-green-500/30 bg-green-500/5 p-4">
+            <div className="space-y-3 rounded-xl border border-green-500/30 bg-green-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-green-600">
                 Đã gửi thông tin nhận tiền thành công
               </p>
@@ -520,9 +524,9 @@ export function RefundPanel({
 
           {!admin &&
             ['QUEUED', 'PROCESSING'].includes(row.status) && (
-              <div className="space-y-2 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
+              <div className="space-y-2 rounded-xl border border-blue-500/30 bg-blue-500/5 p-3 @min-[600px]:p-4">
                 <div className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                  <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
 
                   <p className="font-semibold text-blue-600">
                     Đang xử lý hoàn tiền
@@ -543,7 +547,7 @@ export function RefundPanel({
           {/* Học viên: Đang xác minh kết quả */}
 
           {!admin && row.status === 'REQUIRES_REVIEW' && (
-            <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+            <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-amber-600">
                 Đang kiểm tra giao dịch hoàn tiền
               </p>
@@ -559,7 +563,7 @@ export function RefundPanel({
 
           {!admin &&
             ['REFUNDED', 'SUCCEEDED'].includes(row.status) && (
-              <div className="space-y-3 rounded-xl border border-green-500/30 bg-green-500/5 p-4">
+              <div className="space-y-3 rounded-xl border border-green-500/30 bg-green-500/5 p-3 @min-[600px]:p-4">
                 <p className="text-base font-semibold text-green-600">
                   Hoàn tiền thành công
                 </p>
@@ -587,7 +591,7 @@ export function RefundPanel({
           {/* Học viên: Bị từ chối */}
 
           {!admin && row.status === 'REJECTED' && (
-            <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+            <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-red-500">
                 Yêu cầu hoàn tiền đã bị từ chối
               </p>
@@ -602,7 +606,7 @@ export function RefundPanel({
           {/* Học viên: Lệnh chi thất bại */}
 
           {!admin && row.status === 'FAILED' && (
-            <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+            <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-red-500">
                 Chưa thể hoàn tiền
               </p>
@@ -619,7 +623,7 @@ export function RefundPanel({
           {/* ====================================== */}
 
           {admin && row.status === 'WAITING_BANK_INFO' && (
-            <div className="space-y-2 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
+            <div className="space-y-2 rounded-xl border border-blue-500/30 bg-blue-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-blue-500">
                 Đang chờ học viên cung cấp thông tin ngân hàng
               </p>
@@ -634,7 +638,7 @@ export function RefundPanel({
           {/* Admin: Thông tin ngân hàng */}
 
           {admin && row.account && (
-            <div className="space-y-2 rounded-xl border border-slate-400/30 p-4">
+            <div className="space-y-2 rounded-xl border border-slate-400/30 p-3 @min-[600px]:p-4">
               <p className="font-semibold">
                 Thông tin tài khoản nhận tiền
               </p>
@@ -685,7 +689,7 @@ export function RefundPanel({
               )}
 
               <button
-                className="rounded-lg bg-green-600 px-4 py-2.5 font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-11 w-full whitespace-normal rounded-lg bg-green-600 px-3 py-3 text-sm font-medium @min-[600px]:w-auto text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={busy || !enabled || (!row.reason?.trim() && !note.trim())}
                 onClick={() => {
                   const confirmed = window.confirm(
@@ -715,7 +719,7 @@ export function RefundPanel({
               row.status
             ) && (
               <button
-                className="rounded-lg bg-red-700 px-4 py-2.5 font-medium text-white transition hover:bg-red-800 disabled:opacity-40"
+                className="min-h-11 w-full whitespace-normal rounded-lg bg-red-700 px-3 py-3 text-sm font-medium @min-[600px]:w-auto text-white transition hover:bg-red-800 disabled:opacity-40"
                 disabled={busy}
                 onClick={() => {
                   const rejectNote = window.prompt(
@@ -738,9 +742,9 @@ export function RefundPanel({
 
           {admin &&
             ['QUEUED', 'PROCESSING'].includes(row.status) && (
-              <div className="space-y-2 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
+              <div className="space-y-2 rounded-xl border border-blue-500/30 bg-blue-500/5 p-3 @min-[600px]:p-4">
                 <div className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
+                  <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
 
                   <p className="font-semibold text-blue-500">
                     Đang tự động xử lý lệnh chi
@@ -757,7 +761,7 @@ export function RefundPanel({
           {/* Admin: Cần xác minh */}
 
           {admin && row.status === 'REQUIRES_REVIEW' && (
-            <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+            <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-amber-500">
                 Lệnh chi cần được xác minh
               </p>
@@ -767,6 +771,9 @@ export function RefundPanel({
                 Không tạo thêm lệnh chuyển tiền để tránh
                 hoàn tiền trùng.
               </p>
+              <button className={btn} disabled={busy || !enabled} onClick={() => {
+                if (window.confirm('Đã kiểm tra lịch sử lệnh chi đúng kênh và xác nhận chưa chuyển tiền? Hệ thống sẽ kiểm tra lại payOS trước khi xếp hàng cùng mã hoàn tiền.')) void run('retry');
+              }}>Kiểm tra và thử lại an toàn</button>
             </div>
           )}
 
@@ -774,7 +781,7 @@ export function RefundPanel({
 
           {admin &&
             ['REFUNDED', 'SUCCEEDED'].includes(row.status) && (
-              <div className="space-y-2 rounded-xl border border-green-500/30 bg-green-500/5 p-4">
+              <div className="space-y-2 rounded-xl border border-green-500/30 bg-green-500/5 p-3 @min-[600px]:p-4">
                 <p className="font-semibold text-green-500">
                   Hoàn tiền thành công
                 </p>
@@ -791,7 +798,7 @@ export function RefundPanel({
           {/* Admin: Đã từ chối */}
 
           {admin && row.status === 'REJECTED' && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+            <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-red-500">
                 Đã từ chối yêu cầu hoàn tiền
               </p>
@@ -801,7 +808,7 @@ export function RefundPanel({
           {/* Admin: Lệnh chi thất bại */}
 
           {admin && row.status === 'FAILED' && (
-            <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+            <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 @min-[600px]:p-4">
               <p className="font-semibold text-red-500">
                 Lệnh chi chưa thành công
               </p>

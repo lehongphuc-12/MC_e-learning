@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -116,6 +117,22 @@ public sealed class RefundController(SmartMcDbContext db, IAdminPaymentService p
         await db.SupportRequests.Where(t=>t.Id==id).ExecuteUpdateAsync(u=>u.SetProperty(t=>t.Status,"IN_PROGRESS").SetProperty(t=>t.UpdatedAt,DateTime.UtcNow));
         await tx.CommitAsync(); return await Detail(id);
     }
+    [HttpPost("retry"), Authorize(Roles="Admin")]
+    public async Task<IActionResult> Retry(long id) {
+        if(UserId==0) return Unauthorized();
+        if(!processor.Enabled) return BadRequest("Kênh chi chưa bật.");
+        var r=await processor.Find(id);
+        if(r==null || r.Status!="REQUIRES_REVIEW") return Conflict("Lệnh không ở trạng thái cần xác minh.");
+        try {
+            if(!await processor.RequeueMissing(r)) return Conflict("Không thể gửi lại: lệnh đã tồn tại, số dư thiếu hoặc trạng thái đã thay đổi.");
+        } catch (Exception ex) {
+            HttpContext.RequestServices
+                .GetRequiredService<ILogger<RefundController>>()
+                .LogError(ex, "Refund retry failed. TicketId={TicketId}, PaymentId={PaymentId}, Reference={Reference}", id, r.PaymentId, r.Reference);
+            return BadRequest("Không thể xác minh an toàn với payOS. Kiểm tra log Backend.");
+        }
+        return await Detail(id);
+    }
     [HttpPost("reject"), Authorize(Roles="Admin")]
     public async Task<IActionResult> Reject(long id, RefundDecision decision) {
         if(string.IsNullOrWhiteSpace(decision.Note) || decision.Note.Length>900) return BadRequest("Cần lý do từ chối.");
@@ -136,7 +153,9 @@ public sealed class RefundProcessor(SmartMcDbContext db, IConfiguration config, 
         JsonValueKind.Array=>e.EnumerateArray().Select(Sort).ToArray(),
         JsonValueKind.String=>e.GetString(), JsonValueKind.Null=>null, _=>e
     };
-    static string Encode(string s)=>Uri.EscapeDataString(s).Replace("%21","!").Replace("%27","'").Replace("%28","(").Replace("%29",")").Replace("%2A","*");
+    static string Encode(string s) => Uri.EscapeDataString(s)
+        .Replace("%21", "!").Replace("%27", "'")
+        .Replace("%28", "(").Replace("%29", ")").Replace("%2A", "*");
     string Sign(JsonElement e) {
         var opts=new JsonSerializerOptions {Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
         var text=string.Join("&",e.EnumerateObject().OrderBy(x=>x.Name,StringComparer.Ordinal).Select(x=>Encode(x.Name)+"="+Encode(x.Value.ValueKind switch {JsonValueKind.Null=>"",JsonValueKind.String=>x.Value.GetString()!,JsonValueKind.Object or JsonValueKind.Array=>JsonSerializer.Serialize(Sort(x.Value),opts),_=>x.Value.GetRawText()})));
@@ -144,7 +163,7 @@ public sealed class RefundProcessor(SmartMcDbContext db, IConfiguration config, 
     }
     async Task<JsonElement> Call(string path, object? body, string reference) {
         using var client=clients.CreateClient(); client.Timeout=TimeSpan.FromSeconds(20);
-        using var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,"https://api-merchant.payos.vn/v1/payouts"+path);
+        using var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post,"https://api-merchant.payos.vn/v1/"+(path=="/balance"?"payouts-account/balance":"payouts"+path));
         req.Headers.Add("x-client-id",config["PayOsPayout:ClientId"]); req.Headers.Add("x-api-key",config["PayOsPayout:ApiKey"]);
         if(body!=null) {var json=JsonSerializer.SerializeToElement(body); req.Content=JsonContent.Create(json); req.Headers.Add("x-idempotency-key",reference); req.Headers.Add("x-signature",Sign(json));}
         using var resp=await client.SendAsync(req);
@@ -153,9 +172,28 @@ public sealed class RefundProcessor(SmartMcDbContext db, IConfiguration config, 
         var root=doc.RootElement;
         var code=root.TryGetProperty("code",out var c) ? c.ToString() : "MISSING";
         logger.LogInformation("Payout result HTTP={HttpStatus}, Code={Code}, Reference={Reference}",(int)resp.StatusCode,code,reference);
-        if(!resp.IsSuccessStatusCode || code!="00") throw new InvalidOperationException($"Payout HTTP={(int)resp.StatusCode}, code={code}");
-        var data=root.GetProperty("data"); if(!root.TryGetProperty("signature",out var sig) || sig.ValueKind!=JsonValueKind.String) throw new InvalidOperationException("Payout response missing signature; verify provider contract before accepting result");
-        if(!string.Equals(Sign(data),sig.GetString(),StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Payout signature mismatch; check payout checksum key"); return data.Clone();
+        if(!resp.IsSuccessStatusCode || code!="00") {
+            var desc = root.TryGetProperty("desc", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : "No description";
+            logger.LogWarning("Payout rejected: HTTP={HttpStatus}, Code={Code}, Description={Description}, Reference={Reference}", (int)resp.StatusCode, code, desc, reference);
+            throw new InvalidOperationException($"Payout HTTP={(int)resp.StatusCode}, code={code}");
+        }
+        var data=root.GetProperty("data");
+        var signature=resp.Headers.TryGetValues("x-signature",out var signatures) ? signatures.SingleOrDefault() : null;
+        if(string.IsNullOrWhiteSpace(signature) && root.TryGetProperty("signature",out var sig) && sig.ValueKind==JsonValueKind.String) signature=sig.GetString();
+        if (string.IsNullOrWhiteSpace(signature))
+            throw new InvalidOperationException("Payout response signature missing");
+        if (!string.Equals(Sign(data), signature, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Payout response signature invalid");
+        logger.LogInformation("Payout signature verified, Reference={Reference}", reference);
+        return data.Clone();
+    }
+    public async Task<bool> RequeueMissing(RefundRow r) {
+        var list=await Call("?referenceId="+Uri.EscapeDataString(r.Reference),null,r.Reference);
+        if(list.GetProperty("payouts").GetArrayLength()!=0 || list.GetProperty("pagination").GetProperty("total").GetInt32()!=0 || list.GetProperty("pagination").GetProperty("hasMore").GetBoolean()) return false;
+        var balance=await Call("/balance",null,r.Reference);
+        if(!decimal.TryParse(balance.GetProperty("balance").ToString(),System.Globalization.NumberStyles.Number,System.Globalization.CultureInfo.InvariantCulture,out var available) || available<r.Amount) return false;
+        if(!await db.Payments.AnyAsync(p=>p.PaymentId==r.PaymentId && p.Status=="SUCCESS" && p.Amount==r.Amount)) return false;
+        return await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE refund_orders SET \"Status\"='QUEUED' WHERE \"TicketId\"={r.TicketId} AND \"Status\"='REQUIRES_REVIEW' AND \"Reference\"={r.Reference}") == 1;
     }
     public Task<int> MarkReview(long id) => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE refund_orders SET \"Status\"='REQUIRES_REVIEW' WHERE \"TicketId\"={id} AND \"Status\"='PROCESSING'");
     public async Task Process(RefundRow r) {
@@ -163,6 +201,11 @@ public sealed class RefundProcessor(SmartMcDbContext db, IConfiguration config, 
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE refund_orders SET checked_at=now() WHERE \"TicketId\"={r.TicketId}");
         JsonElement data;
         if(r.Status=="QUEUED") {
+            var balance=await Call("/balance",null,r.Reference);
+            if(!decimal.TryParse(balance.GetProperty("balance").ToString(),System.Globalization.NumberStyles.Number,System.Globalization.CultureInfo.InvariantCulture,out var available) || available<r.Amount) {
+                logger.LogWarning("Payout insufficient balance, PaymentId={PaymentId}",r.PaymentId);
+                return;
+            }
             // Persist intent before dispatch; only one worker can ever submit this reference.
             if(await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE refund_orders SET \"Status\"='PROCESSING' WHERE \"TicketId\"={r.TicketId} AND \"Status\"='QUEUED'")!=1) return;
             try { data=await Call("",new {referenceId=r.Reference,amount=r.Amount,description="HOAN TIEN "+r.PaymentId,toBin=r.Bin,toAccountNumber=r.Account},r.Reference); }

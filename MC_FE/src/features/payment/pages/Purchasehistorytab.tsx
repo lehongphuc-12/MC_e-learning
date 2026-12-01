@@ -273,9 +273,9 @@ const StatusBadge: React.FC<{ status: StatusKey; dark?: boolean; pop?: boolean }
 };
 
 const DetailRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div className="flex items-center justify-between gap-6 py-3.5">
-    <span className="text-sm text-slate-500">{label}</span>
-    <span className="min-w-0 text-right text-sm font-semibold text-slate-800">{children}</span>
+  <div className="flex items-center justify-between gap-6 py-3.5 max-md:gap-2 max-md:py-3 max-md:items-start">
+    <span className="text-sm text-slate-500 max-md:break-words">{label}</span>
+    <span className="min-w-0 text-right text-sm font-semibold text-slate-800 max-md:[overflow-wrap:anywhere] max-md:[overflow-wrap:anywhere] max-md:max-w-[60%]">{children}</span>
   </div>
 );
 
@@ -302,7 +302,7 @@ const OrderProgress: React.FC<{ status: StatusKey }> = ({ status }) => {
     <div className="flex items-start">
       {steps.map((s, i) => (
         <React.Fragment key={s.label}>
-          <div className="flex w-20 flex-col items-center gap-2">
+          <div className="flex w-20 flex-col items-center gap-2 max-md:w-16 max-md:gap-1">
             <div
               className={`ph-step relative flex h-8 w-8 items-center justify-center rounded-full ${circle[s.state]}`}
               style={delay(i * 220)}
@@ -604,15 +604,15 @@ export const PurchaseHistoryTab: React.FC = () => {
   const selectedStatus = selectedPayment ? getStatus(selectedPayment.paymentStatus) : 'PENDING';
 
   return (
-    <div className="ph-fade space-y-4 rounded-3xl border border-slate-100 bg-white p-5 text-slate-800 shadow-[0_8px_30px_rgba(15,23,42,0.05)] md:p-6">
+    <div className="ph-fade space-y-4 rounded-3xl border border-slate-100 bg-white p-5 text-slate-800 shadow-[0_8px_30px_rgba(15,23,42,0.05)] md:p-6 max-md:p-3 max-md:min-w-0 max-md:w-full max-md:rounded-2xl">
       <style>{MOTION_CSS}</style>
 
       {/* ---------------- Tiêu đề ---------------- */}
       <div
-        className="ph-rise flex items-center justify-between gap-4 border-b border-slate-100 pb-4"
+        className="ph-rise flex items-center justify-between gap-4 border-b border-slate-100 pb-4 max-md:flex-wrap max-md:gap-2 max-md:pb-3"
         style={delay(0)}
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 max-md:min-w-0">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <CreditCard className="h-5 w-5" />
           </div>
@@ -655,9 +655,9 @@ export const PurchaseHistoryTab: React.FC = () => {
       </div>
 
       {/* ---------------- Tổng quan ---------------- */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.4fr_1fr_1fr] max-md:grid-cols-2 max-md:gap-2">
         <div
-          className="ph-rise relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0a1440] to-[#16308f] px-4 py-3 text-white"
+          className="ph-rise relative flex items-center gap-3 max-md:min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0a1440] to-[#16308f] px-4 py-3 text-white max-md:col-span-2 max-md:p-3"
           style={delay(90)}
         >
           <span
@@ -669,14 +669,14 @@ export const PurchaseHistoryTab: React.FC = () => {
           </div>
           <div className="relative min-w-0">
             <p className="text-xs text-blue-100/80">Tổng đã thanh toán</p>
-            <p className="truncate text-lg font-extrabold leading-tight tracking-tight tabular-nums">
+            <p className="truncate text-lg font-extrabold leading-tight tracking-tight tabular-nums max-md:whitespace-normal max-md:[overflow-wrap:anywhere]">
               <CountUp value={summary.spent} duration={1200} format={(n) => formatMoney(n, 'VND')} />
             </p>
           </div>
         </div>
 
         <div
-          className="ph-rise flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3"
+          className="ph-rise flex items-center gap-3 max-md:min-w-0 rounded-2xl border border-slate-100 bg-white px-4 py-3 max-md:p-2 max-md:gap-2 max-md:min-w-0"
           style={delay(180)}
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -691,7 +691,7 @@ export const PurchaseHistoryTab: React.FC = () => {
         </div>
 
         <div
-          className="ph-rise flex items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3"
+          className="ph-rise flex items-center gap-3 max-md:min-w-0 rounded-2xl border border-slate-100 bg-white px-4 py-3 max-md:p-2 max-md:gap-2 max-md:min-w-0"
           style={delay(270)}
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -716,7 +716,7 @@ export const PurchaseHistoryTab: React.FC = () => {
             e.preventDefault();
             fetchHistory();
           }}
-          className="relative min-w-[200px] flex-1 lg:max-w-[280px]"
+          className="relative min-w-[200px] flex-1 lg:max-w-[280px] max-md:min-w-0 max-md:basis-full"
         >
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -724,23 +724,23 @@ export const PurchaseHistoryTab: React.FC = () => {
             placeholder="Tìm theo mã giao dịch..."
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            className="w-full rounded-xl border border-slate-100 bg-slate-50 py-2 pl-10 pr-9 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-100 bg-slate-50 py-2 pl-10 pr-9 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 max-md:min-h-[44px] max-md:text-base max-md:pr-12"
           />
           {keyword && (
             <button
               type="button"
               onClick={clearSearch}
               aria-label="Xóa tìm kiếm"
-              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
+              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-200 hover:text-slate-600 max-md:h-11 max-md:w-11 max-md:right-0"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
         </form>
 
-        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2">
+        <div className="ml-auto flex min-w-0 max-w-full items-center gap-2 max-md:w-full max-md:ml-0">
           {/* Thanh trượt: nền navy chạy mượt sang tab đang chọn */}
-          <div className="ph-noscroll relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-slate-50 p-1">
+          <div className="ph-noscroll relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-slate-50 p-1 max-md:min-w-0 max-md:flex-1 max-md:overscroll-x-contain">
             {indicator.ready && (
               <span
                 aria-hidden
@@ -763,13 +763,13 @@ export const PurchaseHistoryTab: React.FC = () => {
                     tabRefs.current[f.key || 'ALL'] = el;
                   }}
                   onClick={() => setStatusFilter(f.key)}
-                  className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                  className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-200 max-md:min-h-[44px] ${
                     active ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {f.label}
                   <span
-                    className={`min-w-[18px] rounded px-1 text-center text-[11px] font-bold transition-colors duration-200 ${
+                    className={`min-w-[18px] rounded px-1 text-center text-[11px] font-bold transition-colors duration-200 max-md:min-h-[44px] ${
                       active ? 'bg-white/15 text-white' : 'bg-white text-slate-500'
                     }`}
                   >
@@ -784,7 +784,7 @@ export const PurchaseHistoryTab: React.FC = () => {
             onClick={() => fetchHistory(appliedRef.current.kw, appliedRef.current.st, true)}
             title="Làm mới ngay"
             aria-label="Làm mới ngay"
-            className="shrink-0 cursor-pointer rounded-xl bg-slate-50 p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95"
+            className="shrink-0 cursor-pointer rounded-xl bg-slate-50 p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95 max-md:min-h-[44px] max-md:min-w-[44px] max-md:flex max-md:items-center max-md:justify-center"
           >
             <RefreshCw className={`h-4 w-4 ${loading || refreshing ? 'animate-spin' : ''}`} />
           </button>
@@ -798,7 +798,7 @@ export const PurchaseHistoryTab: React.FC = () => {
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="flex items-center gap-3 rounded-2xl border border-slate-100 p-3"
+                className="flex items-center gap-3 max-md:min-w-0 rounded-2xl border border-slate-100 p-3"
                 style={{ opacity: 1 - i * 0.15 }}
               >
                 <div className="ph-skel h-11 w-11 rounded-xl" />
@@ -818,7 +818,7 @@ export const PurchaseHistoryTab: React.FC = () => {
             <h3 className="mt-5 text-base font-bold text-[#0B1437]">
               {keyword || statusFilter ? 'Không tìm thấy giao dịch phù hợp' : 'Bạn chưa mua khóa học nào'}
             </h3>
-            <p className="mt-1.5 max-w-sm text-sm text-slate-500">
+            <p className="mt-1.5 max-w-sm text-sm text-slate-500 max-md:break-words">
               {keyword || statusFilter
                 ? 'Thử đổi mã giao dịch hoặc chọn lại bộ lọc trạng thái.'
                 : 'Khi bạn mua khóa học, đơn hàng và chi tiết thanh toán sẽ xuất hiện ở đây.'}
@@ -833,7 +833,7 @@ export const PurchaseHistoryTab: React.FC = () => {
                 <li key={p.paymentId} className="ph-rise" style={delay(Math.min(i, 8) * 60)}>
                   <button
                     onClick={() => setSelectedPayment(p)}
-                    className="group relative flex w-full cursor-pointer flex-col gap-3 overflow-hidden rounded-2xl border border-slate-100 bg-white p-3 pl-4 text-left transition duration-200 hover:border-slate-200 hover:shadow-[0_10px_30px_-14px_rgba(15,23,42,0.25)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 active:scale-[0.995] sm:flex-row sm:items-center"
+                    className="group relative flex w-full cursor-pointer flex-col gap-3 overflow-hidden rounded-2xl border border-slate-100 bg-white p-3 pl-4 text-left transition duration-200 hover:border-slate-200 hover:shadow-[0_10px_30px_-14px_rgba(15,23,42,0.25)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 active:scale-[0.995] sm:flex-row sm:items-center max-md:grid max-md:grid-cols-[40px_minmax(0,1fr)] max-md:gap-2 max-md:p-3"
                   >
                     {/* Nháy màu khi đơn vừa đổi trạng thái */}
                     {flashing && (
@@ -857,9 +857,9 @@ export const PurchaseHistoryTab: React.FC = () => {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-[#0B1437]">{p.courseTitle}</p>
+                      <p className="truncate text-sm font-bold text-[#0B1437] max-md:whitespace-normal max-md:[overflow-wrap:anywhere]">{p.courseTitle}</p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-                        <span className="rounded-md bg-slate-50 px-2 py-0.5 font-mono font-semibold text-slate-600">
+                        <span className="rounded-md bg-slate-50 px-2 py-0.5 font-mono font-semibold text-slate-600 max-md:max-w-full max-md:[overflow-wrap:anywhere]">
                           {p.merchantTxnRef}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
@@ -869,7 +869,7 @@ export const PurchaseHistoryTab: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <div className="flex items-center justify-between gap-4 sm:justify-end max-md:col-span-2 max-md:border-t max-md:border-slate-100 max-md:pt-2">
                       <div className="flex flex-col items-start gap-1.5 sm:items-end">
                         <span className="text-sm font-extrabold tabular-nums text-[#0B1437]">
                           {formatMoney(p.amount, p.currency)}
@@ -890,7 +890,7 @@ export const PurchaseHistoryTab: React.FC = () => {
       {selectedPayment && (
         <Portal>
           <div
-            className={`ph-layer flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/50 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10 ${
+            className={`ph-layer flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-900/50 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10 max-md:px-3 max-md:py-3 max-md:items-start max-md:pb-[max(12px,env(safe-area-inset-bottom))] ${
               closing ? 'ph-fade-out' : 'ph-fade'
             }`}
             onClick={closeModal}
@@ -898,29 +898,29 @@ export const PurchaseHistoryTab: React.FC = () => {
             aria-modal="true"
           >
             <div
-              className={`my-auto w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl ${
+              className={`my-auto w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl max-md:rounded-2xl max-md:min-w-0 ${
                 closing ? 'ph-pop-out' : 'ph-pop'
               }`}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="relative bg-gradient-to-br from-[#0a1440] to-[#16308f] px-6 pb-6 pt-5 text-white">
+              <div className="relative bg-gradient-to-br from-[#0a1440] to-[#16308f] px-6 pb-6 pt-5 text-white max-md:px-4 max-md:pb-4 max-md:pt-4">
                 <button
                   onClick={closeModal}
                   aria-label="Đóng"
-                  className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:rotate-90 hover:bg-white/20 hover:text-white"
+                  className="absolute right-4 top-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 transition hover:rotate-90 hover:bg-white/20 hover:text-white max-md:h-11 max-md:w-11 max-md:right-2 max-md:top-2"
                 >
                   <X className="h-4 w-4" />
                 </button>
 
-                <p className="text-sm text-blue-100/80">Đơn hàng #{selectedPayment.paymentId}</p>
-                <p className="mt-1 text-3xl font-black tracking-tight tabular-nums">
+                <p className="text-sm text-blue-100/80 max-md:pr-12">Đơn hàng #{selectedPayment.paymentId}</p>
+                <p className="mt-1 text-3xl font-black tracking-tight tabular-nums max-md:text-2xl max-md:pr-10 max-md:[overflow-wrap:anywhere]">
                   <CountUp
                     value={Number(selectedPayment.amount) || 0}
                     duration={900}
                     format={(n) => formatMoney(n, selectedPayment.currency)}
                   />
                 </p>
-                <p className="mt-2 line-clamp-2 pr-6 text-sm font-medium text-blue-50/90">
+                <p className="mt-2 line-clamp-2 pr-6 text-sm font-medium text-blue-50/90 max-md:line-clamp-none max-md:[overflow-wrap:anywhere]">
                   {selectedPayment.courseTitle}
                 </p>
                 <div className="mt-4">
@@ -928,18 +928,18 @@ export const PurchaseHistoryTab: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-5 p-6">
+              <div className="space-y-5 p-6 max-md:space-y-4 max-md:p-3">
                 <OrderProgress key={selectedStatus} status={selectedStatus} />
 
-                <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-100 bg-slate-50/60 px-4">
+                <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 max-md:px-3">
                   <DetailRow label="Mã đơn">
-                    <span className="inline-flex items-center gap-2">
-                      <span className="font-mono text-blue-700">{selectedPayment.merchantTxnRef}</span>
+                    <span className="inline-flex items-center gap-2 max-md:max-w-full max-md:min-w-0">
+                      <span className="font-mono text-blue-700 max-md:min-w-0 max-md:[overflow-wrap:anywhere]">{selectedPayment.merchantTxnRef}</span>
                       <button
                         onClick={() => copyText(selectedPayment.merchantTxnRef)}
                         title="Sao chép mã đơn"
                         aria-label="Sao chép mã đơn"
-                        className="cursor-pointer rounded-md p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 active:scale-90"
+                        className="cursor-pointer rounded-md p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px] max-md:shrink-0 max-md:inline-flex max-md:items-center max-md:justify-center"
                       >
                         {copied ? (
                           <Check key="ok" className="ph-step h-3.5 w-3.5 text-emerald-500" />
@@ -969,14 +969,14 @@ export const PurchaseHistoryTab: React.FC = () => {
                 {selectedStatus !== 'REFUNDED' && (
                   <div className="mb-3 space-y-2 rounded-xl bg-blue-50 p-3 text-sm text-slate-800">
                     <p>Nếu đã chuyển tiền nhưng chưa nhận khóa học, không thanh toán lại. Hệ thống sẽ đối soát giao dịch đang chờ.</p>
-                    <button disabled={recoveryBusy} onClick={() => void reconcileSelected()} className="w-full rounded-lg bg-blue-600 p-2 font-semibold text-white disabled:opacity-50">{recoveryBusy ? 'Đang đối soát…' : 'Kiểm tra lại giao dịch'}</button>
-                    <a className="block text-center font-semibold text-blue-700 underline" href={`/my-support?paymentId=${selectedPayment.paymentId}&orderCode=${encodeURIComponent(selectedPayment.merchantTxnRef)}`}>Đã chuyển tiền nhưng chưa nhận khóa học</a>
+                    <button disabled={recoveryBusy} onClick={() => void reconcileSelected()} className="w-full rounded-lg bg-blue-600 p-2 font-semibold text-white disabled:opacity-50 max-md:min-h-[44px]">{recoveryBusy ? 'Đang đối soát…' : 'Kiểm tra lại giao dịch'}</button>
+                    <a className="block text-center font-semibold text-blue-700 underline max-md:flex max-md:min-h-[44px] max-md:items-center max-md:justify-center" href={`/my-support?paymentId=${selectedPayment.paymentId}&orderCode=${encodeURIComponent(selectedPayment.merchantTxnRef)}`}>Đã chuyển tiền nhưng chưa nhận khóa học</a>
                     {recoveryMessage && <p role="status">{recoveryMessage}</p>}
                   </div>
                 )}
                 <button
                   onClick={closeModal}
-                  className="w-full cursor-pointer rounded-xl bg-[#0B1437] py-3 text-sm font-semibold text-white transition hover:bg-[#16308f] active:scale-[0.99]"
+                  className="w-full cursor-pointer rounded-xl bg-[#0B1437] py-3 text-sm font-semibold text-white transition hover:bg-[#16308f] active:scale-[0.99] max-md:min-h-[44px]"
                 >
                   Đóng
                 </button>
@@ -990,7 +990,7 @@ export const PurchaseHistoryTab: React.FC = () => {
       {toasts.length > 0 && (
         <Portal>
           <div
-            className="ph-layer-soft pointer-events-none bottom-6 right-6 flex flex-col gap-3"
+            className="ph-layer-soft pointer-events-none bottom-6 right-6 flex flex-col gap-3 max-md:left-3 max-md:right-3 max-md:bottom-[max(12px,env(safe-area-inset-bottom))] max-md:gap-2"
             role="status"
             aria-live="polite"
           >
@@ -1000,12 +1000,12 @@ export const PurchaseHistoryTab: React.FC = () => {
               return (
                 <div
                   key={t.id}
-                  className="ph-toast pointer-events-auto flex max-w-xs items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-xl"
+                  className="ph-toast pointer-events-auto flex max-w-xs items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 max-md:p-2 max-md:gap-2 max-md:min-w-0 shadow-xl"
                 >
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${meta.badge}`}>
                     <Icon className="h-5 w-5" />
                   </span>
-                  <p className="text-sm font-semibold text-slate-800">{t.text}</p>
+                  <p className="text-sm font-semibold text-slate-800 max-md:[overflow-wrap:anywhere]">{t.text}</p>
                 </div>
               );
             })}
