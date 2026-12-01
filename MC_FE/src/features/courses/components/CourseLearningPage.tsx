@@ -3356,6 +3356,7 @@ export const CourseLearningPage: React.FC = () => {
     setCompletedLessonIds([]);
     hasMarkedEndedRef.current = {};
     watchedSecondsRef.current = {};
+    maxWatchedPositionRef.current = {};
     lastPlaybackRef.current = null;
     videoCompletionTriggeredRef.current = {};
     setVideoWatchProgress({});
@@ -3363,9 +3364,18 @@ export const CourseLearningPage: React.FC = () => {
 
   useEffect(() => {
     if (!user?.id || !progressData) return;
-    const backendCompleted = (progressData.lessonProgresses ?? [])
+    const progresses = progressData.lessonProgresses ?? [];
+    const backendCompleted = progresses
       .filter((lp) => lp.isCompleted).map((lp) => lp.lessonId);
     setCompletedLessonIds(backendCompleted);
+    progresses.forEach((lp) => {
+      if (lp.lastPositionSeconds > (maxWatchedPositionRef.current[lp.lessonId] || 0)) {
+        maxWatchedPositionRef.current[lp.lessonId] = lp.lastPositionSeconds;
+      }
+      if (lp.timeSpentSeconds > (watchedSecondsRef.current[lp.lessonId] || 0)) {
+        watchedSecondsRef.current[lp.lessonId] = lp.timeSpentSeconds;
+      }
+    });
     try { localStorage.setItem(storageKey, JSON.stringify(backendCompleted)); } catch (_) {}
   }, [progressData, storageKey, user?.id]);
 
@@ -4145,15 +4155,75 @@ export const CourseLearningPage: React.FC = () => {
   // ===========================================================================
 
   const watchedSecondsRef = useRef<Record<number, number>>({});
+  const maxWatchedPositionRef = useRef<Record<number, number>>({});
   const [videoWatchProgress, setVideoWatchProgress] = useState<Record<number, number>>({});
+  const [seekWarning, setSeekWarning] = useState<string | null>(null);
+  const seekWarningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoCompletionTriggeredRef = useRef<Record<number, boolean>>({});
   const lastPlaybackRef = useRef<{ lessonId: number; position: number; at: number } | null>(null);
+
+  const showSeekWarning = (msg: string) => {
+    setSeekWarning(msg);
+    if (seekWarningTimerRef.current) clearTimeout(seekWarningTimerRef.current);
+    seekWarningTimerRef.current = setTimeout(() => setSeekWarning(null), 3000);
+  };
+
+  const hasWatchedEnough = (lessonId: number, duration: number) => {
+    if (!Number.isFinite(duration) || duration <= 0) return false;
+    if (isStaffView || completedLessonIds.includes(lessonId)) return true;
+    return (watchedSecondsRef.current[lessonId] || 0) >= duration * 0.9;
+  };
+
   const recordActualPlayback = (lessonId: number, position: number, duration: number) => {
     if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(position)) return false;
-    const percent = Math.max(0, Math.min(100, Math.floor(position / duration * 100)));
-    setVideoWatchProgress(prev => prev[lessonId] === percent ? prev : { ...prev, [lessonId]: percent });
-    // Video lessons complete at the 95% playback position (including YouTube and direct video).
-    return position >= duration * 0.95;
+
+    const now = performance.now();
+    const prev = lastPlaybackRef.current;
+
+    if (prev && prev.lessonId === lessonId) {
+      const deltaPos = position - prev.position;
+      const deltaRealSec = Math.max(0.05, (now - prev.at) / 1000);
+
+      // Only accumulate real watch time for natural playback (ignore seek jumps and extreme speedhacks).
+      if (deltaPos > 0 && deltaPos <= 2.5 && deltaPos / deltaRealSec <= 2.2) {
+        watchedSecondsRef.current[lessonId] =
+          (watchedSecondsRef.current[lessonId] || 0) + deltaPos;
+
+        const currentMax = maxWatchedPositionRef.current[lessonId] || 0;
+        if (position > currentMax) {
+          maxWatchedPositionRef.current[lessonId] = position;
+        }
+      }
+    }
+
+    lastPlaybackRef.current = { lessonId, position, at: now };
+
+    const watchedSeconds = watchedSecondsRef.current[lessonId] || 0;
+    const effectiveProgress = Math.min(position, watchedSeconds);
+    const percent = Math.max(0, Math.min(100, Math.floor((effectiveProgress / duration) * 100)));
+    setVideoWatchProgress((prevState) =>
+      prevState[lessonId] === percent ? prevState : { ...prevState, [lessonId]: percent },
+    );
+
+    // Require both 95% playback position and >= 90% actual watched duration.
+    return position >= duration * 0.95 && hasWatchedEnough(lessonId, duration);
+  };
+
+  const handleVideoSeeking = (video: HTMLVideoElement) => {
+    const lessonId = activeLessonRef.current?.lessonId;
+    if (!lessonId) return;
+    if (isStaffView || completedLessonIds.includes(lessonId)) return;
+
+    const maxAllowed = maxWatchedPositionRef.current[lessonId] || 0;
+    if (video.currentTime > maxAllowed + 1.5) {
+      video.currentTime = maxAllowed;
+      lastPlaybackRef.current = {
+        lessonId,
+        position: maxAllowed,
+        at: performance.now(),
+      };
+      showSeekWarning('Bạn chỉ có thể tua lại phần đã xem. Vui lòng xem hết đoạn hiện tại trước.');
+    }
   };
   const lastUpdatedSecRef =
     useRef<number>(0);
@@ -4174,14 +4244,14 @@ export const CourseLearningPage: React.FC = () => {
       lastUpdatedSecRef.current =
         currentSec;
 
+      const activeId = activeLessonRef.current.lessonId;
       updateProgressMutation.mutate({
-        lessonId:
-          activeLessonRef.current!.lessonId,
+        lessonId: activeId,
         dto: {
           lastPositionSeconds:
             currentSec,
           timeSpentSeconds:
-            currentSec,
+            Math.floor(watchedSecondsRef.current[activeId] || 0),
         },
       });
     }
@@ -4770,6 +4840,12 @@ export const CourseLearningPage: React.FC = () => {
                     </div>
                   )}
 
+                  {seekWarning && (
+                    <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-lg bg-slate-900/90 px-3.5 py-2 text-xs font-medium text-amber-300 shadow-lg border border-amber-400/30">
+                      {seekWarning}
+                    </div>
+                  )}
+
                   {embedUrl ? (
                     embedUrl.includes('youtube.com') ||
                     embedUrl.includes('vimeo.com') ||
@@ -4796,6 +4872,7 @@ export const CourseLearningPage: React.FC = () => {
                         draggable={false}
                         onContextMenu={(event) => event.preventDefault()}
                         autoPlay
+                        onSeeking={(e) => handleVideoSeeking(e.currentTarget)}
                         onLoadedMetadata={(e) => {
                           retriedPlaybackLessonRef.current = null;
                           if (pendingVideoPositionRef.current !== null) {
@@ -4850,12 +4927,13 @@ export const CourseLearningPage: React.FC = () => {
                           }
 
                           // Một số trình duyệt không phát onEnded ổn định với video nhúng/tệp trực tiếp.
-                          // Khi đầu phát đã đến sát cuối video, chủ động bật luồng tự chuyển bài.
+                          // Khi đầu phát đã đến sát cuối video và đã xem đủ thời lượng thực, chủ động bật luồng tự chuyển bài.
                           if (
                             lessonId &&
                             Number.isFinite(v.duration) &&
                             v.duration > 0 &&
-                            (v.ended || v.currentTime >= v.duration - 0.75)
+                            (v.ended || v.currentTime >= v.duration - 0.75) &&
+                            hasWatchedEnough(lessonId, v.duration)
                           ) {
                             if (!videoCompletionTriggeredRef.current[lessonId]) {
                               videoCompletionTriggeredRef.current[lessonId] = true;
@@ -4868,9 +4946,16 @@ export const CourseLearningPage: React.FC = () => {
                         onPause={(e) =>
                           handleVideoTimeUpdate(e.currentTarget.currentTime)
                         }
-                        onEnded={() => {
+                        onEnded={(e) => {
                           const lessonId = activeLesson?.lessonId;
                           if (!lessonId) return;
+                          const duration = e.currentTarget.duration;
+                          if (!hasWatchedEnough(lessonId, duration)) {
+                            const maxAllowed = maxWatchedPositionRef.current[lessonId] || 0;
+                            e.currentTarget.currentTime = maxAllowed;
+                            showSeekWarning('Bạn cần xem đủ thời lượng video trước khi hoàn thành bài học.');
+                            return;
+                          }
                           if (!videoCompletionTriggeredRef.current[lessonId]) {
                             videoCompletionTriggeredRef.current[lessonId] = true;
                             handleMarkLessonComplete(lessonId, true);
