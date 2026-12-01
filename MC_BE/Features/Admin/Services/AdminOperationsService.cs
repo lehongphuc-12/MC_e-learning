@@ -107,6 +107,8 @@ public sealed class AdminOperationsService(SmartMcDbContext db)
         if (description.Length is < 10 or > 4000) throw new ArgumentException("Mô tả phải dài từ 10 đến 4000 ký tự.");
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == requesterId)
             ?? throw new InvalidOperationException("Không tìm thấy tài khoản.");
+        if (input.RelatedPaymentId.HasValue && !await db.Payments.AnyAsync(p => p.PaymentId == input.RelatedPaymentId.Value && p.LearnerId == requesterId))
+            throw new ArgumentException("Giao dịch không thuộc tài khoản của bạn.");
         var ticket = new SupportRequest
         {
             PublicCode = $"SUP-{Guid.NewGuid():N}"[..20].ToUpperInvariant(),
@@ -170,6 +172,8 @@ public sealed class AdminOperationsService(SmartMcDbContext db)
         if (item == null) return false;
         if (input.AssignedAdminId.HasValue && !await db.Users.Include(x => x.Role).AnyAsync(x => x.UserId == input.AssignedAdminId && x.Status == "ACTIVE" && x.Role.RoleName.ToLower().Contains("admin")))
             throw new ArgumentException("Người được phân công không phải Admin.");
+        if (status != item.Status && await db.Database.SqlQuery<int>($"SELECT count(*)::integer AS \"Value\" FROM refund_orders WHERE \"TicketId\"={id} AND \"Status\" IN ('WAITING_BANK_INFO','BANK_INFO_SUBMITTED','QUEUED','PROCESSING','REQUIRES_REVIEW')").SingleAsync() > 0)
+            throw new ArgumentException("Hãy xử lý trạng thái ticket qua chức năng hoàn tiền đang hoạt động.");
         var priorStatus = item.Status;
         item.Status = status;
         item.AssignedAdminId = input.AssignedAdminId;
@@ -194,7 +198,7 @@ public sealed class AdminOperationsService(SmartMcDbContext db)
 
     private static SupportRequestDto Map(SupportRequest x, bool includeInternal = true) => new()
     {
-        Id = x.Id, PublicCode = x.PublicCode, RequesterUserId = x.RequesterUserId,
+        Id = x.Id, PublicCode = x.PublicCode, RequesterUserId = x.RequesterUserId, RelatedPaymentId = x.RelatedPaymentId,
         RequesterName = x.Requester?.FullName ?? "", RequesterEmail = x.Requester?.Email ?? "",
         AssignedAdminId = x.AssignedAdminId, AssignedAdminName = x.AssignedAdmin?.FullName,
         Category = x.Category, Subject = x.Subject, Description = x.Description, Priority = x.Priority,

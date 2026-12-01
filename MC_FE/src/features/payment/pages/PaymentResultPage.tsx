@@ -342,7 +342,7 @@ export const PaymentResultPage: React.FC = () => {
     searchParams.get('paymentId') ||
     sessionStorage.getItem('mseek_active_payment_id');
 
-  const statusParam = searchParams.get('status');
+  const [refresh, setRefresh] = useState(0);
 
   const [payment, setPayment] = useState<PaymentDetailsDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(paymentIdParam));
@@ -392,7 +392,7 @@ export const PaymentResultPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [paymentIdParam]);
+  }, [paymentIdParam, refresh]);
 
   useEffect(() => {
     if (
@@ -452,7 +452,6 @@ export const PaymentResultPage: React.FC = () => {
 
   const displayStatus =
     payment?.paymentStatus ??
-    statusParam ??
     'PENDING';
 
   const copyRef = async (text: string) => {
@@ -538,7 +537,7 @@ export const PaymentResultPage: React.FC = () => {
               </>
             ) : (
               <>
-                <ResultSeal success={isSuccess} />
+                {displayStatus === 'PENDING' ? <Clock className="mx-auto h-12 w-12 text-amber-400" /> : <ResultSeal success={isSuccess} />}
 
                 <div className="space-y-1">
                   <h1
@@ -547,7 +546,7 @@ export const PaymentResultPage: React.FC = () => {
                   >
                     {isSuccess
                       ? 'Thanh Toán Thành Công!'
-                      : 'Giao Dịch Chưa Hoàn Tất'}
+                      : (({ FAILED: 'Thanh toán thất bại', CANCELLED: 'Đã hủy thanh toán', EXPIRED: 'Giao dịch hết hạn', REFUNDED: 'Đã hoàn tiền', SUCCESS: 'Đã nhận tiền, đang kiểm tra quyền học' } as Record<string, string>)[displayStatus] ?? 'Đang chờ xác nhận')}
                   </h1>
 
                   <p
@@ -734,11 +733,11 @@ export const PaymentResultPage: React.FC = () => {
               ) : (
                 <>
                   <button
-                    onClick={() => navigate('/courses')}
+                    onClick={() => ['FAILED', 'CANCELLED', 'EXPIRED'].includes(displayStatus) ? navigate('/courses') : setRefresh(n => n + 1)}
                     className="pr-action group flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-[10px] font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-blue-500/30 active:scale-[0.98]"
                   >
                     <RotateCcw className="h-3.5 w-3.5 transition-transform duration-500 group-hover:-rotate-180" />
-                    <span>Thực hiện lại</span>
+                    <span>{['FAILED', 'CANCELLED', 'EXPIRED'].includes(displayStatus) ? 'Thanh toán lại' : 'Kiểm tra trạng thái'}</span>
                   </button>
 
                   <button

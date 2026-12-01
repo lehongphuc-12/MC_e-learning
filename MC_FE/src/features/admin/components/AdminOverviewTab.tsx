@@ -73,7 +73,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             </h3>
             <div className="flex items-center space-x-1 text-xs text-emerald-400 mt-2">
               <ArrowUpRight className="w-4 h-4" />
-              <span className="font-semibold">+{stats.revenueGrowth ?? 0}%</span>
+              <span className="font-semibold">{(stats.revenueGrowth ?? 0).toLocaleString('vi-VN', {maximumFractionDigits: 1})}%</span>
               <span className="text-slate-500">so với tháng trước</span>
             </div>
           </div>
@@ -98,7 +98,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             </h3>
             <div className="flex items-center space-x-1 text-xs text-emerald-400 mt-2">
               <ArrowUpRight className="w-4 h-4" />
-              <span className="font-semibold">+{stats.usersGrowth ?? 0}%</span>
+              <span className="font-semibold">{(stats.usersGrowth ?? 0).toLocaleString('vi-VN', {maximumFractionDigits: 1})}%</span>
               <span className="text-slate-500">tài khoản mới</span>
             </div>
           </div>

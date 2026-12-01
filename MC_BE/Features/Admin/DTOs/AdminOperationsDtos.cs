@@ -29,6 +29,7 @@ public sealed class SupportRequestDto
     public long Id { get; set; }
     public string PublicCode { get; set; } = "";
     public int RequesterUserId { get; set; }
+    public long? RelatedPaymentId { get; set; }
     public string RequesterName { get; set; } = "";
     public string RequesterEmail { get; set; } = "";
     public int? AssignedAdminId { get; set; }

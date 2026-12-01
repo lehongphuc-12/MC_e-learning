@@ -77,7 +77,7 @@ const delay = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` 
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-type StatusKey = 'SUCCESS' | 'PENDING' | 'FAILED';
+type StatusKey = 'SUCCESS' | 'PENDING' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED';
 
 const STATUS_META: Record<
   StatusKey,
@@ -114,16 +114,43 @@ const STATUS_META: Record<
     stripe: 'bg-rose-500',
     rgb: '244,63,94',
   },
+  CANCELLED: {
+    label: 'Đã hủy',
+    icon: XCircle,
+    badge: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+    onDark: 'bg-rose-400/15 text-rose-300 ring-rose-300/30',
+    stripe: 'bg-rose-500',
+    rgb: '244,63,94',
+  },
+  EXPIRED: {
+    label: 'Hết hạn',
+    icon: XCircle,
+    badge: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+    onDark: 'bg-rose-400/15 text-rose-300 ring-rose-300/30',
+    stripe: 'bg-rose-500',
+    rgb: '244,63,94',
+  },
+  REFUNDED: {
+    label: 'Đã hoàn tiền',
+    icon: XCircle,
+    badge: 'bg-rose-50 text-rose-700 ring-rose-600/20',
+    onDark: 'bg-rose-400/15 text-rose-300 ring-rose-300/30',
+    stripe: 'bg-rose-500',
+    rgb: '244,63,94',
+  },
 };
 
 const getStatus = (s?: string | null): StatusKey =>
-  s === 'SUCCESS' ? 'SUCCESS' : s === 'PENDING' ? 'PENDING' : 'FAILED';
+  s && Object.prototype.hasOwnProperty.call(STATUS_META, s) ? s as StatusKey : 'PENDING';
 
 const FILTERS: { key: '' | StatusKey; label: string }[] = [
   { key: '', label: 'Tất cả' },
   { key: 'SUCCESS', label: 'Thành công' },
   { key: 'PENDING', label: 'Chờ xử lý' },
   { key: 'FAILED', label: 'Thất bại' },
+  { key: 'CANCELLED', label: 'Đã hủy' },
+  { key: 'EXPIRED', label: 'Hết hạn' },
+  { key: 'REFUNDED', label: 'Đã hoàn tiền' },
 ];
 
 const TILE_TONES = [
@@ -329,6 +356,8 @@ export const PurchaseHistoryTab: React.FC = () => {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [keyword, setKeyword] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState('');
   const [selectedPayment, setSelectedPayment] = useState<PaymentDetailsDto | null>(null);
   const [closing, setClosing] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -383,7 +412,7 @@ export const PurchaseHistoryTab: React.FC = () => {
           text:
             tone === 'SUCCESS'
               ? `Đơn ${it.merchantTxnRef} đã thanh toán thành công`
-              : `Đơn ${it.merchantTxnRef} thanh toán thất bại`,
+              : `Đơn ${it.merchantTxnRef}: ${STATUS_META[tone].label}`,
         };
       });
     if (newToasts.length) {
@@ -477,6 +506,22 @@ export const PurchaseHistoryTab: React.FC = () => {
   }, [pollMs]);
 
   /* ---------- Modal ---------- */
+  useEffect(() => { setRecoveryMessage(''); }, [selectedPayment?.paymentId]);
+  const reconcileSelected = async () => {
+    if (!selectedPayment || recoveryBusy) return;
+    const id = selectedPayment.paymentId;
+    setRecoveryBusy(true);
+    setRecoveryMessage('');
+    try {
+      const result = await paymentApi.syncMyPayment(id);
+      if (!result.success || !result.data) throw new Error(result.message || 'Chưa thể đối soát.');
+      const updated = result.data;
+      setSelectedPayment(current => current?.paymentId === id ? updated : current);
+      setRecoveryMessage(updated.paymentStatus === 'SUCCESS' ? 'Đã xác nhận thanh toán. Vui lòng mở lại khóa học.' : 'Chưa xác nhận đủ tiền. Nếu đã chuyển tiền, không thanh toán lại.');
+      await fetchHistory(appliedRef.current.kw, appliedRef.current.st, true);
+    } catch (e) { setRecoveryMessage(e instanceof Error ? e.message : 'Chưa thể đối soát.'); }
+    finally { setRecoveryBusy(false); }
+  };
   const modalOpen = selectedPayment !== null;
 
   const closeModal = useCallback(() => {
@@ -554,7 +599,7 @@ export const PurchaseHistoryTab: React.FC = () => {
       ? summary.success
       : key === 'PENDING'
       ? summary.pending
-      : summary.failed;
+      : key === 'FAILED' ? summary.failed : payments.filter(p => getStatus(p.paymentStatus) === key).length;
 
   const selectedStatus = selectedPayment ? getStatus(selectedPayment.paymentStatus) : 'PENDING';
 
@@ -921,6 +966,14 @@ export const PurchaseHistoryTab: React.FC = () => {
                   <DetailRow label="Ngày mua">{formatDateTime(selectedPayment.createdAt)}</DetailRow>
                 </div>
 
+                {selectedStatus !== 'REFUNDED' && (
+                  <div className="mb-3 space-y-2 rounded-xl bg-blue-50 p-3 text-sm text-slate-800">
+                    <p>Nếu đã chuyển tiền nhưng chưa nhận khóa học, không thanh toán lại. Hệ thống sẽ đối soát giao dịch đang chờ.</p>
+                    <button disabled={recoveryBusy} onClick={() => void reconcileSelected()} className="w-full rounded-lg bg-blue-600 p-2 font-semibold text-white disabled:opacity-50">{recoveryBusy ? 'Đang đối soát…' : 'Kiểm tra lại giao dịch'}</button>
+                    <a className="block text-center font-semibold text-blue-700 underline" href={`/my-support?paymentId=${selectedPayment.paymentId}&orderCode=${encodeURIComponent(selectedPayment.merchantTxnRef)}`}>Đã chuyển tiền nhưng chưa nhận khóa học</a>
+                    {recoveryMessage && <p role="status">{recoveryMessage}</p>}
+                  </div>
+                )}
                 <button
                   onClick={closeModal}
                   className="w-full cursor-pointer rounded-xl bg-[#0B1437] py-3 text-sm font-semibold text-white transition hover:bg-[#16308f] active:scale-[0.99]"

@@ -1,3 +1,4 @@
+import { AdminReportsTab, InstructorAssignment } from '../components/AdminReportsTab';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../components/AdminLayout';
@@ -46,7 +47,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const VALID_TABS: AdminTabType[] = ['overview', 'users', 'courses', 'categories', 'financials', 'settings', 'forum', 'reviews', 'activity-logs', 'support-requests'];
+  const VALID_TABS: AdminTabType[] = ['overview', 'users', 'courses', 'categories', 'financials', 'settings', 'forum', 'reviews', 'activity-logs', 'support-requests', 'reports'];
   const tabFromUrl = searchParams.get('tab') as AdminTabType | null;
   const [activeTab, setActiveTab] = useState<AdminTabType>(
     tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : 'overview'
@@ -516,6 +517,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             />
           )}
 
+          {activeTab === 'reports' && <AdminReportsTab />}
+          {activeTab === 'courses' && <InstructorAssignment onSaved={refreshCoursesData} />}
           {activeTab === 'courses' && (
             <AdminCoursesTab
               courses={courses}

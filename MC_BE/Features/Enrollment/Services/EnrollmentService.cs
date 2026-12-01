@@ -332,25 +332,13 @@ public class EnrollmentService : IEnrollmentService
 
         var now = DateTime.UtcNow;
 
+        // A local cancellation cannot close a live payOS payment link.
+        if (await _context.Payments.AnyAsync(p => p.Status == "PENDING" &&
+            p.Items.Any(i => i.EnrollmentId == enrollmentId)))
+            return ApiResponse<bool>.FailureResponse("Vui lòng hủy giao dịch trên payOS và kiểm tra lại trạng thái trước khi hủy ghi danh.");
+
         enrollment.Status = "CANCELLED";
         enrollment.UpdatedAt = now;
-
-        _context.Enrollments.Update(enrollment);
-
-        var pendingPayment = await _context.Payments
-            .Include(p => p.Items)
-            .FirstOrDefaultAsync(p =>
-                p.Items.Any(i => i.EnrollmentId == enrollmentId) &&
-                p.Status == "PENDING"
-            );
-
-        if (pendingPayment != null)
-        {
-            pendingPayment.Status = "CANCELLED";
-            pendingPayment.UpdatedAt = now;
-
-            _context.Payments.Update(pendingPayment);
-        }
 
         await _context.SaveChangesAsync();
 
