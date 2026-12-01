@@ -1,7 +1,21 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Save, Camera, Upload, Link, RotateCcw, Check, Image as ImageIcon, Loader2, AlertCircle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Camera,
+  Check,
+  Image as ImageIcon,
+  Link as LinkIcon,
+  Loader2,
+  RotateCcw,
+  Save,
+  Upload,
+} from 'lucide-react';
 import { User as UserType } from '../../../../types';
-import { useProfileQuery, useUpdateProfileMutation, useUpdateAvatarMutation } from '../../hooks/useProfileQueries';
+import {
+  useProfileQuery,
+  useUpdateAvatarMutation,
+  useUpdateProfileMutation,
+} from '../../hooks/useProfileQueries';
 
 interface ProfileInfoFormProps {
   user: UserType | { name: string; email: string; avatar?: string };
@@ -32,15 +46,20 @@ const getDefaultAvatarUrl = (name: string) => {
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(initials)}&background=2563eb&color=fff&bold=true`;
 };
 
-export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({ 
-  user, 
-  onSaveSuccess, 
+const inputClass =
+  'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors';
+
+export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
+  user,
+  onSaveSuccess,
   onSaveError,
-  onUpdateUser
+  onUpdateUser,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const objectUrlRef = useRef<string | null>(null);
 
-  const initialAvatar = ('avatar' in user && user.avatar) ? user.avatar : getDefaultAvatarUrl(user.name);
+  const initialAvatar =
+    'avatar' in user && user.avatar ? user.avatar : getDefaultAvatarUrl(user.name);
 
   const [savedAvatar, setSavedAvatar] = useState<string>(initialAvatar);
   const [previewAvatar, setPreviewAvatar] = useState<string>(initialAvatar);
@@ -50,14 +69,12 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
     name: user.name,
     email: user.email,
     phone: '',
-    location: 'Ho Chi Minh City, Vietnam',
     bio: '',
     gender: '',
     dateOfBirth: '',
     experienceLevel: '',
     learningGoal: '',
-    preferredLanguage: 'en',
-    skills: 'Wedding MC, Public Speaking, Vocal Training',
+    preferredLanguage: 'vi',
   });
 
   const [showUrlInput, setShowUrlInput] = useState(false);
@@ -75,6 +92,21 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
   }, [onUpdateUser]);
 
   useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+    };
+  }, []);
+
+  const revokePreviousObjectUrl = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => {
     if (profileQuery.data?.success && profileQuery.data?.data) {
       const p = profileQuery.data.data;
       setProfileForm((prev) => ({
@@ -84,10 +116,10 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
         phone: p.phoneNumber || '',
         bio: p.bio || '',
         gender: p.gender || '',
-        dateOfBirth: p.dateOfBirth || '',
+        dateOfBirth: p.dateOfBirth ? String(p.dateOfBirth).split('T')[0] : '',
         experienceLevel: p.experienceLevel || '',
         learningGoal: p.learningGoal || '',
-        preferredLanguage: p.preferredLanguage || 'en',
+        preferredLanguage: p.preferredLanguage || 'vi',
       }));
       if (p.avatarUrl) {
         setSavedAvatar(p.avatarUrl);
@@ -104,40 +136,46 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      onSaveError('Please select a valid image file (PNG, JPG, WebP).');
+      onSaveError('Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP).');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      onSaveError('Image file size should be less than 5MB.');
+      onSaveError('Dung lượng ảnh tối đa là 5MB.');
       return;
     }
 
+    revokePreviousObjectUrl();
+    const objectUrl = URL.createObjectURL(file);
+    objectUrlRef.current = objectUrl;
     setPendingFile(file);
-    setPreviewAvatar(URL.createObjectURL(file));
+    setPreviewAvatar(objectUrl);
   };
 
-  const handleApplyCustomUrl = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customUrl.trim()) return;
+  const handleApplyCustomUrl = () => {
+    const trimmed = customUrl.trim();
+    if (!trimmed) return;
+    revokePreviousObjectUrl();
     setPendingFile(null);
-    setPreviewAvatar(customUrl.trim());
+    setPreviewAvatar(trimmed);
     setShowUrlInput(false);
     setCustomUrl('');
   };
 
   const handleSelectPreset = (url: string) => {
+    revokePreviousObjectUrl();
     setPendingFile(null);
     setPreviewAvatar(url);
   };
 
   const handleResetAvatar = () => {
-    const def = getDefaultAvatarUrl(profileForm.name);
+    revokePreviousObjectUrl();
     setPendingFile(null);
-    setPreviewAvatar(def);
+    setPreviewAvatar(getDefaultAvatarUrl(profileForm.name));
   };
 
   const handleCancelAvatarPreview = () => {
+    revokePreviousObjectUrl();
     setPendingFile(null);
     setPreviewAvatar(savedAvatar);
     if (fileInputRef.current) {
@@ -145,24 +183,25 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
     }
   };
 
-  const handleSaveAvatar = async () => {
+  const handleSaveAvatar = () => {
     updateAvatarMutation.mutate(
       pendingFile ? { file: pendingFile } : { avatarUrl: previewAvatar },
       {
         onSuccess: (res) => {
           if (res.success && res.data) {
             const newAvatarUrl = res.data.avatarUrl;
+            revokePreviousObjectUrl();
             setSavedAvatar(newAvatarUrl);
             setPreviewAvatar(newAvatarUrl);
             setPendingFile(null);
             onUpdateUser?.({ avatar: newAvatarUrl });
-            onSaveSuccess('Avatar updated successfully!');
+            onSaveSuccess('Đã cập nhật ảnh đại diện thành công!');
           } else {
-            onSaveError(res.message || 'Failed to update avatar.');
+            onSaveError(res.message || 'Không thể cập nhật ảnh đại diện.');
           }
         },
         onError: (err: any) => {
-          onSaveError(err.message || 'Error saving avatar.');
+          onSaveError(err.message || 'Lỗi khi lưu ảnh đại diện.');
         },
         onSettled: () => {
           if (fileInputRef.current) {
@@ -173,18 +212,18 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
     );
   };
 
-  const handleProfileSave = async (e: React.FormEvent) => {
+  const handleProfileSave = (e: React.FormEvent) => {
     e.preventDefault();
     updateProfileMutation.mutate(
       {
-        fullName: profileForm.name,
-        phoneNumber: profileForm.phone,
-        bio: profileForm.bio,
-        gender: profileForm.gender,
+        fullName: profileForm.name.trim(),
+        phoneNumber: profileForm.phone.trim() || undefined,
+        bio: profileForm.bio.trim() || undefined,
+        gender: profileForm.gender || undefined,
         dateOfBirth: profileForm.dateOfBirth || undefined,
-        experienceLevel: profileForm.experienceLevel,
-        learningGoal: profileForm.learningGoal,
-        preferredLanguage: profileForm.preferredLanguage,
+        experienceLevel: profileForm.experienceLevel || undefined,
+        learningGoal: profileForm.learningGoal.trim() || undefined,
+        preferredLanguage: profileForm.preferredLanguage || undefined,
       },
       {
         onSuccess: (res) => {
@@ -195,13 +234,13 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
               email: p.email,
               avatar: p.avatarUrl || savedAvatar,
             });
-            onSaveSuccess('Profile information updated successfully!');
+            onSaveSuccess('Đã lưu thông tin cá nhân thành công!');
           } else {
-            onSaveError(res.message || 'Failed to update profile.');
+            onSaveError(res.message || 'Không thể cập nhật thông tin cá nhân.');
           }
         },
         onError: (err: any) => {
-          onSaveError(err.message || 'Error saving profile information.');
+          onSaveError(err.message || 'Lỗi khi lưu thông tin cá nhân.');
         },
       }
     );
@@ -211,55 +250,59 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
   const isSavingProfile = updateProfileMutation.isPending;
 
   return (
-    <form onSubmit={handleProfileSave} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-8">
-      <div>
-        <h3 className="text-lg font-bold text-slate-900">Profile Information</h3>
-        <p className="text-xs text-slate-500 mt-1">Update your personal information, contact details, and avatar photo.</p>
+    <form
+      onSubmit={handleProfileSave}
+      className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 space-y-8"
+    >
+      <div className="border-b border-slate-100 pb-5">
+        <h2 className="text-lg font-bold text-slate-900">Thông tin cá nhân</h2>
+        <p className="text-sm text-slate-500 mt-1">
+          Quản lý ảnh đại diện, thông tin liên hệ và mục tiêu học tập của bạn.
+        </p>
       </div>
 
       {/* Avatar Section */}
-      <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/40 border border-slate-200/70 space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Camera className="w-4 h-4 text-blue-600" />
-            <h4 className="text-sm font-bold text-slate-800">Avatar / Profile Picture</h4>
+            <h3 className="text-sm font-bold text-slate-800">Ảnh đại diện</h3>
           </div>
-          <span className="text-[11px] text-slate-400 font-medium">Modes: Local File (Cloudinary) • Image URL • Preset</span>
+          <span className="text-xs text-slate-500">Hỗ trợ PNG, JPG, WebP (tối đa 5MB)</span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pt-1">
-          <div className="relative group shrink-0 flex flex-col items-center">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-white shadow-xl overflow-hidden bg-slate-200 relative">
+          <div className="relative group shrink-0">
+            <div className="w-24 h-24 rounded-full ring-4 ring-white shadow-md overflow-hidden bg-slate-200 relative">
               <img
                 src={previewAvatar}
                 alt={profileForm.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-cover"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = getDefaultAvatarUrl(profileForm.name);
                 }}
               />
               {isUploadingAvatar ? (
                 <div className="absolute inset-0 bg-slate-900/60 flex flex-col items-center justify-center text-white">
-                  <Loader2 className="w-6 h-6 animate-spin mb-1 text-blue-400" />
-                  <span className="text-[10px] font-bold">Uploading...</span>
+                  <Loader2 className="w-5 h-5 animate-spin mb-1" />
+                  <span className="text-[11px] font-semibold">Đang tải...</span>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity cursor-pointer"
-                  title="Change Avatar Preview"
+                  className="absolute inset-0 bg-slate-900/45 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity cursor-pointer"
+                  title="Tải ảnh mới từ thiết bị"
                 >
-                  <Camera className="w-6 h-6 mb-1" />
-                  <span className="text-[10px] font-bold">Preview Image</span>
+                  <Camera className="w-5 h-5 mb-0.5" />
+                  <span className="text-[11px] font-semibold">Đổi ảnh</span>
                 </button>
               )}
             </div>
-            <span className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-sm" title="Active" />
           </div>
 
           <div className="flex-1 space-y-3.5 w-full">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -271,57 +314,63 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>Select File</span>
+                <span>Chọn ảnh từ máy</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setShowUrlInput(!showUrlInput)}
-                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
+                onClick={() => setShowUrlInput((prev) => !prev)}
+                className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Link className="w-3.5 h-3.5 text-slate-500" />
-                <span>Custom URL</span>
+                <LinkIcon className="w-3.5 h-3.5 text-slate-500" />
+                <span>Dán URL ảnh</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleResetAvatar}
-                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
-                title="Reset to Initials"
+                className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Đặt lại ảnh chữ cái mặc định"
               >
-                <RotateCcw className="w-3 h-3 text-slate-400" />
-                <span>Reset</span>
+                <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+                <span>Mặc định</span>
               </button>
             </div>
 
             {showUrlInput && (
-              <div className="flex items-center gap-2 animate-fade-in pt-1">
+              <div className="flex items-center gap-2 pt-1">
                 <input
                   type="url"
-                  placeholder="https://example.com/my-photo.jpg"
+                  placeholder="https://example.com/avatar.jpg"
                   value={customUrl}
                   onChange={(e) => setCustomUrl(e.target.value)}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleApplyCustomUrl();
+                    }
+                  }}
+                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
                 />
                 <button
                   type="button"
                   onClick={handleApplyCustomUrl}
-                  className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-500 transition-all cursor-pointer"
+                  className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
-                  Preview URL
+                  Áp dụng
                 </button>
               </div>
             )}
 
             <div>
-              <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-semibold text-slate-500">
-                <ImageIcon className="w-3 h-3 text-slate-400" />
-                <span>Or select a preset avatar:</span>
+              <div className="flex items-center gap-1.5 mb-2 text-xs font-medium text-slate-500">
+                <ImageIcon className="w-3.5 h-3.5 text-slate-400" />
+                <span>Hoặc chọn ảnh mẫu có sẵn:</span>
               </div>
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                 {PRESET_AVATARS.map((url, idx) => {
                   const isSelected = previewAvatar === url;
                   return (
@@ -329,16 +378,17 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
                       key={idx}
                       type="button"
                       onClick={() => handleSelectPreset(url)}
-                      className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 transition-all cursor-pointer shrink-0 ${
+                      aria-label={`Chọn ảnh mẫu ${idx + 1}`}
+                      className={`relative w-10 h-10 rounded-full overflow-hidden border-2 transition-all cursor-pointer shrink-0 ${
                         isSelected
                           ? 'border-blue-600 ring-2 ring-blue-500/30 scale-105'
                           : 'border-white hover:border-slate-300'
                       }`}
                     >
-                      <img src={url} alt={`Preset ${idx + 1}`} className="w-full h-full object-cover" />
+                      <img src={url} alt={`Ảnh mẫu ${idx + 1}`} className="w-full h-full object-cover" />
                       {isSelected && (
                         <div className="absolute inset-0 bg-blue-600/40 flex items-center justify-center">
-                          <Check className="w-4 h-4 text-white font-bold" />
+                          <Check className="w-4 h-4 text-white" />
                         </div>
                       )}
                     </button>
@@ -348,35 +398,37 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
             </div>
 
             {hasPendingAvatarChange && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-3 animate-fade-in">
-                <div className="flex items-center gap-2 text-amber-800 text-xs font-medium">
+              <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-amber-900 text-xs font-medium">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Previewing new avatar. Click <strong>Save Avatar</strong> to apply changes to your profile.</span>
+                  <span>
+                    Ảnh đại diện mới đang ở chế độ xem trước. Nhấn <strong>Lưu ảnh</strong> để áp dụng.
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={handleCancelAvatarPreview}
                     disabled={isUploadingAvatar}
-                    className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+                    className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
-                    Cancel
+                    Hủy
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveAvatar}
                     disabled={isUploadingAvatar}
-                    className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                    className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isUploadingAvatar ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
+                        <span>Đang lưu...</span>
                       </>
                     ) : (
                       <>
                         <Save className="w-3.5 h-3.5" />
-                        <span>Save Avatar</span>
+                        <span>Lưu ảnh</span>
                       </>
                     )}
                   </button>
@@ -390,92 +442,153 @@ export const ProfileInfoForm: React.FC<ProfileInfoFormProps> = ({
       {/* Personal Details */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Full Name</label>
+          <label htmlFor="profile-fullname" className="block text-xs font-semibold text-slate-700">
+            Họ và tên <span className="text-rose-500">*</span>
+          </label>
           <input
+            id="profile-fullname"
             type="text"
             value={profileForm.name}
             onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all bg-slate-50/50"
+            placeholder="Nhập họ và tên của bạn"
+            className={inputClass}
             required
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Email Address</label>
+          <label htmlFor="profile-email" className="block text-xs font-semibold text-slate-700">
+            Địa chỉ email
+          </label>
           <input
+            id="profile-email"
             type="email"
             value={profileForm.email}
             disabled
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-500 text-sm bg-slate-100/70 cursor-not-allowed"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-500 text-sm bg-slate-100 cursor-not-allowed"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Phone Number</label>
+          <label htmlFor="profile-phone" className="block text-xs font-semibold text-slate-700">
+            Số điện thoại
+          </label>
           <input
-            type="text"
+            id="profile-phone"
+            type="tel"
             value={profileForm.phone}
-            placeholder="e.g. +84 901 234 567"
+            placeholder="Ví dụ: 0901 234 567"
             onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all bg-slate-50/50"
+            className={inputClass}
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Location / Timezone</label>
+          <label htmlFor="profile-dob" className="block text-xs font-semibold text-slate-700">
+            Ngày sinh
+          </label>
           <input
+            id="profile-dob"
+            type="date"
+            value={profileForm.dateOfBirth}
+            onChange={(e) => setProfileForm({ ...profileForm, dateOfBirth: e.target.value })}
+            className={inputClass}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-gender" className="block text-xs font-semibold text-slate-700">
+            Giới tính
+          </label>
+          <select
+            id="profile-gender"
+            value={profileForm.gender}
+            onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })}
+            className={inputClass}
+          >
+            <option value="">Chọn giới tính</option>
+            <option value="male">Nam</option>
+            <option value="female">Nữ</option>
+            <option value="other">Khác</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-level" className="block text-xs font-semibold text-slate-700">
+            Trình độ hiện tại
+          </label>
+          <select
+            id="profile-level"
+            value={profileForm.experienceLevel}
+            onChange={(e) => setProfileForm({ ...profileForm, experienceLevel: e.target.value })}
+            className={inputClass}
+          >
+            <option value="">Chọn trình độ</option>
+            <option value="beginner">Mới bắt đầu</option>
+            <option value="intermediate">Đã có kinh nghiệm cơ bản</option>
+            <option value="advanced">Chuyên nghiệp / Nâng cao</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-language" className="block text-xs font-semibold text-slate-700">
+            Ngôn ngữ ưu tiên
+          </label>
+          <select
+            id="profile-language"
+            value={profileForm.preferredLanguage}
+            onChange={(e) => setProfileForm({ ...profileForm, preferredLanguage: e.target.value })}
+            className={inputClass}
+          >
+            <option value="vi">Tiếng Việt</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="profile-goal" className="block text-xs font-semibold text-slate-700">
+            Mục tiêu học tập
+          </label>
+          <input
+            id="profile-goal"
             type="text"
-            value={profileForm.location}
-            onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all bg-slate-50/50"
+            value={profileForm.learningGoal}
+            placeholder="Ví dụ: Dẫn chương trình sự kiện doanh nghiệp, cải thiện giọng nói"
+            onChange={(e) => setProfileForm({ ...profileForm, learningGoal: e.target.value })}
+            className={inputClass}
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700">Bio</label>
+        <label htmlFor="profile-bio" className="block text-xs font-semibold text-slate-700">
+          Giới thiệu bản thân
+        </label>
         <textarea
+          id="profile-bio"
           rows={4}
           value={profileForm.bio}
-          placeholder="Tell us about your background, interests, or teaching goals..."
+          placeholder="Chia sẻ ngắn gọn về kinh nghiệm dẫn chương trình, sở thích hoặc định hướng nghề nghiệp của bạn..."
           onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all bg-slate-50/50 resize-none"
+          className={`${inputClass} resize-none`}
         />
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-xs font-bold text-slate-700">Interests & Specialties (Comma Separated)</label>
-        <input
-          type="text"
-          value={profileForm.skills}
-          onChange={(e) => setProfileForm({ ...profileForm, skills: e.target.value })}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all bg-slate-50/50"
-          placeholder="e.g. Wedding MC, Voice Talents, Keynote Delivery"
-        />
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {profileForm.skills.split(',').map(tag => tag.trim()).filter(Boolean).map(tag => (
-            <span key={tag} className="px-2.5 py-0.5 bg-blue-500/10 text-blue-600 rounded-md text-[10px] font-bold uppercase tracking-wider">
-              {tag}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="pt-4 border-t border-slate-100 flex justify-end">
+      <div className="pt-5 border-t border-slate-100 flex items-center justify-end">
         <button
           type="submit"
           disabled={isSavingProfile}
-          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg shadow-blue-500/10 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold inline-flex items-center gap-2 shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
         >
           {isSavingProfile ? (
             <>
-              <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              Saving Changes...
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Đang lưu thay đổi...</span>
             </>
           ) : (
             <>
-              <Save className="w-3.5 h-3.5" />
-              Save Profile
+              <Save className="w-4 h-4" />
+              <span>Lưu thông tin</span>
             </>
           )}
         </button>
