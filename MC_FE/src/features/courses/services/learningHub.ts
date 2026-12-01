@@ -8,7 +8,8 @@ import {
 import { useAuthStore } from '../../../store/useAuthStore';
 
 const BACKEND_URL = (
-  import.meta.env.VITE_BACKEND_URL || 'http://localhost:5239'
+  import.meta.env.VITE_BACKEND_URL ??
+  (import.meta.env.DEV ? 'http://localhost:5239' : '')
 ).replace(/\/+$/, '');
 
 export interface SpeakingAssignmentUpdatedEvent {
