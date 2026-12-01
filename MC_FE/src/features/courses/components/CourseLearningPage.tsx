@@ -3357,6 +3357,9 @@ export const CourseLearningPage: React.FC = () => {
     hasMarkedEndedRef.current = {};
     watchedSecondsRef.current = {};
     maxWatchedPositionRef.current = {};
+    attentionCheckpointsTriggeredRef.current = {};
+    attentionThresholdsRef.current = {};
+    setAttentionPrompt(null);
     lastPlaybackRef.current = null;
     videoCompletionTriggeredRef.current = {};
     setVideoWatchProgress({});
@@ -3408,6 +3411,7 @@ export const CourseLearningPage: React.FC = () => {
 
   useEffect(() => {
     setIsVideoEnded(false);
+    setAttentionPrompt(null);
     lastPlaybackRef.current = null;
   }, [activeLesson?.lessonId]);
 
@@ -4156,8 +4160,15 @@ export const CourseLearningPage: React.FC = () => {
 
   const watchedSecondsRef = useRef<Record<number, number>>({});
   const maxWatchedPositionRef = useRef<Record<number, number>>({});
+  const attentionThresholdsRef = useRef<Record<number, [number, number]>>({});
+  const attentionCheckpointsTriggeredRef = useRef<Record<number, Set<number>>>({});
   const [videoWatchProgress, setVideoWatchProgress] = useState<Record<number, number>>({});
   const [seekWarning, setSeekWarning] = useState<string | null>(null);
+  const [attentionPrompt, setAttentionPrompt] = useState<{
+    lessonId: number;
+    checkpointIndex: number;
+    secondsLeft: number;
+  } | null>(null);
   const seekWarningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoCompletionTriggeredRef = useRef<Record<number, boolean>>({});
   const lastPlaybackRef = useRef<{ lessonId: number; position: number; at: number } | null>(null);
@@ -4166,6 +4177,77 @@ export const CourseLearningPage: React.FC = () => {
     setSeekWarning(msg);
     if (seekWarningTimerRef.current) clearTimeout(seekWarningTimerRef.current);
     seekWarningTimerRef.current = setTimeout(() => setSeekWarning(null), 3000);
+  };
+
+  const pauseActiveVideo = () => {
+    if (videoElementRef.current && !videoElementRef.current.paused) {
+      videoElementRef.current.pause();
+    }
+    try {
+      ytPlayerRef.current?.pauseVideo?.();
+    } catch (_) {}
+  };
+
+  const getAttentionThresholds = (lessonId: number): [number, number] => {
+    if (!attentionThresholdsRef.current[lessonId]) {
+      // Two randomized checkpoints around ~40% and ~75% of the video
+      const first = 0.37 + Math.random() * 0.06;
+      const second = 0.72 + Math.random() * 0.06;
+      attentionThresholdsRef.current[lessonId] = [first, second];
+    }
+    return attentionThresholdsRef.current[lessonId];
+  };
+
+  // Pause video when learner switches tabs or minimizes browser on incomplete lessons
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden) return;
+      const lessonId = activeLessonRef.current?.lessonId;
+      if (!lessonId || isStaffView || completedLessonIds.includes(lessonId)) return;
+
+      const isHtml5Playing = !!(videoElementRef.current && !videoElementRef.current.paused);
+      let isYtPlaying = false;
+      try {
+        isYtPlaying = ytPlayerRef.current?.getPlayerState?.() === 1;
+      } catch (_) {}
+
+      if (isHtml5Playing || isYtPlaying) {
+        pauseActiveVideo();
+        lastPlaybackRef.current = null;
+        showSeekWarning('Video đã tạm dừng do bạn chuyển sang tab khác.');
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [isStaffView, completedLessonIds]);
+
+  // Countdown timer for active attention checkpoint
+  useEffect(() => {
+    if (!attentionPrompt || attentionPrompt.secondsLeft <= 0) return;
+    const timer = setInterval(() => {
+      setAttentionPrompt((prev) =>
+        prev ? { ...prev, secondsLeft: Math.max(0, prev.secondsLeft - 1) } : null,
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [attentionPrompt?.lessonId, attentionPrompt?.checkpointIndex, attentionPrompt !== null]);
+
+  const handleConfirmAttention = () => {
+    const lessonId = attentionPrompt?.lessonId;
+    setAttentionPrompt(null);
+    if (lessonId && videoElementRef.current) {
+      lastPlaybackRef.current = {
+        lessonId,
+        position: videoElementRef.current.currentTime,
+        at: performance.now(),
+      };
+      void videoElementRef.current.play().catch(() => {});
+    } else {
+      try {
+        ytPlayerRef.current?.playVideo?.();
+      } catch (_) {}
+    }
   };
 
   const hasWatchedEnough = (lessonId: number, duration: number) => {
@@ -4197,6 +4279,23 @@ export const CourseLearningPage: React.FC = () => {
     }
 
     lastPlaybackRef.current = { lessonId, position, at: now };
+
+    // Trigger in-video attention check at ~40% and ~75% for incomplete videos >= 60s
+    if (!isStaffView && !completedLessonIds.includes(lessonId) && duration >= 60 && !attentionPrompt) {
+      const ratio = position / duration;
+      const thresholds = getAttentionThresholds(lessonId);
+      const triggered = attentionCheckpointsTriggeredRef.current[lessonId] || new Set<number>();
+      for (let i = 0; i < thresholds.length; i++) {
+        if (!triggered.has(i) && ratio >= thresholds[i] && ratio < thresholds[i] + 0.12) {
+          triggered.add(i);
+          attentionCheckpointsTriggeredRef.current[lessonId] = triggered;
+          pauseActiveVideo();
+          lastPlaybackRef.current = null;
+          setAttentionPrompt({ lessonId, checkpointIndex: i, secondsLeft: 15 });
+          break;
+        }
+      }
+    }
 
     const watchedSeconds = watchedSecondsRef.current[lessonId] || 0;
     const effectiveProgress = Math.min(position, watchedSeconds);
@@ -4843,6 +4942,31 @@ export const CourseLearningPage: React.FC = () => {
                   {seekWarning && (
                     <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-lg bg-slate-900/90 px-3.5 py-2 text-xs font-medium text-amber-300 shadow-lg border border-amber-400/30">
                       {seekWarning}
+                    </div>
+                  )}
+
+                  {attentionPrompt && (
+                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+                      <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl border border-slate-200">
+                        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-600 font-bold text-sm">
+                          {attentionPrompt.secondsLeft > 0 ? `${attentionPrompt.secondsLeft}s` : '!'}
+                        </div>
+                        <h4 className="text-base font-bold text-slate-900">
+                          Bạn vẫn đang học chứ?
+                        </h4>
+                        <p className="mt-1.5 text-xs text-slate-600">
+                          {attentionPrompt.secondsLeft > 0
+                            ? 'Vui lòng xác nhận để tiếp tục phát video bài giảng.'
+                            : 'Video đã tạm dừng vì chưa nhận được xác nhận. Bấm nút bên dưới để học tiếp.'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleConfirmAttention}
+                          className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-violet-700 active:scale-95 transition-all cursor-pointer"
+                        >
+                          Tôi vẫn đang học — Tiếp tục
+                        </button>
+                      </div>
                     </div>
                   )}
 
