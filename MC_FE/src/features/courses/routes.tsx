@@ -257,6 +257,7 @@ export const renderCourseRoutes = ({
             onAddToCart={onAddToCart}
             onOpenCart={onOpenCart}
             isCourseInCart={isCourseInCart}
+            onToast={onToast}
           />
         )}
       />
