@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Award, CheckCircle2, Download, ExternalLink, Printer, ShieldCheck, X } from 'lucide-react';
 import type { Certificate } from '../types/learningTypes';
 import { useNavigate } from 'react-router-dom';
@@ -46,8 +47,8 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
     window.print();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md animate-fadeIn">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md animate-fadeIn">
       <div className="relative w-full max-w-2xl rounded-3xl border border-amber-500/30 bg-slate-900 p-6 md:p-8 shadow-2xl shadow-amber-500/10 text-white overflow-hidden">
         {/* Background glow decoration */}
         <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
@@ -125,6 +126,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

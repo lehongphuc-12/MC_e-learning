@@ -1,0 +1,254 @@
+/* Scoped Admin Hub Theme Tokens & Light/Dark Overrides */
+/* Does not affect Learner / Instructor pages outside .admin-hub-root */
+
+.admin-hub-root[data-admin-theme='light'] {
+  --admin-bg-canvas: #F8FAFC;
+  --admin-bg-subtle: #F1F5F9;
+  --admin-bg-surface: #FFFFFF;
+  --admin-bg-hover: #F1F5F9;
+  --admin-border: #E2E8F0;
+  --admin-border-strong: #CBD5E1;
+  --admin-text-primary: #0F172A;
+  --admin-text-secondary: #475569;
+  --admin-text-muted: #64748B;
+  color-scheme: light;
+  background-color: var(--admin-bg-canvas);
+  color: var(--admin-text-primary);
+}
+
+.admin-hub-root[data-admin-theme='dark'] {
+  --admin-bg-canvas: #0B1120;
+  --admin-bg-subtle: #020617;
+  --admin-bg-surface: #111827;
+  --admin-bg-hover: #1E293B;
+  --admin-border: #1E293B;
+  --admin-border-strong: #334155;
+  --admin-text-primary: #F8FAFC;
+  --admin-text-secondary: #94A3B8;
+  --admin-text-muted: #64748B;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   Light Mode Surface & Background Overrides (Scoped strictly to Admin Hub)
+   ========================================================================== */
+
+.admin-hub-root[data-admin-theme='light'] .bg-slate-950,
+.admin-hub-root[data-admin-theme='light'].bg-slate-950 {
+  background-color: var(--admin-bg-canvas) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] [class*='bg-slate-950/'] {
+  background-color: var(--admin-bg-subtle) !important;
+}
+
+/* Cards, Sidebar, Header, Modals */
+.admin-hub-root[data-admin-theme='light'] .bg-slate-900,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-slate-900/'],
+.admin-hub-root[data-admin-theme='light'] .bg-\[\#0B132B\] {
+  background-color: var(--admin-bg-surface) !important;
+}
+
+/* Dark slate/navy gradient & glass cards -> Light Blue */
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-slate-900'],
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'],
+.admin-hub-root[data-admin-theme='light'] .glass-card,
+.admin-hub-root[data-admin-theme='light'] .stat-card {
+  background-image: linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 100%) !important;
+  background-color: #EFF6FF !important;
+  border-color: #BFDBFE !important;
+}
+
+/* Secondary pills, table headers, subtle buttons */
+.admin-hub-root[data-admin-theme='light'] .bg-slate-800,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-slate-800/'],
+.admin-hub-root[data-admin-theme='light'] .bg-white\/5 {
+  background-color: var(--admin-bg-subtle) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .hover\:bg-slate-800:hover,
+.admin-hub-root[data-admin-theme='light'] .hover\:bg-slate-800\/80:hover,
+.admin-hub-root[data-admin-theme='light'] .hover\:bg-slate-800\/60:hover,
+.admin-hub-root[data-admin-theme='light'] .hover\:bg-slate-800\/50:hover,
+.admin-hub-root[data-admin-theme='light'] .hover\:bg-slate-800\/40:hover,
+.admin-hub-root[data-admin-theme='light'] .hover\:bg-white\/10:hover {
+  background-color: #E2E8F0 !important;
+}
+
+/* Borders & Dividers */
+.admin-hub-root[data-admin-theme='light'] .border-slate-800,
+.admin-hub-root[data-admin-theme='light'] .border-slate-800\/80,
+.admin-hub-root[data-admin-theme='light'] .border-slate-800\/60,
+.admin-hub-root[data-admin-theme='light'] .border-slate-800\/50,
+.admin-hub-root[data-admin-theme='light'] .divide-slate-800 > :not(:last-child),
+.admin-hub-root[data-admin-theme='light'] .divide-slate-800\/70 > :not(:last-child) {
+  border-color: var(--admin-border) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .border-slate-700,
+.admin-hub-root[data-admin-theme='light'] .border-slate-700\/80,
+.admin-hub-root[data-admin-theme='light'] .border-slate-700\/50 {
+  border-color: var(--admin-border-strong) !important;
+}
+
+/* ==========================================================================
+   Typography Overrides (Protect solid colored buttons & gradients)
+   ========================================================================== */
+
+.admin-hub-root[data-admin-theme='light'] .text-white:not(
+  [class*='bg-blue-6'],
+  [class*='bg-blue-5'],
+  [class*='bg-emerald-6'],
+  [class*='bg-emerald-5'],
+  [class*='bg-rose-6'],
+  [class*='bg-rose-5'],
+  [class*='bg-red-6'],
+  [class*='bg-indigo-6'],
+  [class*='bg-purple-6'],
+  [class*='bg-amber-6'],
+  [class*='bg-cyan-6'],
+  [class*='bg-gradient-']
+),
+.admin-hub-root[data-admin-theme='light'] .text-slate-100,
+.admin-hub-root[data-admin-theme='light'] .text-slate-200 {
+  color: var(--admin-text-primary) !important;
+}
+
+/* Keep white text inside solid colored buttons/badges (excluding light-blue slate-900 cards) */
+.admin-hub-root[data-admin-theme='light'] [class*='bg-blue-6'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-emerald-6'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-rose-6'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-red-6'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-indigo-6'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-purple-6'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-blue-'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-indigo-'] .text-white {
+  color: #FFFFFF !important;
+}
+
+/* Dark navy text for numbers & titles inside light-blue KPI / role / glass cards */
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-slate-900'] .text-white,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'] .text-white,
+.admin-hub-root[data-admin-theme='light'] .glass-card .text-white,
+.admin-hub-root[data-admin-theme='light'] .stat-card .text-white {
+  color: #1E3A8A !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'] .text-blue-100,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'] [class*='text-blue-100/'],
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'] .text-blue-200,
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'] .text-blue-300 {
+  color: #1E40AF !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] [class*='bg-gradient-'][class*='from-[#0a1440]'] .bg-white\/10 {
+  background-color: #DBEAFE !important;
+}
+
+/* Protect light-blue / white-opacity small text in Light Mode */
+.admin-hub-root[data-admin-theme='light'] [class*='text-white/']:not(
+  [class*='bg-blue-6'] *,
+  [class*='bg-emerald-6'] *,
+  [class*='bg-indigo-6'] *
+),
+.admin-hub-root[data-admin-theme='light'] [class*='text-blue-100']:not(
+  [class*='bg-blue-6'] *,
+  [class*='bg-indigo-6'] *
+) {
+  color: var(--admin-text-secondary) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-slate-300 {
+  color: #334155 !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-slate-400 {
+  color: var(--admin-text-secondary) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-slate-500 {
+  color: var(--admin-text-muted) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .hover\:text-white:hover {
+  color: var(--admin-text-primary) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] button[class*='bg-blue-6']:hover,
+.admin-hub-root[data-admin-theme='light'] button[class*='bg-emerald-6']:hover,
+.admin-hub-root[data-admin-theme='light'] button[class*='bg-rose-6']:hover,
+.admin-hub-root[data-admin-theme='light'] button[class*='bg-indigo-6']:hover {
+  color: #FFFFFF !important;
+}
+
+/* Form Controls */
+.admin-hub-root[data-admin-theme='light'] input:not([type='checkbox']):not([type='radio']),
+.admin-hub-root[data-admin-theme='light'] select,
+.admin-hub-root[data-admin-theme='light'] textarea {
+  background-color: var(--admin-bg-surface) !important;
+  border-color: var(--admin-border-strong) !important;
+  color: var(--admin-text-primary) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] input::placeholder,
+.admin-hub-root[data-admin-theme='light'] textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+/* Status Badges & Colored Text Contrast in Light Mode */
+.admin-hub-root[data-admin-theme='light'] .text-emerald-300,
+.admin-hub-root[data-admin-theme='light'] .text-emerald-400 {
+  color: #047857 !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-rose-200,
+.admin-hub-root[data-admin-theme='light'] .text-rose-300,
+.admin-hub-root[data-admin-theme='light'] .text-rose-400 {
+  color: #BE123C !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-amber-300,
+.admin-hub-root[data-admin-theme='light'] .text-amber-400 {
+  color: #B45309 !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-blue-300,
+.admin-hub-root[data-admin-theme='light'] .text-blue-400 {
+  color: #1D4ED8 !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-indigo-300,
+.admin-hub-root[data-admin-theme='light'] .text-indigo-400 {
+  color: #4338CA !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-purple-300,
+.admin-hub-root[data-admin-theme='light'] .text-purple-400 {
+  color: #7E22CE !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .text-cyan-300,
+.admin-hub-root[data-admin-theme='light'] .text-cyan-400 {
+  color: #0E7490 !important;
+}
+
+/* Active Sidebar Nav Item in Light Mode */
+.admin-hub-root[data-admin-theme='light'] nav button.bg-blue-600\/15 {
+  background-color: #EFF6FF !important;
+  color: #1D4ED8 !important;
+}
+
+/* Table Header & Row Polish in Light Mode */
+.admin-hub-root[data-admin-theme='light'] table thead {
+  background-color: var(--admin-bg-subtle) !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] table tbody tr:hover {
+  background-color: #F8FAFC !important;
+}
+
+/* Subtle Card Shadow in Light Mode */
+.admin-hub-root[data-admin-theme='light'] .rounded-2xl.border,
+.admin-hub-root[data-admin-theme='light'] .rounded-xl.border {
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+}

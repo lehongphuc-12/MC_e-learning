@@ -5,6 +5,7 @@ using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Features.Learning.DTOs;
 using MC_BE.Features.Learning.Services;
 using MC_BE.Features.Learning.Services.Interfaces;
+using MC_BE.Features.Learning.Services.Progress;
 using MC_BE.Shared.Data;
 using MC_BE.Shared.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -54,7 +55,7 @@ public abstract class LearningProgressServiceTestBase : IDisposable
         var submissionRepo = new GenericRepository<SpeakingSubmission>(DbContext);
         var unitOfWork = new UnitOfWork(DbContext);
 
-        Service = new LearningProgressService(
+        var calculateService = new CalculateCourseProgressService(
             enrollmentRepo,
             lessonRepo,
             progressRepo,
@@ -64,12 +65,24 @@ public abstract class LearningProgressServiceTestBase : IDisposable
             reactionRepo,
             submissionRepo,
             unitOfWork,
+            CourseAccessMock.Object,
+            AccessMock.Object,
+            DbContext
+        );
+        var updateService = new UpdateLessonProgressService(
+            enrollmentRepo,
+            lessonRepo,
+            progressRepo,
+            unitOfWork,
             CertificateServiceMock.Object,
             CourseAccessMock.Object,
             AccessMock.Object,
-            DbContext,
-            RemedialAssignmentServiceMock.Object
+            RemedialAssignmentServiceMock.Object,
+            calculateService,
+            DbContext
         );
+        var completionSummaryService = new CourseCompletionSummaryService(DbContext);
+        Service = new LearningProgressService(calculateService, updateService, completionSummaryService);
     }
 
     protected User CreateUser(int userId, string fullName = "Test User", string email = "user@example.com")

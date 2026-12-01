@@ -16,5 +16,15 @@ export function useAIPractice() {
       return null;
     } finally { setLoading(false); }
   };
-  return { result, loading, error, submit, reset: () => { setResult(null); setError(null); } };
+  const submitByScript = async (courseId: number, scriptId: number, file: File, expectedText?: string) => {
+    setLoading(true); setError(null); setResult(null);
+    try {
+      const data = await aiPracticeApi.submitByScript(courseId, scriptId, file, expectedText);
+      setResult(data); return data;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể phân tích âm thanh.');
+      return null;
+    } finally { setLoading(false); }
+  };
+  return { result, loading, error, submit, submitByScript, reset: () => { setResult(null); setError(null); } };
 }

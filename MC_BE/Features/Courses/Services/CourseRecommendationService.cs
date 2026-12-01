@@ -35,21 +35,101 @@ public class CourseRecommendationService : ICourseRecommendationService
     {
         if (limit <= 0) limit = 10;
 
-        // 1. Lấy thông tin khảo sát của học viên (nếu có)
+        // 1. Lấy thông tin khảo sát định hướng học tập của học viên (nếu có)
         var preferences = await _context.UserLearningPreferences
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.UserId == userId);
 
-        // 2. Lấy danh sách khóa học mà học viên đã đăng ký / sở hữu
-        var userEnrollments = await _context.Enrollments
+        // 2. Lấy toàn bộ bản ghi Enrollment và tập CourseId đã sở hữu (bất kể trạng thái InProgress/Completed/Expired)
+        var userEnrollments = await GetUserEnrollmentsAsync(userId);
+        var enrolledCourseIds = ExtractEnrolledCourseIds(userEnrollments);
+
+        // 3. Xác định các khóa học đã hoàn thành để tính điểm bước tiếp theo (NextStepScore)
+        var completedCourseIds = await GetCompletedCourseIdsAsync(userId, userEnrollments);
+
+        // 4. Thu thập dữ liệu học tập thực tế (Speaking, Remedial, Forum) để phân tích hồ sơ học viên
+        var speakingSubmissions = await _context.SpeakingSubmissions
             .AsNoTracking()
-            .Include(e => e.Course)
-            .Where(e => e.LearnerId == userId)
+            .Where(s => s.LearnerId == userId)
             .ToListAsync();
 
-        var enrolledCourseIds = userEnrollments.Select(e => e.CourseId).ToHashSet();
+        var remedialAssignments = await _context.RemedialAssignmentRecipients
+            .AsNoTracking()
+            .Include(r => r.Assignment)
+            .Where(r => r.StudentId == userId)
+            .ToListAsync();
 
-        // 3. Khóa học đã hoàn thành (tiến độ >= 80% hoặc trạng thái COMPLETED hoặc có chứng chỉ)
+        var forumTopicNames = await GetUserForumTopicsAsync(userId);
+
+        var weakSkills = ExtractLearnerWeakSkills(speakingSubmissions, remedialAssignments, preferences);
+        var targetCategories = ExtractTargetCategories(userEnrollments, forumTopicNames, preferences);
+        var learnerLevel = DetermineLearnerLevel(userEnrollments, preferences);
+
+        bool hasActualLearningData = userEnrollments.Count > 0 || speakingSubmissions.Count > 0 || remedialAssignments.Count > 0;
+        bool isColdStart = !hasActualLearningData;
+
+        // 5. Truy vấn các khóa học PUBLISHED mà học viên CHƯA từng đăng ký / sở hữu
+        // Tuyệt đối không fallback về các khóa đã sở hữu nếu không còn khóa nào phù hợp
+        var candidateCourses = await GetUnownedPublishedCoursesAsync(enrolledCourseIds);
+
+        if (candidateCourses.Count == 0)
+        {
+            return BuildRecommendationResponse(
+                isColdStart,
+                preferences,
+                learnerLevel,
+                targetCategories,
+                weakSkills,
+                new List<CourseRecommendationDto>());
+        }
+
+        // 6. Tính điểm và xếp hạng các khóa học ứng viên
+        var sortedCourses = await ScoreAndRankCandidateCoursesAsync(
+            candidateCourses,
+            weakSkills,
+            targetCategories,
+            learnerLevel,
+            completedCourseIds,
+            isColdStart,
+            limit);
+
+        return BuildRecommendationResponse(
+            isColdStart,
+            preferences,
+            learnerLevel,
+            targetCategories,
+            weakSkills,
+            sortedCourses);
+    }
+
+    /// <summary>
+    /// Lấy toàn bộ bản ghi Enrollment của học viên (bao gồm mọi trạng thái: đang học, hoàn thành, hết hạn).
+    /// </summary>
+    private async Task<List<EnrollmentEntity>> GetUserEnrollmentsAsync(int userId)
+    {
+        return await _context.Enrollments
+            .AsNoTracking()
+            .Include(e => e.Course)
+                .ThenInclude(c => c.Category)
+            .Where(e => e.LearnerId == userId)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Trích xuất tập hợp CourseId đã đăng ký/sở hữu để loại trừ tuyệt đối khỏi danh sách gợi ý.
+    /// </summary>
+    private static HashSet<int> ExtractEnrolledCourseIds(IEnumerable<EnrollmentEntity> userEnrollments)
+    {
+        return userEnrollments
+            .Select(e => e.CourseId)
+            .ToHashSet();
+    }
+
+    /// <summary>
+    /// Xác định danh sách CourseId đã hoàn thành (tiến độ >= 80%, trạng thái COMPLETED hoặc có chứng chỉ ACTIVE).
+    /// </summary>
+    private async Task<HashSet<int>> GetCompletedCourseIdsAsync(int userId, List<EnrollmentEntity> userEnrollments)
+    {
         var certificateCourseIds = await _context.Certificates
             .AsNoTracking()
             .Include(c => c.Enrollment)
@@ -58,61 +138,49 @@ public class CourseRecommendationService : ICourseRecommendationService
             .Distinct()
             .ToListAsync();
 
-        var completedCourseIds = userEnrollments
+        return userEnrollments
             .Where(e => e.CompletionPercentage >= 80m || e.Status == "COMPLETED")
             .Select(e => e.CourseId)
             .Union(certificateCourseIds)
             .ToHashSet();
+    }
 
-        // 4. Lấy lịch sử Speaking Submissions của học viên
-        var speakingSubmissions = await _context.SpeakingSubmissions
-            .AsNoTracking()
-            .Where(s => s.LearnerId == userId)
-            .ToListAsync();
-
-        // 5. Lấy danh sách Remedial Assignments được giao cho học viên
-        var remedialAssignments = await _context.RemedialAssignmentRecipients
-            .AsNoTracking()
-            .Include(r => r.Assignment)
-            .Where(r => r.StudentId == userId)
-            .ToListAsync();
-
-        // 6. Lấy tương tác Forum của học viên (chủ đề bài đăng hoặc bình luận)
-        var forumTopicNames = await GetUserForumTopicsAsync(userId);
-
-        // 7. Xác định kỹ năng yếu nhất của học viên (từ Rubric, điểm 0/thấp, Remedial và Preferences bổ trợ)
-        var weakSkills = ExtractLearnerWeakSkills(speakingSubmissions, remedialAssignments, preferences);
-
-        // 8. Xác định danh mục yêu thích và cấp độ học viên
-        var targetCategories = ExtractTargetCategories(userEnrollments, forumTopicNames, preferences);
-        var learnerLevel = DetermineLearnerLevel(userEnrollments, preferences);
-
-        // 9. Lấy danh sách các khóa học PUBLISHED mà học viên CHƯA đăng ký / chưa mua
-        var candidateCourses = await _context.Courses
+    /// <summary>
+    /// Truy vấn danh sách khóa học PUBLISHED chưa có trong danh sách đã đăng ký của học viên.
+    /// </summary>
+    private async Task<List<Course>> GetUnownedPublishedCoursesAsync(HashSet<int> enrolledCourseIds)
+    {
+        var query = _context.Courses
             .AsNoTracking()
             .Include(c => c.Category)
             .Include(c => c.Instructor)
             .Include(c => c.Lessons)
             .Include(c => c.Enrollments)
             .Include(c => c.PrerequisiteCourse)
-            .Where(c => c.Status == CourseStatus.PUBLISHED && !enrolledCourseIds.Contains(c.CourseId))
-            .ToListAsync();
+            .Where(c => c.Status == CourseStatus.PUBLISHED);
 
-        // Nếu người dùng đã sở hữu tất cả các khóa học, sử dụng toàn bộ khóa học để xếp hạng fallback
-        if (candidateCourses.Count == 0)
+        if (enrolledCourseIds.Count > 0)
         {
-            candidateCourses = await _context.Courses
-                .AsNoTracking()
-                .Include(c => c.Category)
-                .Include(c => c.Instructor)
-                .Include(c => c.Lessons)
-                .Include(c => c.Enrollments)
-                .Include(c => c.PrerequisiteCourse)
-                .Where(c => c.Status == CourseStatus.PUBLISHED)
-                .ToListAsync();
+            query = query.Where(c => !enrolledCourseIds.Contains(c.CourseId));
         }
 
+        return await query.ToListAsync();
+    }
+
+    /// <summary>
+    /// Tính điểm phù hợp (TotalScore) và xếp hạng các khóa học chưa sở hữu.
+    /// </summary>
+    private async Task<List<CourseRecommendationDto>> ScoreAndRankCandidateCoursesAsync(
+        List<Course> candidateCourses,
+        List<SkillWeakness> weakSkills,
+        HashSet<string> targetCategories,
+        CourseLevel learnerLevel,
+        HashSet<int> completedCourseIds,
+        bool isColdStart,
+        int limit)
+    {
         var candidateCourseIds = candidateCourses.Select(course => course.CourseId).ToList();
+
         var reviewStats = await _context.CourseReviews
             .AsNoTracking()
             .Where(review => candidateCourseIds.Contains(review.CourseId) && review.Status == "PUBLISHED")
@@ -131,12 +199,7 @@ public class CourseRecommendationService : ICourseRecommendationService
             .Max();
         if (maxEnrollments <= 0) maxEnrollments = 1;
 
-        bool hasActualLearningData = userEnrollments.Count > 0 || speakingSubmissions.Count > 0 || remedialAssignments.Count > 0;
-        bool isColdStart = !hasActualLearningData;
-
-        // 10. Tính toán điểm đề xuất cho từng khóa học
-        var scoredList = new List<CourseRecommendationDto>();
-
+        var scoredList = new List<CourseRecommendationDto>(candidateCourses.Count);
         foreach (var course in candidateCourses)
         {
             reviewStats.TryGetValue(course.CourseId, out var courseReviewStats);
@@ -154,19 +217,28 @@ public class CourseRecommendationService : ICourseRecommendationService
             scoredList.Add(scoredCourse);
         }
 
-        var sortedCourses = scoredList
+        return scoredList
             .OrderByDescending(c => c.TotalScore)
             .ThenByDescending(c => c.PopularityScore)
             .Take(limit)
             .ToList();
+    }
 
+    private static CourseRecommendationResponse BuildRecommendationResponse(
+        bool isColdStart,
+        UserLearningPreferences? preferences,
+        CourseLevel learnerLevel,
+        HashSet<string> targetCategories,
+        List<SkillWeakness> weakSkills,
+        List<CourseRecommendationDto> courses)
+    {
         return new CourseRecommendationResponse
         {
             IsColdStart = isColdStart,
             UserExperienceLevel = preferences?.ExperienceLevel ?? learnerLevel.ToString(),
             TargetCategories = targetCategories.ToList(),
             FocusSkills = weakSkills.Select(w => w.SkillName).ToList(),
-            Courses = sortedCourses
+            Courses = courses
         };
     }
 

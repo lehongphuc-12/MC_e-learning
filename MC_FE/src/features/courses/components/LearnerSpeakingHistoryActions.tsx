@@ -13,6 +13,7 @@ interface Props {
   onTake?: () => void;
   canTakeSpeaking?: boolean;
   hideActionButtons?: boolean;
+  onRefresh?: () => void;
 }
 
 export const LearnerSpeakingHistoryActions: React.FC<Props> = ({
@@ -24,6 +25,7 @@ export const LearnerSpeakingHistoryActions: React.FC<Props> = ({
   onTake,
   canTakeSpeaking = true,
   hideActionButtons = false,
+  onRefresh,
 }) => {
   const navigate = useNavigate();
   const [history, setHistory] = useState<SpeakingSubmissionHistoryDto[]>([]);
@@ -182,8 +184,11 @@ export const LearnerSpeakingHistoryActions: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => {
-              const targetLessonId = lessonId || 0;
-              navigate(`/courses/${courseId}/lessons/${targetLessonId}/ai-practice`);
+              if (lessonId && lessonId > 0) {
+                navigate(`/courses/${courseId}/lessons/${lessonId}/ai-practice`);
+              } else if (scriptId && scriptId > 0) {
+                navigate(`/courses/${courseId}/scripts/${scriptId}/ai-practice`);
+              }
             }}
             disabled={!canTakeSpeaking}
             title={!canTakeSpeaking ? 'Vui lòng hoàn thành bài học để mở khóa' : 'Luyện tập phát âm với AI'}
@@ -206,7 +211,11 @@ export const LearnerSpeakingHistoryActions: React.FC<Props> = ({
         <button
           type="button"
           title="Cập nhật lịch sử điểm"
-          onClick={() => void fetchHistory()}
+          onClick={() => {
+            void fetchHistory().then(() => {
+              onRefresh?.();
+            });
+          }}
           disabled={isFetching}
           className="rounded-lg p-2 text-slate-500 transition hover:bg-purple-50 disabled:opacity-40"
         >

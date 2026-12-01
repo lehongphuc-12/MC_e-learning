@@ -8,7 +8,7 @@ interface ForumPostCardProps {
   post: ForumPost;
   onClick: () => void;
   onReact: (postId: number, type: 'LIKE' | 'LOVE' | 'HELPFUL') => void;
-  onAuthorClick?: (authorId: number) => void;
+  onAuthorClick?: (authorId: number, anchorEl?: HTMLElement | null) => void;
 }
 
 export const ForumPostCard: React.FC<ForumPostCardProps> = ({ post, onClick, onReact, onAuthorClick }) => {
@@ -31,7 +31,7 @@ export const ForumPostCard: React.FC<ForumPostCardProps> = ({ post, onClick, onR
           onClick={(e) => {
             if (!post.isAnonymous && post.authorId && onAuthorClick) {
               e.stopPropagation();
-              onAuthorClick(post.authorId);
+              onAuthorClick(post.authorId, e.currentTarget);
             }
           }}
           className={`flex items-center gap-3 ${!post.isAnonymous && post.authorId ? 'cursor-pointer hover:opacity-90' : ''}`}
