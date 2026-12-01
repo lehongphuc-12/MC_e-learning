@@ -26,9 +26,11 @@ export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedUserProfileUserId, setSelectedUserProfileUserId] = useState<number | null>(null);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState<boolean>(false);
+  const [profileAnchorEl, setProfileAnchorEl] = useState<HTMLElement | null>(null);
 
-  const handleAuthorClick = useCallback((authorId: number) => {
+  const handleAuthorClick = useCallback((authorId: number, anchorEl?: HTMLElement | null) => {
     setSelectedUserProfileUserId(authorId);
+    setProfileAnchorEl(anchorEl ?? null);
     setIsUserProfileModalOpen(true);
   }, []);
 
@@ -313,14 +315,16 @@ export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
         </div>
       )}
 
-      {/* User Profile Modal */}
+      {/* User Profile Popover */}
       {selectedUserProfileUserId && (
         <ForumUserProfileModal
           isOpen={isUserProfileModalOpen}
           userId={selectedUserProfileUserId}
+          anchorEl={profileAnchorEl}
           onClose={() => {
             setIsUserProfileModalOpen(false);
             setSelectedUserProfileUserId(null);
+            setProfileAnchorEl(null);
           }}
         />
       )}
