@@ -19,7 +19,12 @@ using MC_BE.Features.Users.Services.Interfaces;
 using MC_BE.Features.Learning.Repositories;
 using MC_BE.Features.Learning.Repositories.Interfaces;
 using MC_BE.Features.Learning.Services;
+using MC_BE.Features.Learning.Services.Certificate;
 using MC_BE.Features.Learning.Services.Interfaces;
+using MC_BE.Features.Learning.Services.Progress;
+using MC_BE.Features.Learning.Services.Speaking.Rubrics;
+using MC_BE.Features.Learning.Services.Speaking.Scripts;
+using MC_BE.Features.Learning.Services.Speaking.Submissions;
 using MC_BE.Features.Learning.Hubs;
 using MC_BE.Features.Chat.Hubs;
 using MC_BE.Features.Chat.Services;
@@ -201,10 +206,25 @@ builder.Services.AddScoped<IAdminForumService, AdminForumService>();
 // ============================================================
 // LEARNING / CERTIFICATION
 // ============================================================
+builder.Services.AddScoped<ICourseCompletionValidator, CourseCompletionValidator>();
+builder.Services.AddScoped<CheckCertificateEligibilityService>();
+builder.Services.AddScoped<GetCertificateService>();
+builder.Services.AddScoped<IssueCertificateService>();
 builder.Services.AddScoped<ICertificateService, CertificateService>();
+builder.Services.AddScoped<CalculateCourseProgressService>();
+builder.Services.AddScoped<UpdateLessonProgressService>();
+builder.Services.AddScoped<ICourseCompletionSummaryService, CourseCompletionSummaryService>();
+builder.Services.AddScoped<CourseCompletionSummaryService>();
 builder.Services.AddScoped<ILearningProgressService, LearningProgressService>();
 builder.Services.AddScoped<ILearningAccessService, LearningAccessService>();
 builder.Services.AddScoped<ISpeakingSubmissionRepository, SpeakingSubmissionRepository>();
+builder.Services.AddScoped<ManageGradingRubricService>();
+builder.Services.AddScoped<CreateSpeakingScriptService>();
+builder.Services.AddScoped<UpdateSpeakingScriptService>();
+builder.Services.AddScoped<GetSpeakingScriptService>();
+builder.Services.AddScoped<SubmitSpeakingAssignmentService>();
+builder.Services.AddScoped<GetSpeakingSubmissionsService>();
+builder.Services.AddScoped<GradeSpeakingSubmissionService>();
 builder.Services.AddScoped<ISpeakingSubmissionService, SpeakingSubmissionService>();
 builder.Services.AddScoped<IRemedialAssignmentService, RemedialAssignmentService>();
 builder.Services.AddScoped<ISpeakingScriptRepository, SpeakingScriptRepository>();
@@ -236,7 +256,38 @@ builder.Services.AddHostedService<R2ObjectDeletionWorker>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<ICourseCatalogService, CourseCatalogService>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddScoped<MC_BE.Features.Enrollment.Services.ICourseAccessExtensionService, MC_BE.Features.Enrollment.Services.CourseAccessExtensionService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddHostedService<PaymentReconciliationWorker>();
+builder.Services.AddHttpClient();
+// Only the payout channel uses IPv4; other HTTP clients remain unchanged.
+builder.Services.AddHttpClient("PayOsPayoutIPv4")
+    .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false,
+        ConnectCallback = async (context, cancellationToken) =>
+        {
+            var socket = new System.Net.Sockets.Socket(
+                System.Net.Sockets.AddressFamily.InterNetwork,
+                System.Net.Sockets.SocketType.Stream,
+                System.Net.Sockets.ProtocolType.Tcp);
+            try
+            {
+                socket.NoDelay = true;
+                await socket.ConnectAsync(context.DnsEndPoint, cancellationToken);
+                return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
+    });
+
+builder.Services.AddScoped<MC_BE.Features.Admin.Controllers.RefundProcessor>();
+builder.Services.AddHostedService<MC_BE.Features.Admin.Controllers.RefundWorker>();
 builder.Services.AddScoped<IAdminPaymentService, AdminPaymentService>();
 builder.Services.AddScoped<IPayOsTransactionRecorder, PayOsTransactionRecorder>();
 builder.Services.AddScoped<IPayOsService, PayOsService>();
@@ -471,6 +522,7 @@ using (var scope = app.Services.CreateScope())
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""CourseID"" integer NOT NULL DEFAULT 0;
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""ModuleID"" integer;
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""Scope"" character varying(20) NOT NULL DEFAULT 'FINAL';
+            ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""SubmissionFormat"" character varying(20) NOT NULL DEFAULT 'Audio';
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""PassingScore"" numeric(5,2) NOT NULL DEFAULT 80.00;
             ALTER TABLE IF EXISTS speaking_scripts ALTER COLUMN ""LessonID"" DROP NOT NULL;
             ALTER TABLE IF EXISTS speaking_submissions ADD COLUMN IF NOT EXISTS ""ScriptID"" integer;

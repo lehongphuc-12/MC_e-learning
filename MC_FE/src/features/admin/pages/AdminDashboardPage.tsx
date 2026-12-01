@@ -1,3 +1,4 @@
+import { AdminReportsTab, InstructorAssignment } from '../components/AdminReportsTab';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../components/AdminLayout';
@@ -9,8 +10,10 @@ import { AdminFinancialsTab } from '../components/AdminFinancialsTab';
 import { AdminSettingsTab } from '../components/AdminSettingsTab';
 import { AdminForumTab } from '../components/AdminForumTab';
 import { AdminCourseReviewsTab } from '../components/AdminCourseReviewsTab';
+import { AdminAccessExtensionsTab } from '../components/AdminAccessExtensionsTab';
 import { AdminActivityLogsTab } from '../components/AdminActivityLogsTab';
 import { AdminSupportRequestsTab } from '../components/AdminSupportRequestsTab';
+import { AdminMonitoringTab } from '../components/AdminMonitoringTab';
 import { UserEditModal } from '../components/modals/UserEditModal';
 import { CourseReviewModal } from '../components/modals/CourseReviewModal';
 import { CategoryModal } from '../components/modals/CategoryModal';
@@ -46,7 +49,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const VALID_TABS: AdminTabType[] = ['overview', 'users', 'courses', 'categories', 'financials', 'settings', 'forum', 'reviews', 'activity-logs', 'support-requests'];
+  const VALID_TABS: AdminTabType[] = [
+    'overview',
+    'users',
+    'courses',
+    'categories',
+    'financials',
+    'settings',
+    'forum',
+    'reviews',
+    'activity-logs',
+    'support-requests',
+    'reports',
+    'access-extensions',
+    'monitoring',
+  ];
   const tabFromUrl = searchParams.get('tab') as AdminTabType | null;
   const [activeTab, setActiveTab] = useState<AdminTabType>(
     tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : 'overview'
@@ -486,12 +503,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       pendingApprovalsCount={pendingApprovalsCount}
     >
       {tabLoading ? (
-        <div className="flex flex-col items-center justify-center py-28 min-h-[400px]">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500 mb-4"></div>
-          <span className="text-slate-400 font-medium text-sm">Đang tải dữ liệu...</span>
+        <div role="status" aria-live="polite" className="flex w-full min-w-0 flex-col items-center justify-center px-3 py-12 min-h-[220px] sm:py-20 sm:min-h-[320px] lg:py-28 lg:min-h-[400px] max-md:max-w-full max-md:min-h-[180px] max-md:py-8">
+          <div aria-hidden="true" className="animate-spin rounded-full h-8 w-8 sm:h-10 sm:w-10 border-b-2 border-indigo-500 mb-4"></div>
+          <span className="text-center text-slate-400 font-medium text-sm max-md:max-w-full max-md:[overflow-wrap:anywhere]">Đang tải dữ liệu...</span>
         </div>
       ) : (
-        <>
+        <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-6 [overflow-wrap:anywhere] max-md:space-y-3 max-md:[&>*]:min-w-0 max-md:[&>*]:max-w-full">
           {activeTab === 'overview' && stats && (
             <AdminOverviewTab
               stats={stats}
@@ -516,6 +533,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             />
           )}
 
+          {activeTab === 'reports' && <AdminReportsTab />}
+          {activeTab === 'courses' && <InstructorAssignment onSaved={refreshCoursesData} />}
           {activeTab === 'courses' && (
             <AdminCoursesTab
               courses={courses}
@@ -530,17 +549,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             />
           )}
 
-      {activeTab === 'categories' && (
-        <AdminCategoriesTab
-          categories={categories}
-          onAddCategory={handleAddCategory}
-          onEditCategory={handleEditCategory}
-          onToggleStatus={handleToggleCategoryStatus}
-          onDeleteCategory={handleDeleteCategory}
-          onRefresh={refreshCategoriesData}
-          isLoading={tabLoading}
-        />
-      )}
+          {activeTab === 'categories' && (
+            <AdminCategoriesTab
+              categories={categories}
+              onAddCategory={handleAddCategory}
+              onEditCategory={handleEditCategory}
+              onToggleStatus={handleToggleCategoryStatus}
+              onDeleteCategory={handleDeleteCategory}
+              onRefresh={refreshCategoriesData}
+              isLoading={tabLoading}
+            />
+          )}
 
           {activeTab === 'financials' && settings && (
             <AdminFinancialsTab
@@ -563,9 +582,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <AdminCourseReviewsTab onToast={onToast} />
           )}
 
+          {activeTab === 'access-extensions' && <AdminAccessExtensionsTab onToast={onToast} />}
           {activeTab === 'activity-logs' && <AdminActivityLogsTab />}
           {activeTab === 'support-requests' && <AdminSupportRequestsTab onToast={onToast} currentAdminId={Number(currentUser?.id) || 0} />}
-        </>
+          {activeTab === 'monitoring' && <AdminMonitoringTab />}
+        </div>
       )}
 
       {/* Modals */}

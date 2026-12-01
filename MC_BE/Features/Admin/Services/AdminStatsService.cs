@@ -56,33 +56,31 @@ public class AdminStatsService : IAdminStatsService
             .CountAsync(c => c.Status == CourseStatus.PENDING_APPROVAL);
 
         var successfulPayments = await _context.Payments
-            .Where(p => p.Status == "SUCCESS" || p.Status == "COMPLETED")
+            .Where(p => p.Status == "SUCCESS")
             .ToListAsync();
 
         decimal totalRevenue = successfulPayments.Sum(p => p.Amount);
 
-        // Fallback: If no payment records in DB yet,
-        // compute potential revenue from paid course enrollments.
-        if (totalRevenue == 0)
-        {
-            var enrolledCourses = await _context.Enrollments
-                .Include(e => e.Course)
-                .Where(e => e.Status == "ACTIVE" && e.Course != null)
-                .ToListAsync();
-
-            totalRevenue = enrolledCourses.Sum(e => e.Course?.Price ?? 0);
-        }
+        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var previousStart = monthStart.AddMonths(-1);
+        var currentRevenue = successfulPayments.Where(p => p.CreatedAt >= monthStart).Sum(p => p.Amount);
+        var previousRevenue = successfulPayments.Where(p => p.CreatedAt >= previousStart && p.CreatedAt < monthStart).Sum(p => p.Amount);
+        double Growth(decimal current, decimal previous) => previous == 0 ? 0 : (double)((current - previous) / previous * 100);
+        var currentUsers = await _context.Users.CountAsync(u => u.CreatedAt >= monthStart);
+        var previousUsers = await _context.Users.CountAsync(u => u.CreatedAt >= previousStart && u.CreatedAt < monthStart);
+        var currentCourses = await _context.Courses.CountAsync(c => c.CreatedAt >= monthStart);
+        var previousCourses = await _context.Courses.CountAsync(c => c.CreatedAt >= previousStart && c.CreatedAt < monthStart);
 
         return new AdminStatsDto
         {
             TotalRevenue = totalRevenue,
-            RevenueGrowth = 18.5,
+            RevenueGrowth = Growth(currentRevenue, previousRevenue),
             TotalUsers = totalUsers,
-            UsersGrowth = 12.3,
+            UsersGrowth = Growth(currentUsers, previousUsers),
             ActiveStudents = studentCount,
             TotalInstructors = instructorCount,
             TotalCourses = totalCourses,
-            CoursesGrowth = 8.7,
+            CoursesGrowth = Growth(currentCourses, previousCourses),
             PendingCourseApprovals = pendingCourseApprovals,
             PendingPayoutsCount = 0,
             PendingPayoutsAmount = 0
@@ -121,7 +119,7 @@ public class AdminStatsService : IAdminStatsService
             var monthlyPayments = await _context.Payments
                 .AsNoTracking()
                 .Where(p =>
-                    (p.Status == "SUCCESS" || p.Status == "COMPLETED") &&
+                    (p.Status == "SUCCESS") &&
                     p.CreatedAt.Year == targetYear &&
                     p.CreatedAt.Month == targetMonth)
                 .ToListAsync();

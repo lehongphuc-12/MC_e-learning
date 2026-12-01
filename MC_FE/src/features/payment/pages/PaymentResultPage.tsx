@@ -281,7 +281,7 @@ const ResultProgress: React.FC<{
     <div className="flex items-start">
       {steps.map((step, index) => (
         <React.Fragment key={step.label}>
-          <div className="flex w-[62px] flex-col items-center gap-1">
+          <div className="max-md:w-[60px] max-md:shrink-0 flex w-[62px] flex-col items-center gap-1">
             <div
               className={`pr-step flex h-7 w-7 items-center justify-center rounded-full ${circle[step.state]}`}
               style={delay(850 + index * 180)}
@@ -292,7 +292,7 @@ const ResultProgress: React.FC<{
             </div>
 
             <span
-              className={`text-center text-[9px] font-semibold ${
+              className={`max-md:text-[10px] text-center text-[9px] font-semibold ${
                 step.state === 'idle' ? 'text-slate-500' : 'text-slate-200'
               }`}
             >
@@ -326,11 +326,11 @@ const Row: React.FC<{
   children: React.ReactNode;
 }> = ({ label, index, children }) => (
   <div
-    className="pr-rise pr-info-row flex items-center justify-between gap-4 py-1.5"
+    className="max-md:flex-wrap max-md:!py-2 max-md:gap-1 pr-rise pr-info-row flex items-center justify-between gap-4 py-1.5"
     style={delay(1050 + index * 60)}
   >
-    <span className="shrink-0 text-slate-400">{label}</span>
-    <span className="min-w-0 text-right">{children}</span>
+    <span className="max-md:shrink max-md:break-words shrink-0 text-slate-400">{label}</span>
+    <span className="max-md:max-w-full max-md:break-all min-w-0 text-right">{children}</span>
   </div>
 );
 
@@ -342,7 +342,7 @@ export const PaymentResultPage: React.FC = () => {
     searchParams.get('paymentId') ||
     sessionStorage.getItem('mseek_active_payment_id');
 
-  const statusParam = searchParams.get('status');
+  const [refresh, setRefresh] = useState(0);
 
   const [payment, setPayment] = useState<PaymentDetailsDto | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(paymentIdParam));
@@ -392,7 +392,7 @@ export const PaymentResultPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [paymentIdParam]);
+  }, [paymentIdParam, refresh]);
 
   useEffect(() => {
     if (
@@ -452,7 +452,6 @@ export const PaymentResultPage: React.FC = () => {
 
   const displayStatus =
     payment?.paymentStatus ??
-    statusParam ??
     'PENDING';
 
   const copyRef = async (text: string) => {
@@ -469,7 +468,7 @@ export const PaymentResultPage: React.FC = () => {
   };
 
   return (
-    <div className="pr-page relative flex h-screen min-h-[600px] items-center justify-center overflow-hidden bg-[#070B19] p-3 text-white">
+    <div className="max-md:h-auto max-md:min-h-[100dvh] max-md:items-start max-md:overflow-x-hidden max-md:overflow-y-visible max-md:!pt-4 max-md:!pb-[max(16px,env(safe-area-inset-bottom))] pr-page relative flex h-screen min-h-[600px] items-center justify-center overflow-hidden bg-[#070B19] p-3 text-white">
       <style>{MOTION_CSS}</style>
 
       <div
@@ -490,7 +489,7 @@ export const PaymentResultPage: React.FC = () => {
       />
 
       <div
-        className={`pr-card relative z-10 w-full max-w-[480px] overflow-hidden rounded-[20px] border bg-slate-900/90 shadow-2xl backdrop-blur-xl ${
+        className={`max-md:min-w-0 max-md:my-auto pr-card relative z-10 w-full max-w-[480px] overflow-hidden rounded-[20px] border bg-slate-900/90 shadow-2xl backdrop-blur-xl ${
           !isLoading && isSuccess
             ? 'pr-card-success border-emerald-500/15'
             : isLoading
@@ -514,7 +513,7 @@ export const PaymentResultPage: React.FC = () => {
           className="pr-sheen pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/[0.04] to-transparent"
         />
 
-        <div className="pr-main relative flex flex-col gap-3 p-4 sm:p-5">
+        <div className="max-md:min-w-0 max-md:!gap-3 max-md:px-3 pr-main relative flex flex-col gap-3 p-4 sm:p-5">
           <div className="space-y-2 text-center">
             {isLoading ? (
               <>
@@ -522,14 +521,14 @@ export const PaymentResultPage: React.FC = () => {
 
                 <div className="space-y-1">
                   <h1
-                    className="pr-rise pr-title text-lg font-black tracking-tight text-blue-300 sm:text-xl"
+                    className="max-md:!text-xl max-md:!leading-7 max-md:break-words pr-rise pr-title text-lg font-black tracking-tight text-blue-300 sm:text-xl"
                     style={delay(180)}
                   >
                     Đang Xác Nhận Thanh Toán
                   </h1>
 
                   <p
-                    className="pr-rise pr-description mx-auto max-w-sm text-[10px] leading-[16px] text-slate-400 sm:text-[11px]"
+                    className="max-md:!text-xs max-md:!leading-5 pr-rise pr-description mx-auto max-w-sm text-[10px] leading-[16px] text-slate-400 sm:text-[11px]"
                     style={delay(260)}
                   >
                     Đang kiểm tra trạng thái giao dịch với payOS...
@@ -538,20 +537,20 @@ export const PaymentResultPage: React.FC = () => {
               </>
             ) : (
               <>
-                <ResultSeal success={isSuccess} />
+                {displayStatus === 'PENDING' ? <Clock className="mx-auto h-12 w-12 text-amber-400" /> : <ResultSeal success={isSuccess} />}
 
                 <div className="space-y-1">
                   <h1
-                    className="pr-rise pr-title text-lg font-black tracking-tight sm:text-xl"
+                    className="max-md:!text-xl max-md:!leading-7 max-md:break-words pr-rise pr-title text-lg font-black tracking-tight sm:text-xl"
                     style={delay(420)}
                   >
                     {isSuccess
                       ? 'Thanh Toán Thành Công!'
-                      : 'Giao Dịch Chưa Hoàn Tất'}
+                      : (({ FAILED: 'Thanh toán thất bại', CANCELLED: 'Đã hủy thanh toán', EXPIRED: 'Giao dịch hết hạn', REFUNDED: 'Đã hoàn tiền', SUCCESS: 'Đã nhận tiền, đang kiểm tra quyền học' } as Record<string, string>)[displayStatus] ?? 'Đang chờ xác nhận')}
                   </h1>
 
                   <p
-                    className="pr-rise pr-description mx-auto max-w-sm text-[10px] leading-[16px] text-slate-400 sm:text-[11px]"
+                    className="max-md:!text-xs max-md:!leading-5 pr-rise pr-description mx-auto max-w-sm text-[10px] leading-[16px] text-slate-400 sm:text-[11px]"
                     style={delay(520)}
                   >
                     {isSuccess
@@ -566,7 +565,7 @@ export const PaymentResultPage: React.FC = () => {
 
             {!isLoading && payment && (
               <p
-                className="pr-rise pr-amount text-[30px] font-black leading-none tabular-nums tracking-tight sm:text-[34px]"
+                className="max-md:break-all pr-rise pr-amount text-[30px] font-black leading-none tabular-nums tracking-tight sm:text-[34px]"
                 style={delay(620)}
               >
                 <span
@@ -617,15 +616,15 @@ export const PaymentResultPage: React.FC = () => {
                 />
               </div>
 
-              <div className="divide-y divide-dashed divide-slate-800 rounded-xl border border-slate-800/80 bg-slate-950/80 px-3.5 py-0.5 text-[10px]">
+              <div className="divide-y divide-dashed divide-slate-800 rounded-xl border border-slate-800/80 bg-slate-950/80 max-md:px-3 max-md:text-xs px-3.5 py-0.5 text-[10px]">
                 <Row label="Khóa học" index={0}>
-                  <span className="block max-w-[220px] truncate font-bold text-white">
+                  <span className="max-md:max-w-full max-md:whitespace-normal max-md:break-words block max-w-[220px] truncate font-bold text-white">
                     {payment.courseTitle}
                   </span>
                 </Row>
 
                 <Row label="Mã đơn hàng" index={1}>
-                  <span className="inline-flex items-center gap-1">
+                  <span className="max-md:max-w-full max-md:gap-2 inline-flex items-center gap-1">
                     <span className="font-mono text-slate-300">
                       {payment.merchantTxnRef}
                     </span>
@@ -634,7 +633,7 @@ export const PaymentResultPage: React.FC = () => {
                       onClick={() => copyRef(payment.merchantTxnRef)}
                       title="Sao chép mã đơn"
                       aria-label="Sao chép mã đơn"
-                      className="cursor-pointer rounded-md p-1 text-slate-500 transition-all duration-200 hover:scale-110 hover:bg-slate-800 hover:text-slate-200 active:scale-90"
+                      className="max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:shrink-0 max-md:items-center max-md:justify-center cursor-pointer rounded-md p-1 text-slate-500 transition-all duration-200 hover:scale-110 hover:bg-slate-800 hover:text-slate-200 active:scale-90"
                     >
                       {copied ? (
                         <Check className="pr-step h-3 w-3 text-emerald-400" />
@@ -697,7 +696,7 @@ export const PaymentResultPage: React.FC = () => {
 
           {!isLoading && (
             <div
-              className="pr-rise flex gap-2"
+              className="max-md:flex-wrap max-md:[&>button]:basis-full pr-rise flex gap-2"
               style={delay(1450)}
             >
               {isSuccess ? (
@@ -710,7 +709,7 @@ export const PaymentResultPage: React.FC = () => {
                           : '/courses',
                       )
                     }
-                    className="pr-action group flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-[10px] font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-blue-500/30 active:scale-[0.98]"
+                    className="max-md:min-h-11 max-md:text-sm max-md:px-3 pr-action group flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-[10px] font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-blue-500/30 active:scale-[0.98]"
                   >
                     <BookOpen className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" />
                     <span>Vào học ngay</span>
@@ -718,7 +717,7 @@ export const PaymentResultPage: React.FC = () => {
 
                   <button
                     onClick={() => navigate('/courses')}
-                    className="pr-action group flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3.5 py-2.5 text-[10px] font-bold text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 active:scale-[0.98]"
+                    className="max-md:min-h-11 max-md:text-sm max-md:px-3 pr-action group flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3.5 py-2.5 text-[10px] font-bold text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 active:scale-[0.98]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
                     <span>Về khóa học</span>
@@ -726,7 +725,7 @@ export const PaymentResultPage: React.FC = () => {
 
                   <button
                     onClick={() => navigate('/profile')}
-                    className="pr-action cursor-pointer rounded-lg bg-slate-800 px-3.5 py-2.5 text-[10px] font-bold text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 active:scale-[0.98]"
+                    className="max-md:min-h-11 max-md:text-sm pr-action cursor-pointer rounded-lg bg-slate-800 px-3.5 py-2.5 text-[10px] font-bold text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 active:scale-[0.98]"
                   >
                     Hồ sơ
                   </button>
@@ -734,16 +733,16 @@ export const PaymentResultPage: React.FC = () => {
               ) : (
                 <>
                   <button
-                    onClick={() => navigate('/courses')}
-                    className="pr-action group flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-[10px] font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-blue-500/30 active:scale-[0.98]"
+                    onClick={() => ['FAILED', 'CANCELLED', 'EXPIRED'].includes(displayStatus) ? navigate('/courses') : setRefresh(n => n + 1)}
+                    className="max-md:min-h-11 max-md:text-sm max-md:px-3 pr-action group flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-blue-600 py-2.5 text-[10px] font-bold text-white shadow-md shadow-blue-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-500 hover:shadow-blue-500/30 active:scale-[0.98]"
                   >
                     <RotateCcw className="h-3.5 w-3.5 transition-transform duration-500 group-hover:-rotate-180" />
-                    <span>Thực hiện lại</span>
+                    <span>{['FAILED', 'CANCELLED', 'EXPIRED'].includes(displayStatus) ? 'Thanh toán lại' : 'Kiểm tra trạng thái'}</span>
                   </button>
 
                   <button
                     onClick={() => navigate('/courses')}
-                    className="pr-action group flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2.5 text-[10px] font-bold text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 active:scale-[0.98]"
+                    className="max-md:min-h-11 max-md:text-sm max-md:px-3 pr-action group flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2.5 text-[10px] font-bold text-slate-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-700 active:scale-[0.98]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5" />
                     <span>Về khóa học</span>

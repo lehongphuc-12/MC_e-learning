@@ -3,25 +3,25 @@ import {
   Award,
   BarChart2,
   CheckCircle2,
-  ChevronRight,
   CreditCard,
-  ExternalLink,
   Lock,
+  Mail,
+  Pencil,
   Settings,
   Shield,
   ShieldCheck,
-  User
+  User,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { User as UserType } from '../../../types';
+import { ToastType } from '../../../components/common/Toast';
+import { PurchaseHistoryTab } from '../../payment/pages/Purchasehistorytab';
+import { CertificatesTab } from './profile/CertificatesTab';
 import { PasswordForm } from './profile/PasswordForm';
 import { PreferencesForm } from './profile/PreferencesForm';
 import { ProfileInfoForm } from './profile/ProfileInfoForm';
 import { ProfileOverview } from './profile/ProfileOverview';
-import { PurchaseHistoryTab } from '../../payment/pages/Purchasehistorytab';
-import { useMyCertificates } from '../../courses/hooks/useCertificateQueries';
-import { ToastType } from '../../../components/common/Toast';
 
 interface ProfileScreenProps {
   user: UserType;
@@ -30,225 +30,267 @@ interface ProfileScreenProps {
   onToast?: (title: string, desc?: string, type?: ToastType) => void;
 }
 
-const roleColor: Record<string, string> = {
-  admin: 'bg-red-500/10 text-red-400 border-red-500/20',
-  instructor: 'bg-violet-500/10 text-violet-400 border-violet-500/20',
-  student: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-};
-
 type ProfileTab = 'overview' | 'certificates' | 'purchases' | 'profile' | 'password' | 'settings';
 
-export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, onNavigate, onUpdateUser, onToast }) => {
+const ROLE_META: Record<string, { label: string; className: string }> = {
+  admin: {
+    label: 'Quản trị viên',
+    className: 'bg-rose-50 text-rose-700 border-rose-200',
+  },
+  instructor: {
+    label: 'Giảng viên',
+    className: 'bg-violet-50 text-violet-700 border-violet-200',
+  },
+  student: {
+    label: 'Học viên',
+    className: 'bg-blue-50 text-blue-700 border-blue-200',
+  },
+};
+
+const VALID_TABS: ProfileTab[] = ['overview', 'certificates', 'purchases', 'profile', 'password', 'settings'];
+
+function normalizeTab(raw: string | null | undefined, role: UserType['role']): ProfileTab | null {
+  if (!raw) return null;
+  if (raw === 'payment-history' && role === 'student') return 'purchases';
+  if (VALID_TABS.includes(raw as ProfileTab)) {
+    if (raw === 'certificates' && role === 'admin') return 'overview';
+    if (raw === 'purchases' && role !== 'student') return 'overview';
+    return raw as ProfileTab;
+  }
+  return null;
+}
+
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({
+  user,
+  onNavigate,
+  onUpdateUser,
+  onToast,
+}) => {
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<ProfileTab>(() =>
-    requestedTab === 'payment-history' && user.role === 'student' ? 'purchases' : 'overview'
+  const hashTab = location.hash ? location.hash.slice(1) : null;
+
+  const [activeTab, setActiveTab] = useState<ProfileTab>(
+    () => normalizeTab(hashTab, user.role) ?? normalizeTab(requestedTab, user.role) ?? 'overview'
   );
 
   useEffect(() => {
-    if (requestedTab === 'payment-history' && user.role === 'student') {
-      setActiveTab('purchases');
+    const next = normalizeTab(hashTab, user.role) ?? normalizeTab(requestedTab, user.role);
+    if (next) {
+      setActiveTab(next);
     }
-  }, [requestedTab, user.role]);
-  const { data: myCertificates = [], isLoading: isCertsLoading } = useMyCertificates();
-  
+  }, [hashTab, requestedTab, user.role]);
+
+  const handleSelectTab = (tab: ProfileTab) => {
+    setActiveTab(tab);
+    const baseUrl = `${location.pathname}${location.search}`;
+    const nextUrl =
+      tab === 'overview' && !requestedTab ? baseUrl : `${baseUrl}#${tab}`;
+    window.history.replaceState(null, '', nextUrl);
+  };
+
   const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [saveMessage, setSaveMessage] = useState('');
 
   const triggerAlert = (status: 'success' | 'error', message: string) => {
     setSaveStatus(status);
     setSaveMessage(message);
-    onToast?.(status === 'success' ? 'Profile Updated' : 'Update Failed', message, status === 'success' ? 'success' : 'error');
+    onToast?.(
+      status === 'success' ? 'Cập nhật thành công' : 'Cập nhật thất bại',
+      message,
+      status === 'success' ? 'success' : 'error'
+    );
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
-      setSaveStatus('idle');
-      setSaveMessage('');
-    }, 3500);
   };
 
-  const roleBadge = roleColor[user.role] || roleColor.student;
+  useEffect(() => {
+    if (saveStatus === 'idle') return;
+    const timer = setTimeout(() => {
+      setSaveStatus('idle');
+      setSaveMessage('');
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [saveStatus]);
+
+  const navGroups = useMemo(() => {
+    const learningItems: { id: ProfileTab; label: string; icon: React.ElementType }[] = [
+      { id: 'overview', label: 'Tổng quan', icon: BarChart2 },
+    ];
+    if (user.role !== 'admin') {
+      learningItems.push({ id: 'certificates', label: 'Chứng chỉ của tôi', icon: Award });
+    }
+    if (user.role === 'student') {
+      learningItems.push({ id: 'purchases', label: 'Lịch sử giao dịch', icon: CreditCard });
+    }
+
+    const accountItems: { id: ProfileTab; label: string; icon: React.ElementType }[] = [
+      { id: 'profile', label: 'Thông tin cá nhân', icon: User },
+      { id: 'password', label: 'Mật khẩu & Bảo mật', icon: Lock },
+      { id: 'settings', label: 'Tùy chọn hệ thống', icon: Settings },
+    ];
+
+    return [
+      { title: 'Hoạt động học tập', items: learningItems },
+      { title: 'Tài khoản & Cài đặt', items: accountItems },
+    ];
+  }, [user.role]);
+
+  const flatNavItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
+  const roleBadge = ROLE_META[user.role] || ROLE_META.student;
+
+  const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'MC')}&background=2563eb&color=fff&bold=true`;
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 pb-24">
-        <div className="relative max-w-6xl mx-auto mb-6 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-50/70">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20">
+        {/* Top Breadcrumb / Back */}
+        <div className="mb-5 flex items-center justify-between">
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer group"
+            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer group"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-            Back to Home
+            <span>Quay lại trang chủ</span>
           </button>
         </div>
 
-        {/* TOP PROFILE BANNER WITH AVATAR */}
-        <div className="mb-8 rounded-3xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-slate-800">
-          <div className="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-6">
-            <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl ring-4 ring-white/10 overflow-hidden shadow-2xl bg-slate-800">
+        {/* Profile Summary Header */}
+        <header className="mb-6 rounded-2xl bg-white border border-slate-200 p-5 sm:p-7">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-5 text-center sm:text-left">
+              <div className="relative shrink-0">
                 <img
-                  src={user.avatar}
+                  src={user.avatar || fallbackAvatar}
                   alt={user.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = fallbackAvatar;
+                  }}
+                  className="w-20 h-20 rounded-full object-cover ring-4 ring-slate-100 bg-slate-100"
                 />
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('profile')}
-                className="absolute -bottom-2 -right-2 p-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg transition-transform hover:scale-110 cursor-pointer"
-                title="Edit Avatar in Profile Info"
-              >
-                <User className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="flex-1 text-center sm:text-left space-y-1.5">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight">{user.name}</h1>
-                <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${roleBadge}`}>
-                  {user.role}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">{user.email}</p>
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 pt-2 text-[11px] text-slate-300 font-medium">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
-                  Account Verified
-                </span>
-                <span className="text-slate-600">•</span>
-                <span>MSEEK Member since 2026</span>
-              </div>
-            </div>
-
-            <div className="sm:self-center">
-              <button
-                type="button"
-                onClick={() => setActiveTab('profile')}
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 rounded-xl text-xs font-bold transition-all cursor-pointer"
-              >
-                Edit Avatar & Info
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* SIDEBAR NAVIGATION CARD */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 space-y-1.5 sticky top-24">
-              <div className="px-3 py-2 mb-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                Cài đặt & Danh mục
-              </div>
-
-              {/* Overview (All roles) */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('overview')}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer group
-                  ${activeTab === 'overview'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-              >
-                <div className="flex items-center gap-3">
-                  <BarChart2 className="w-4 h-4" />
-                  <span>Tổng quan</span>
-                </div>
-                <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-slate-400 ${activeTab === 'overview' ? 'opacity-100 text-blue-500' : ''}`} />
-              </button>
-
-              {/* Certificates (Student & Instructor) */}
-              {user.role !== 'admin' && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('certificates')}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer group
-                    ${activeTab === 'certificates'
-                      ? 'bg-amber-50 text-amber-700 font-bold border border-amber-200'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                  onClick={() => handleSelectTab('profile')}
+                  aria-label="Đổi ảnh đại diện"
+                  title="Đổi ảnh đại diện"
+                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-sm ring-2 ring-white transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-3">
-                    <Award className="w-4 h-4 text-amber-500" />
-                    <span>Chứng chỉ của tôi</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-slate-400 ${activeTab === 'certificates' ? 'opacity-100 text-amber-500' : ''}`} />
+                  <Pencil className="w-3.5 h-3.5" />
                 </button>
-              )}
+              </div>
 
-              {/* Purchase History (Student only) */}
-              {user.role === 'student' && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('purchases')}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer group
-                    ${activeTab === 'purchases'
-                      ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <CreditCard className="w-4 h-4 text-emerald-500" />
-                    <span>Lịch sử giao dịch</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-slate-400 ${activeTab === 'purchases' ? 'opacity-100 text-emerald-500' : ''}`} />
-                </button>
-              )}
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                    {user.name}
+                  </h1>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${roleBadge.className}`}>
+                    {roleBadge.label}
+                  </span>
+                </div>
 
-              {/* Profile Info (All roles) */}
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-sm text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-slate-400" />
+                    {user.email}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    Tài khoản đã xác thực
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-center sm:justify-end">
               <button
                 type="button"
-                onClick={() => setActiveTab('profile')}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer group
-                  ${activeTab === 'profile'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                onClick={() => handleSelectTab('profile')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-3">
-                  <User className="w-4 h-4" />
-                  <span>Thông tin cá nhân</span>
-                </div>
-                <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-slate-400 ${activeTab === 'profile' ? 'opacity-100 text-blue-500' : ''}`} />
-              </button>
-
-              {/* Password / Security (All roles) */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('password')}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer group
-                  ${activeTab === 'password'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-              >
-                <div className="flex items-center gap-3">
-                  <Lock className="w-4 h-4" />
-                  <span>Mật khẩu & Bảo mật</span>
-                </div>
-                <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-slate-400 ${activeTab === 'password' ? 'opacity-100 text-blue-500' : ''}`} />
-              </button>
-
-              {/* Preferences / Settings (All roles) */}
-              <button
-                type="button"
-                onClick={() => setActiveTab('settings')}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer group
-                  ${activeTab === 'settings'
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-              >
-                <div className="flex items-center gap-3">
-                  <Settings className="w-4 h-4" />
-                  <span>Tùy chọn hệ thống</span>
-                </div>
-                <ChevronRight className={`w-4 h-4 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-slate-400 ${activeTab === 'settings' ? 'opacity-100 text-blue-500' : ''}`} />
+                <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                <span>Chỉnh sửa hồ sơ</span>
               </button>
             </div>
           </div>
 
-          {/* MAIN CONTENT CARD */}
-          <div className="lg:col-span-3 space-y-6">
+          {/* Mobile / Tablet Horizontal Tabs */}
+          <nav
+            aria-label="Danh mục hồ sơ"
+            className="lg:hidden mt-5 pt-4 border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto pb-1"
+          >
+            {flatNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </header>
+
+        {/* Main 12-col Grid: Desktop Sidebar + Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <aside className="hidden lg:block lg:col-span-3 sticky top-24">
+            <nav
+              aria-label="Menu hồ sơ"
+              className="bg-white rounded-2xl border border-slate-200 p-3 space-y-5"
+            >
+              {navGroups.map((group) => (
+                <div key={group.title} className="space-y-1">
+                  <div className="px-3 pt-1 pb-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    {group.title}
+                  </div>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-slate-100 text-slate-900 font-semibold'
+                            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </nav>
+          </aside>
+
+          <div className="lg:col-span-9 space-y-6 min-w-0">
             {saveStatus !== 'idle' && (
-              <div className={`p-4 rounded-2xl flex items-center gap-3 border animate-fade-in
-                ${saveStatus === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
+              <div
+                role="status"
+                aria-live="polite"
+                className={`p-4 rounded-2xl flex items-center gap-3 border ${
+                  saveStatus === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-rose-50 border-rose-200 text-rose-900'
+                }`}
+              >
                 {saveStatus === 'success' ? (
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                 ) : (
@@ -258,105 +300,33 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ user, onNavigate, 
               </div>
             )}
 
-            {activeTab === 'overview' && (
-              <ProfileOverview onNavigate={onNavigate} />
-            )}
+            {activeTab === 'overview' && <ProfileOverview onNavigate={onNavigate} />}
 
-            {activeTab === 'certificates' && (
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                      <Award className="w-5 h-5 text-amber-500" />
-                      <span>Chứng Chỉ Đã Đạt Được</span>
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Danh sách tất cả chứng chỉ hoàn thành khóa học của bạn</p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
-                    {myCertificates.length} Chứng chỉ
-                  </span>
-                </div>
+            {activeTab === 'certificates' && <CertificatesTab />}
 
-                {isCertsLoading ? (
-                  <div className="py-12 text-center text-xs text-slate-400">Đang tải danh sách chứng chỉ...</div>
-                ) : myCertificates.length === 0 ? (
-                  <div className="py-12 text-center space-y-3">
-                    <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto border border-amber-200">
-                      <Award className="w-8 h-8" />
-                    </div>
-                    <h4 className="text-sm font-bold text-slate-800">Chưa có chứng chỉ nào</h4>
-                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                      Hãy tiếp tục học tập và hoàn thành 100% nội dung các khóa học đã đăng ký để nhận chứng chỉ chính thức!
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {myCertificates.map((cert) => (
-                      <div
-                        key={cert.certificateId}
-                        className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/40 via-white to-amber-50/20 p-5 space-y-4 hover:shadow-md transition-shadow relative overflow-hidden"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-300/50 shrink-0">
-                              <Award className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <h4 className="font-bold text-slate-900 text-sm line-clamp-1">{cert.courseTitle}</h4>
-                              <p className="text-[11px] text-amber-700 font-mono font-semibold">{cert.certificateCode}</p>
-                            </div>
-                          </div>
-                          <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
-                            XÁC THỰC
-                          </span>
-                        </div>
-
-                        <div className="text-xs text-slate-500 space-y-1 pt-2 border-t border-slate-100">
-                          <p>Học viên: <strong className="text-slate-800">{cert.learnerName}</strong></p>
-                          <p>Ngày cấp: <span className="text-slate-700">{new Date(cert.issuedAt).toLocaleDateString('vi-VN')}</span></p>
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-2">
-                          <a
-                            href={`/certificates/${cert.certificateId}`}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-amber-400 hover:bg-slate-800 transition-colors"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            Xem chứng chỉ
-                          </a>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {activeTab === 'purchases' && (
-              <PurchaseHistoryTab />
-            )}
+            {activeTab === 'purchases' && <PurchaseHistoryTab />}
 
             {activeTab === 'profile' && (
-              <ProfileInfoForm 
-                user={user} 
-                onSaveSuccess={(msg) => triggerAlert('success', msg)} 
+              <ProfileInfoForm
+                user={user}
+                onSaveSuccess={(msg) => triggerAlert('success', msg)}
                 onSaveError={(msg) => triggerAlert('error', msg)}
                 onUpdateUser={onUpdateUser}
               />
             )}
 
             {activeTab === 'password' && (
-              <PasswordForm 
+              <PasswordForm
                 isGoogleLogin={user.isGoogleLogin}
-                onSaveSuccess={(msg) => triggerAlert('success', msg)} 
-                onSaveError={(msg) => triggerAlert('error', msg)} 
+                onSaveSuccess={(msg) => triggerAlert('success', msg)}
+                onSaveError={(msg) => triggerAlert('error', msg)}
               />
             )}
 
             {activeTab === 'settings' && (
-              <PreferencesForm 
-                onSaveSuccess={(msg) => triggerAlert('success', msg)} 
-                onSaveError={(msg) => triggerAlert('error', msg)} 
+              <PreferencesForm
+                onSaveSuccess={(msg) => triggerAlert('success', msg)}
+                onSaveError={(msg) => triggerAlert('error', msg)}
               />
             )}
           </div>

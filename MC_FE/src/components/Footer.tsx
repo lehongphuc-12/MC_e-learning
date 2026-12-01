@@ -32,7 +32,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   };
 
   const linkClass =
-    'footer-link group flex items-center gap-2 text-[11px] font-medium text-slate-400 transition-all duration-300 hover:translate-x-1 hover:text-white';
+    'footer-link group flex items-center gap-2 text-[11px] max-md:min-h-11 max-md:w-full max-md:text-xs max-md:[overflow-wrap:anywhere] font-medium text-slate-400 transition-all duration-300 hover:translate-x-1 hover:text-white';
 
   const courseLinks = [
     'Luyện phát âm',
@@ -97,7 +97,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           </div>
 
           {/* CTA CONTENT */}
-          <div className="relative z-10 grid grid-cols-1 items-center gap-5 px-6 py-5 sm:px-8 lg:grid-cols-12 lg:px-9 lg:py-5">
+          <div className="relative z-10 grid grid-cols-1 items-center gap-5 px-6 py-5 max-md:px-3 max-md:gap-3 sm:px-8 lg:grid-cols-12 lg:px-9 lg:py-5">
 
             {/* MIC */}
             <div className="hidden lg:col-span-2 lg:flex lg:justify-center">
@@ -135,7 +135,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 , làm chủ sân khấu.
               </h3>
 
-              <p className="mt-2 max-w-[540px] text-[10px] font-medium leading-[18px] text-blue-100/60 sm:text-[11px]">
+              <p className="mt-2 max-w-[540px] text-[10px] max-md:text-xs font-medium leading-[18px] text-blue-100/60 sm:text-[11px]">
                 Nhận mẹo luyện giọng, kỹ thuật phát âm và những nội dung mới
                 nhất dành cho MC từ MSEEK.
               </p>
@@ -157,7 +157,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 ].map(({ icon: Icon, text }) => (
                   <div
                     key={text}
-                    className="footer-benefit flex items-center gap-2 rounded-[9px] border border-blue-300/10 bg-white/[0.05] px-3 py-1.5 text-[8px] font-bold text-blue-100/80 backdrop-blur-md"
+                    className="footer-benefit flex items-center gap-2 rounded-[9px] border border-blue-300/10 bg-white/[0.05] px-3 py-1.5 text-[8px] max-md:text-[10px] font-bold text-blue-100/80 backdrop-blur-md"
                   >
                     <Icon className="h-3.5 w-3.5 text-[#ffc928]" />
                     {text}
@@ -179,24 +179,24 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   className="footer-form relative ml-auto w-full max-w-[470px]"
 >
   {/* FORM */}
-  <div className="relative flex h-[52px] w-full overflow-hidden rounded-[15px] border border-blue-300/20 bg-[#02132e]/80 shadow-[0_10px_28px_rgba(0,0,0,0.14)] backdrop-blur-xl">
+  <div className="relative flex h-[52px] w-full overflow-hidden max-md:h-auto max-md:flex-col rounded-[15px] border border-blue-300/20 bg-[#02132e]/80 shadow-[0_10px_28px_rgba(0,0,0,0.14)] backdrop-blur-xl">
 
     {/* INPUT */}
-    <div className="relative flex min-w-0 flex-1 items-center">
+    <div className="relative flex min-w-0 flex-1 items-center max-md:min-h-[48px]">
       <Mail className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-cyan-300" />
 
       <input
         type="email"
         required
         placeholder="Nhập địa chỉ email của bạn"
-        className="h-full w-full border-0 bg-transparent pl-[48px] pr-3 text-xs sm:text-sm font-semibold text-white outline-none placeholder:text-blue-100/35"
+        className="h-full w-full border-0 bg-transparent pl-[48px] pr-3 text-xs max-md:min-h-[48px] max-md:text-base sm:text-sm font-semibold text-white outline-none placeholder:text-blue-100/35"
       />
     </div>
 
     {/* BUTTON ĐĂNG KÝ */}
     <button
       type="submit"
-      className="footer-subscribe-button group relative flex h-full w-[105px] shrink-0 items-center justify-center overflow-hidden bg-[#ffc928] px-3 text-[#061d42] transition-all duration-300 hover:bg-[#ffd64c]"
+      className="footer-subscribe-button group relative flex h-full w-[105px] shrink-0 max-md:w-full max-md:min-h-11 items-center justify-center overflow-hidden bg-[#ffc928] px-3 text-[#061d42] transition-all duration-300 hover:bg-[#ffd64c]"
     >
       {/* LIGHT SHINE */}
       <span className="footer-button-shine pointer-events-none absolute -left-[70%] top-[-100%] h-[300%] w-[35%] rotate-[20deg] bg-gradient-to-r from-transparent via-white/70 to-transparent" />
@@ -209,7 +209,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 </form>
               )}
 
-              <div className="mt-6 flex justify-end pr-7">
+              <div className="mt-6 flex justify-end pr-7 max-md:mt-3 max-md:justify-center max-md:pr-0">
   <div className="origin-center -rotate-[6deg]">
     <span className="footer-slogan block whitespace-nowrap text-[15px] font-black tracking-[0.04em] text-blue-300/80">
       Speak. Seek. Inspire.
@@ -224,14 +224,14 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       {/* =========================================================
           MAIN FOOTER
       ========================================================== */}
-      <div className="relative z-10 mx-auto max-w-[1450px] px-5 pb-6 pt-7 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-[1450px] px-5 pb-6 pt-7 max-md:px-3 sm:px-6 lg:px-8">
 
-        <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
+        <div className="grid grid-cols-1 gap-7 max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-5 md:grid-cols-2 lg:grid-cols-12 lg:gap-6">
 
           {/* =====================================================
               BRAND
           ====================================================== */}
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 max-md:col-span-2 max-md:min-w-0">
             <button
               type="button"
               onClick={() => onNavigate('home')}
@@ -258,7 +258,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               </div>
             </button>
 
-            <p className="mt-4 max-w-[350px] text-[11px] font-medium leading-[1.7] text-slate-400">
+            <p className="mt-4 max-w-[350px] text-[11px] max-md:text-xs font-medium leading-[1.7] text-slate-400">
               MSEEK là nền tảng đào tạo luyện giọng dành cho MC, giúp học viên
               cải thiện phát âm, ngữ điệu, nhịp điệu, sự tự tin và khả năng
               làm chủ giọng nói trên sân khấu.
@@ -272,7 +272,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   <Shield className="h-3.5 w-3.5 text-cyan-300" />
                 </div>
 
-                <div className="mt-1.5 text-[7px] font-bold leading-[11px] text-slate-300">
+                <div className="mt-1.5 text-[7px] max-md:text-[10px] max-md:leading-4 font-bold leading-[11px] text-slate-300">
                   Lộ trình
                   <br />
                   bài bản
@@ -284,7 +284,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   <Crown className="h-3.5 w-3.5 text-[#ffc928]" />
                 </div>
 
-                <div className="mt-1.5 text-[7px] font-bold leading-[11px] text-slate-300">
+                <div className="mt-1.5 text-[7px] max-md:text-[10px] max-md:leading-4 font-bold leading-[11px] text-slate-300">
                   Giảng viên
                   <br />
                   chuyên môn
@@ -296,7 +296,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                   <Users className="h-3.5 w-3.5 text-cyan-300" />
                 </div>
 
-                <div className="mt-1.5 text-[7px] font-bold leading-[11px] text-slate-300">
+                <div className="mt-1.5 text-[7px] max-md:text-[10px] max-md:leading-4 font-bold leading-[11px] text-slate-300">
                   Cộng đồng
                   <br />
                   học viên
@@ -308,7 +308,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* =====================================================
               COURSES
           ====================================================== */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 max-md:min-w-0">
             <div className="flex items-center gap-2">
               <BookOpen className="h-4 w-4 text-cyan-300" />
 
@@ -319,7 +319,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             <div className="mt-2.5 h-[2px] w-9 rounded-full bg-cyan-400" />
 
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-4 space-y-2.5 max-md:mt-2 max-md:space-y-0">
               {courseLinks.map((item) => (
                 <li key={item}>
                   <button
@@ -341,7 +341,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* =====================================================
               PLATFORM
           ====================================================== */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 max-md:min-w-0">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-cyan-300" />
 
@@ -352,7 +352,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             <div className="mt-2.5 h-[2px] w-9 rounded-full bg-cyan-400" />
 
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-4 space-y-2.5 max-md:mt-2 max-md:space-y-0">
               <li>
                 <button
                   type="button"
@@ -413,7 +413,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* =====================================================
               SUPPORT
           ====================================================== */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 max-md:min-w-0">
             <div className="flex items-center gap-2">
               <Headphones className="h-4 w-4 text-cyan-300" />
 
@@ -424,7 +424,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             <div className="mt-2.5 h-[2px] w-9 rounded-full bg-cyan-400" />
 
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-4 space-y-2.5 max-md:mt-2 max-md:space-y-0">
               {supportLinks.map((item) => (
                 <li key={item}>
                   <button
@@ -448,7 +448,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           {/* =====================================================
               CONTACT
           ====================================================== */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-2 max-md:min-w-0">
             <div className="flex items-center gap-2">
               <Send className="h-4 w-4 text-cyan-300" />
 
@@ -459,32 +459,32 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
             <div className="mt-2.5 h-[2px] w-9 rounded-full bg-cyan-400" />
 
-            <p className="mt-4 text-[9px] font-medium leading-[17px] text-slate-400">
+            <p className="mt-4 text-[9px] max-md:text-xs font-medium leading-[17px] text-slate-400">
               Theo dõi MSEEK để nhận thêm kiến thức và thông tin mới nhất.
             </p>
 
             <div className="mt-3 space-y-2">
 
-              <div className="footer-contact flex items-center gap-3 rounded-[11px] border border-blue-900/50 bg-[#06152d]/60 px-3 py-2.5">
+              <div className="footer-contact flex items-center gap-3 max-md:gap-1.5 max-md:px-2 rounded-[11px] border border-blue-900/50 bg-[#06152d]/60 px-3 py-2.5">
                 <Mail className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
 
-                <span className="truncate text-[8px] font-semibold text-slate-300">
+                <span className="truncate text-[8px] font-semibold text-slate-300 max-md:whitespace-normal max-md:[overflow-wrap:anywhere] max-md:text-[11px]">
                   support@mseek.edu
                 </span>
               </div>
 
-              <div className="footer-contact flex items-center gap-3 rounded-[11px] border border-blue-900/50 bg-[#06152d]/60 px-3 py-2.5">
+              <div className="footer-contact flex items-center gap-3 max-md:gap-1.5 max-md:px-2 rounded-[11px] border border-blue-900/50 bg-[#06152d]/60 px-3 py-2.5">
                 <Phone className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
 
-                <span className="text-[8px] font-semibold text-slate-300">
+                <span className="text-[8px] font-semibold text-slate-300 max-md:text-[11px] max-md:[overflow-wrap:anywhere]">
                   +84 123 456 789
                 </span>
               </div>
 
-              <div className="footer-contact flex items-center gap-3 rounded-[11px] border border-blue-900/50 bg-[#06152d]/60 px-3 py-2.5">
+              <div className="footer-contact flex items-center gap-3 max-md:gap-1.5 max-md:px-2 rounded-[11px] border border-blue-900/50 bg-[#06152d]/60 px-3 py-2.5">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
 
-                <span className="text-[8px] font-semibold text-slate-300">
+                <span className="text-[8px] font-semibold text-slate-300 max-md:text-[11px] max-md:[overflow-wrap:anywhere]">
                   Việt Nam
                 </span>
               </div>
@@ -499,7 +499,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       <div className="relative z-10 border-t border-blue-900/40 bg-[#010817]/80">
         <div className="mx-auto flex max-w-[1450px] flex-col items-center justify-between gap-2 px-5 py-4 sm:px-6 md:flex-row lg:px-8">
 
-          <div className="text-center text-[8px] font-medium text-slate-500 md:text-left">
+          <div className="text-center text-[8px] max-md:text-[11px] font-medium text-slate-500 md:text-left">
             © {new Date().getFullYear()} MSEEK. All rights reserved.
           </div>
 
@@ -513,7 +513,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <span className="h-[1px] w-7 bg-gradient-to-l from-transparent to-[#ffc928]" />
           </div>
 
-          <div className="flex items-center gap-1.5 text-[8px] font-medium text-slate-500">
+          <div className="flex items-center gap-1.5 text-[8px] max-md:text-[11px] font-medium text-slate-500">
             Được xây dựng cho những người yêu giọng nói
 
             <Heart className="footer-heart h-3 w-3 fill-rose-500 text-rose-500" />

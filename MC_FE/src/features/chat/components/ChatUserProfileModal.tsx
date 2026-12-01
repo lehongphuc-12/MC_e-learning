@@ -93,7 +93,7 @@ export function ChatUserProfileModal({
         overflow-hidden
         bg-slate-950/35
         p-4
-        backdrop-blur-[5px]
+        backdrop-blur-[5px] max-md:p-2 max-md:min-w-0
       "
       onClick={onClose}
       style={{
@@ -110,7 +110,7 @@ export function ChatUserProfileModal({
           rounded-[30px]
           border border-white/70
           bg-white
-          shadow-[0_30px_90px_-20px_rgba(15,23,42,.5)]
+          shadow-[0_30px_90px_-20px_rgba(15,23,42,.5)] max-md:max-h-full max-md:min-w-0 max-md:max-w-full max-md:rounded-2xl max-md:overflow-x-hidden max-md:overscroll-contain
         "
         onClick={(event) =>
           event.stopPropagation()
@@ -128,7 +128,7 @@ export function ChatUserProfileModal({
             bg-gradient-to-br
             from-blue-500
             via-indigo-600
-            to-violet-600
+            to-violet-600 max-md:h-24
           "
         >
           <div
@@ -170,7 +170,7 @@ export function ChatUserProfileModal({
               duration-200
               hover:rotate-90
               hover:bg-black/25
-              active:scale-90
+              active:scale-90 max-md:h-11 max-md:w-11 max-md:right-2 max-md:top-2
             "
           >
             <X size={18} />
@@ -182,7 +182,7 @@ export function ChatUserProfileModal({
             className="
               flex h-72
               items-center
-              justify-center
+              justify-center max-md:h-48
             "
           >
             <Loader2
@@ -194,14 +194,14 @@ export function ChatUserProfileModal({
             />
           </div>
         ) : (
-          <div className="px-5 pb-5">
+          <div className="px-5 pb-5 max-md:px-3 max-md:pb-4 max-md:min-w-0">
             {/* PROFILE */}
             <div
               className="
                 -mt-12
                 flex flex-col
                 items-center
-                text-center
+                text-center max-md:-mt-10 max-md:min-w-0
               "
             >
               <div
@@ -218,7 +218,7 @@ export function ChatUserProfileModal({
                   className="
                     h-24 w-24
                     rounded-full
-                    object-cover
+                    object-cover max-md:h-20 max-md:w-20
                   "
                 />
 
@@ -240,7 +240,7 @@ export function ChatUserProfileModal({
                   mt-3 text-xl
                   font-bold
                   tracking-tight
-                  text-slate-900
+                  text-slate-900 max-md:mt-2 max-md:text-lg max-md:max-w-full max-md:[overflow-wrap:anywhere]
                 "
               >
                 {name}
@@ -274,7 +274,7 @@ export function ChatUserProfileModal({
                     px-3 py-1
                     text-[11px]
                     font-semibold
-                    text-indigo-600
+                    text-indigo-600 max-md:max-w-full max-md:[overflow-wrap:anywhere]
                   "
                 >
                   {profile.role}
@@ -288,7 +288,7 @@ export function ChatUserProfileModal({
                     max-w-[290px]
                     text-[13px]
                     leading-5
-                    text-slate-500
+                    text-slate-500 max-md:max-w-full max-md:[overflow-wrap:anywhere] max-md:mt-2
                   "
                 >
                   {profile.bio}
@@ -297,7 +297,7 @@ export function ChatUserProfileModal({
             </div>
 
             {/* INFORMATION */}
-            <div className="mt-6">
+            <div className="mt-6 max-md:mt-4">
               <div
                 className="
                   mb-2 px-1
@@ -453,7 +453,7 @@ function InfoRow({
         hover:-translate-y-0.5
         hover:border-indigo-100
         hover:bg-white
-        hover:shadow-[0_8px_24px_-12px_rgba(79,70,229,.3)]
+        hover:shadow-[0_8px_24px_-12px_rgba(79,70,229,.3)] max-md:p-2.5 max-md:gap-2 max-md:min-w-0
       "
       style={{
         animation:
@@ -476,7 +476,7 @@ function InfoRow({
           ring-slate-100
           transition-transform
           duration-200
-          group-hover:scale-110
+          group-hover:scale-110 max-md:h-9 max-md:w-9
         "
       >
         {icon}
@@ -501,7 +501,7 @@ function InfoRow({
             break-words
             text-[13px]
             font-semibold
-            text-slate-700
+            text-slate-700 max-md:[overflow-wrap:anywhere]
           "
         >
           {value}

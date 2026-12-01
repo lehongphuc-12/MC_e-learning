@@ -21,6 +21,7 @@ import {
   Inbox,
 } from 'lucide-react';
 import { PayoutRequest } from '../types/adminTypes';
+import { useAdminTheme } from '../theme/useAdminTheme';
 import { paymentApi } from '../../payment/api/paymentApi';
 import type {
   PaymentDetailsDto,
@@ -33,6 +34,19 @@ import { request } from '../../../services/api';
 /* ------------------------------------------------------------------ */
 
 const MOTION_CSS = `
+/* Mobile only: keep the original desktop table and theme. */
+@media (max-width: 767.98px) {
+  .af-mobile-table, .af-mobile-table tbody, .af-mobile-table tr { display: block; width: 100%; min-width: 0; }
+  .af-mobile-table thead { display: none; }
+  .af-mobile-table tbody > tr { padding: 12px; }
+  .af-mobile-table td { display: block; width: 100%; max-width: none; padding: 6px 0; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; text-align: left; }
+  .af-mobile-table td[data-af-label]::before { content: attr(data-af-label); display: block; line-height: 1.5; font-family: inherit; font-size: 11px; font-weight: 600; opacity: .75; margin-bottom: 3px; }
+  .af-mobile-table td:last-child > div { justify-content: flex-start; flex-wrap: wrap; opacity: 1; }
+  .af-mobile-table button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .af-mobile-table td[colspan] { padding: 24px 0; }
+  .af-mobile-table .af-skel { max-width: 100%; }
+}
+
 @keyframes af-rise     { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes af-row      { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes af-fade     { from { opacity: 0; } to { opacity: 1; } }
@@ -73,12 +87,18 @@ const delay = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` 
 /* ------------------------------------------------------------------ */
 
 const Portal: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { theme } = useAdminTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
   }, []);
   if (!mounted || typeof document === 'undefined') return null;
-  return createPortal(children, document.body);
+  return createPortal(
+    <div className="admin-hub-root" data-admin-theme={theme}>
+      {children}
+    </div>,
+    document.body
+  );
 };
 
 /* ------------------------------------------------------------------ */
@@ -189,7 +209,7 @@ const Modal: React.FC<{
   return (
     <Portal>
       <div
-        className={`af-layer flex items-start justify-center overflow-y-auto overscroll-contain bg-black/80 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10 ${
+        className={`af-layer flex items-start justify-center overflow-y-auto overscroll-contain bg-black/80 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10 max-md:px-3 max-md:py-3 ${
           closing ? 'af-fade-out' : 'af-fade'
         }`}
         onClick={close}
@@ -197,7 +217,7 @@ const Modal: React.FC<{
         aria-modal="true"
       >
         <div
-          className={`relative my-auto w-full ${width} overflow-hidden rounded-2xl border bg-[#0B132B] ${accent} shadow-2xl ${
+          className={`relative my-auto w-full max-md:min-w-0 max-md:max-h-[calc(100dvh_-_24px)] max-md:overflow-y-auto max-md:overscroll-contain ${width} overflow-hidden rounded-2xl border bg-[#0B132B] ${accent} shadow-2xl ${
             closing ? 'af-pop-out' : 'af-pop'
           }`}
           onClick={(e) => e.stopPropagation()}
@@ -205,7 +225,7 @@ const Modal: React.FC<{
           <button
             onClick={close}
             aria-label="Đóng"
-            className="absolute right-4 top-4 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/5 text-slate-400 transition hover:rotate-90 hover:bg-white/10 hover:text-white"
+            className="absolute right-4 top-4 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/5 text-slate-400 transition hover:rotate-90 hover:bg-white/10 hover:text-white max-md:h-11 max-md:w-11 max-md:right-2 max-md:top-2 max-md:min-h-[44px] max-md:min-w-[44px]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -397,13 +417,13 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
   }, [subTab]);
 
   return (
-    <div className="af-fade space-y-6 text-white">
+    <div className="af-fade space-y-6 text-white max-md:min-w-0 max-md:w-full max-md:space-y-4">
       <style>{MOTION_CSS}</style>
 
       {/* Tiêu đề trang */}
       <div className="af-rise" style={delay(0)}>
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-400/25">
+        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight max-md:text-xl max-md:leading-snug">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-400/25 max-md:shrink-0">
             <DollarSign className="h-5 w-5" />
           </span>
           <span>Quản Lý Tài Chính &amp; Thanh Toán</span>
@@ -415,7 +435,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
 
       {/* 2 TAB CON Ở PHÍA TRÊN — nền xanh trượt mượt sang tab đang chọn */}
       <div
-        className="af-rise relative flex w-fit items-center gap-1 rounded-2xl border border-slate-800 bg-slate-900/90 p-1.5"
+        className="af-rise relative flex w-fit items-center gap-1 rounded-2xl border border-slate-800 bg-slate-900/90 p-1.5 max-md:w-full max-md:min-w-0"
         style={delay(80)}
       >
         {indicator.ready && (
@@ -440,11 +460,11 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
               subTabRefs.current[key] = el;
             }}
             onClick={() => setSubTab(key)}
-            className={`relative z-10 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-200 ${
+            className={`relative z-10 flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-200 max-md:flex-1 max-md:min-w-0 max-md:min-h-[44px] max-md:px-2 max-md:justify-center max-md:text-center max-md:min-h-[44px] max-md:min-w-[44px] ${
               subTab === key ? 'text-white' : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4 max-md:shrink-0" />
             <span>{label}</span>
           </button>
         ))}
@@ -454,11 +474,11 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
       {/* NỘI DUNG TAB 1: QUẢN LÝ HỌC PHÍ (AD06 & AD07)                */}
       {/* ============================================================ */}
       {subTab === 'tuition' && (
-        <div key="tuition" className="space-y-5">
+        <div key="tuition" className="space-y-5 max-md:space-y-3 max-md:min-w-0">
           {/* Số liệu nhanh */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 max-md:grid-cols-2 max-md:gap-2">
             <div
-              className="af-rise relative flex items-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-[#0a1440] to-[#16308f] px-5 py-4"
+              className="af-rise relative flex items-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-[#0a1440] to-[#16308f] px-5 py-4 max-md:col-span-2 max-md:px-3 max-md:py-3"
               style={delay(140)}
             >
               <span
@@ -470,7 +490,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
               </div>
               <div className="relative min-w-0">
                 <p className="text-[11px] uppercase tracking-wide text-blue-100/70">Học phí đã thu</p>
-                <p className="truncate text-xl font-black tabular-nums">
+                <p className="truncate text-xl font-black tabular-nums max-md:whitespace-normal max-md:break-words">
                   <CountUp value={collected} duration={1100} />{' '}
                   <span className="text-xs font-normal text-blue-100/70">VNĐ</span>
                 </p>
@@ -478,7 +498,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             </div>
 
             <div
-              className="af-rise flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4"
+              className="af-rise flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 max-md:px-3 max-md:py-3 max-md:gap-2"
               style={delay(210)}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
@@ -493,7 +513,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             </div>
 
             <div
-              className="af-rise flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4"
+              className="af-rise flex items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 max-md:px-3 max-md:py-3 max-md:gap-2"
               style={delay(280)}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
@@ -510,7 +530,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
 
           {/* Bộ lọc & Tìm kiếm */}
           <div
-            className="af-rise flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 md:flex-row"
+            className="af-rise flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 md:flex-row max-md:p-3 max-md:gap-3"
             style={delay(340)}
           >
             <form
@@ -526,27 +546,27 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                 placeholder="Tìm theo mã giao dịch, tên học viên, email..."
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                className="w-full rounded-xl border border-slate-800 bg-slate-950 py-2 pl-10 pr-9 text-xs text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15"
+                className="w-full rounded-xl border border-slate-800 bg-slate-950 py-2 pl-10 pr-9 text-xs text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 max-md:min-h-[44px] max-md:text-base max-md:pr-12"
               />
               {keyword && (
                 <button
                   type="button"
                   onClick={() => setKeyword('')}
                   aria-label="Xóa tìm kiếm"
-                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-800 hover:text-white"
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-800 hover:text-white max-md:h-11 max-md:w-11 max-md:right-0 max-md:min-h-[44px] max-md:min-w-[44px]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </form>
 
-            <div className="flex w-full items-center justify-end gap-2 md:w-auto">
-              <div className="af-noscroll flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-1">
+            <div className="flex w-full items-center justify-end gap-2 md:w-auto max-md:flex-wrap max-md:justify-between">
+              <div className="af-noscroll flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-1 max-md:grid max-md:grid-cols-2 max-md:flex-1 max-md:min-w-0 max-md:overflow-visible">
                 {STATUS_FILTERS.map((f) => (
                   <button
                     key={f.key || 'ALL'}
                     onClick={() => setStatusFilter(f.key)}
-                    className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition max-md:min-h-[44px] max-md:px-1 max-md:whitespace-normal max-md:min-h-[44px] max-md:min-w-[44px] ${
                       statusFilter === f.key
                         ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/40'
                         : 'text-slate-400 hover:text-white'
@@ -559,7 +579,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
 
               <button
                 onClick={fetchPayments}
-                className="shrink-0 cursor-pointer rounded-xl bg-slate-800 p-2 text-slate-300 transition hover:bg-slate-700 hover:text-white active:scale-95"
+                className="shrink-0 cursor-pointer rounded-xl bg-slate-800 p-2 text-slate-300 transition hover:bg-slate-700 hover:text-white active:scale-95 max-md:min-h-[44px] max-md:min-w-[44px] max-md:min-h-[44px] max-md:min-w-[44px]"
                 title="Làm mới"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -573,7 +593,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             style={delay(400)}
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="af-mobile-table w-full text-left text-xs text-slate-300">
                 <thead className="border-b border-slate-800 bg-slate-950/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <tr>
                     <th className="px-6 py-4">Mã Giao Dịch (Ref)</th>
@@ -639,33 +659,33 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                         className="af-row group transition hover:bg-slate-800/40"
                         style={delay(Math.min(i, 10) * 45)}
                       >
-                        <td className="px-6 py-4 font-mono font-bold text-blue-400">
+                        <td data-af-label="Mã giao dịch" className="px-6 py-4 font-mono font-bold text-blue-400">
                           {p.merchantTxnRef}
                           <div className="text-[10px] font-normal text-slate-500">
   payOS Ref: {p.latestTransaction?.providerTransactionNo || 'Chưa có'}
 </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-af-label="Học viên" className="px-6 py-4">
                           <div className="font-semibold text-white">{p.learnerName}</div>
                           <div className="text-[10px] text-slate-400">{p.learnerEmail}</div>
                         </td>
-                        <td className="max-w-[200px] truncate px-6 py-4 font-medium text-slate-300">
+                        <td data-af-label="Khóa học" className="max-w-[200px] truncate px-6 py-4 font-medium text-slate-300">
                           {p.courseTitle}
                         </td>
-                        <td className="px-6 py-4 font-bold tabular-nums text-emerald-400">
+                        <td data-af-label="Số tiền" className="px-6 py-4 font-bold tabular-nums text-emerald-400">
                           {Number(p.amount).toLocaleString('vi-VN')} {p.currency}
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-af-label="Trạng thái" className="px-6 py-4">
                           <PaymentStatusTag status={p.paymentStatus} />
                         </td>
-                        <td className="px-6 py-4 text-[11px] text-slate-400">
+                        <td data-af-label="Thời gian" className="px-6 py-4 text-[11px] text-slate-400">
                           {p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN') : 'N/A'}
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td data-af-label="Thao tác" className="px-6 py-4 text-right">
                           <div className="flex items-center justify-end gap-2 opacity-80 transition group-hover:opacity-100">
                             <button
                               onClick={() => handleViewDetails(p.paymentId)}
-                              className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white active:scale-90"
+                              className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
                               title="Xem chi tiết"
                             >
                               <Eye className="h-4 w-4" />
@@ -674,7 +694,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                             <button
                               onClick={() => handleVerifyPayment(p.paymentId)}
                               disabled={isProcessing}
-                              className="flex cursor-pointer items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-600/20 px-2.5 py-1 text-[11px] font-semibold text-blue-400 transition hover:bg-blue-600/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="flex cursor-pointer items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-600/20 px-2.5 py-1 text-[11px] font-semibold text-blue-400 transition hover:bg-blue-600/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-[44px] max-md:min-w-[44px]"
                               title="Đối soát AD06"
                             >
                               {verifyingId === p.paymentId ? (
@@ -688,7 +708,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                             {p.enrollmentStatus === 'ACTIVE' && (
                               <button
                                 onClick={() => setRevokeModal(p)}
-                                className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 active:scale-90"
+                                className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
                                 title="Thu hồi ghi danh"
                               >
                                 <RotateCcw className="h-4 w-4" />
@@ -710,10 +730,10 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
       {/* NỘI DUNG TAB 2: TÀI CHÍNH GIẢNG VIÊN (PAYOUT)                */}
       {/* ============================================================ */}
       {subTab === 'payout' && (
-        <div key="payout" className="space-y-5">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <div key="payout" className="space-y-5 max-md:space-y-3 max-md:min-w-0">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3 max-md:grid-cols-2 max-md:gap-2">
             <div
-              className="af-rise space-y-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+              className="af-rise space-y-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 max-md:p-3"
               style={delay(140)}
             >
               <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -729,13 +749,13 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             </div>
 
             <div
-              className="af-rise space-y-2 rounded-2xl border border-amber-500/30 bg-slate-900/70 p-5"
+              className="af-rise space-y-2 rounded-2xl border border-amber-500/30 bg-slate-900/70 p-5 max-md:p-3 max-md:[overflow-wrap:anywhere]"
               style={delay(210)}
             >
               <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-400">
                 Yêu cầu rút tiền chờ duyệt
               </span>
-              <h3 className="text-2xl font-black tabular-nums text-amber-300">
+              <h3 className="text-2xl font-black tabular-nums text-amber-300 max-md:text-lg">
                 <CountUp value={totalPendingAmount} duration={1100} />{' '}
                 <span className="text-xs font-normal">VNĐ</span>
               </h3>
@@ -743,7 +763,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             </div>
 
             <div
-              className="af-rise space-y-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+              className="af-rise space-y-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 max-md:col-span-2 max-md:p-3"
               style={delay(280)}
             >
               <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -758,16 +778,16 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
           </div>
 
           <div
-            className="af-rise space-y-4 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl"
+            className="af-rise space-y-4 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl max-md:p-3"
             style={delay(340)}
           >
             <h3 className="flex items-center gap-2 text-base font-bold text-white">
-              <Clock className="h-5 w-5 text-amber-400" />
+              <Clock className="h-5 w-5 text-amber-400 max-md:shrink-0" />
               <span>Danh Sách Yêu Cầu Rút Tiền Giảng Viên</span>
             </h3>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
+              <table className="af-mobile-table w-full text-left text-xs text-slate-300">
                 <thead className="border-b border-slate-800 bg-slate-950/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <tr>
                     <th className="px-6 py-4">Giảng Viên</th>
@@ -802,19 +822,19 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                         className="af-row group transition hover:bg-slate-800/40"
                         style={delay(Math.min(i, 10) * 45)}
                       >
-                        <td className="px-6 py-4">
+                        <td data-af-label="Giảng viên" className="px-6 py-4">
                           <div className="font-semibold text-white">{po.instructorName}</div>
                           <div className="text-[10px] text-slate-400">{po.instructorEmail}</div>
                         </td>
-                        <td className="px-6 py-4 text-sm font-bold tabular-nums text-emerald-400">
+                        <td data-af-label="Số tiền rút" className="px-6 py-4 text-sm font-bold tabular-nums text-emerald-400">
                           {po.amount.toLocaleString('vi-VN')} VNĐ
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-af-label="Ngân hàng" className="px-6 py-4">
                           <div className="font-semibold text-slate-200">{po.bankName}</div>
                           <div className="font-mono text-slate-300">{po.accountNumber}</div>
                         </td>
-                        <td className="px-6 py-4 text-slate-400">{po.requestedDate}</td>
-                        <td className="px-6 py-4">
+                        <td data-af-label="Ngày gửi" className="px-6 py-4 text-slate-400">{po.requestedDate}</td>
+                        <td data-af-label="Trạng thái" className="px-6 py-4">
                           {po.status === 'pending' ? (
                             <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-400/25">
                               <Clock className="h-3 w-3 animate-pulse" /> Chờ Duyệt
@@ -825,19 +845,19 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td data-af-label="Xử lý" className="px-6 py-4 text-right">
                           {po.status === 'pending' && (
                             <div className="flex items-center justify-end gap-2 opacity-80 transition group-hover:opacity-100">
                               <button
                                 onClick={() => onRejectPayout(po.id)}
-                                className="cursor-pointer rounded-lg p-1.5 text-rose-400 transition hover:bg-rose-500/10 active:scale-90"
+                                className="cursor-pointer rounded-lg p-1.5 text-rose-400 transition hover:bg-rose-500/10 active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
                                 title="Từ chối"
                               >
                                 <XCircle className="h-4 w-4" />
                               </button>
                               <button
                                 onClick={() => onApprovePayout(po.id)}
-                                className="flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-500 active:scale-95"
+                                className="flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-500 active:scale-95 max-md:min-h-[44px] max-md:min-w-[44px]"
                               >
                                 <CheckCircle className="h-3.5 w-3.5" /> Duyệt
                               </button>
@@ -859,9 +879,9 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
       {/* ============================================================ */}
       {selectedPayment && (
         <Modal onClose={() => setSelectedPayment(null)}>
-          <div className="bg-gradient-to-br from-[#0a1440] to-[#16308f] px-6 pb-6 pt-5">
+          <div className="bg-gradient-to-br from-[#0a1440] to-[#16308f] px-6 pb-6 pt-5 max-md:px-4 max-md:pr-14">
             <p className="text-xs text-blue-100/70">Đơn thanh toán #{selectedPayment.paymentId}</p>
-            <p className="mt-1 text-3xl font-black tabular-nums tracking-tight text-white">
+            <p className="mt-1 text-3xl font-black tabular-nums tracking-tight text-white max-md:text-2xl max-md:[overflow-wrap:anywhere]">
               <CountUp value={Number(selectedPayment.amount) || 0} duration={900} />
               <span className="ml-2 align-middle text-sm font-bold text-blue-100/70">
                 {selectedPayment.currency}
@@ -872,7 +892,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             </p>
           </div>
 
-          <div className="space-y-4 p-6">
+          <div className="space-y-4 p-6 max-md:p-3">
             <div className="divide-y divide-dashed divide-slate-800 rounded-2xl border border-slate-800 bg-slate-950/60 px-4 text-xs">
               {[
                 {
@@ -882,7 +902,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                 {
                   label: 'Học viên',
                   node: (
-                    <span className="block max-w-[260px] truncate font-semibold text-white">
+                    <span className="block max-w-[260px] truncate font-semibold text-white max-md:max-w-full max-md:whitespace-normal max-md:[overflow-wrap:anywhere]">
                       {selectedPayment.learnerName} ({selectedPayment.learnerEmail})
                     </span>
                   ),
@@ -910,18 +930,18 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
               ].map((row, i) => (
                 <div
                   key={row.label}
-                  className="af-rise flex items-center justify-between gap-4 py-3"
+                  className="af-rise flex items-center justify-between gap-4 py-3 max-md:flex-wrap max-md:gap-1"
                   style={delay(120 + i * 60)}
                 >
                   <span className="shrink-0 text-slate-400">{row.label}</span>
-                  <span className="min-w-0 text-right">{row.node}</span>
+                  <span className="min-w-0 text-right max-md:w-full max-md:text-left max-md:[overflow-wrap:anywhere]">{row.node}</span>
                 </div>
               ))}
             </div>
 
             <button
               onClick={() => setSelectedPayment(null)}
-              className="w-full cursor-pointer rounded-xl bg-slate-800 py-3 text-xs font-bold text-white transition hover:bg-slate-700 active:scale-[0.99]"
+              className="w-full cursor-pointer rounded-xl bg-slate-800 py-3 text-xs font-bold text-white transition hover:bg-slate-700 active:scale-[0.99] max-md:min-h-[44px] max-md:min-w-[44px]"
             >
               Đóng
             </button>
@@ -934,7 +954,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
       {/* ============================================================ */}
       {verifyModal && (
         <Modal onClose={() => setVerifyModal(null)} width="max-w-md" accent="border-blue-500/30">
-          <div className="space-y-4 p-6 text-center">
+          <div className="space-y-4 p-6 text-center max-md:p-4 max-md:pt-14">
             <div className="af-step mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-500/30 bg-blue-500/20 text-blue-400">
               <ShieldCheck className="h-7 w-7" />
             </div>
@@ -945,7 +965,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             </div>
 
             <div
-              className="af-rise space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-left text-xs"
+              className="af-rise space-y-2 rounded-xl border border-slate-800 bg-slate-900 p-4 text-left text-xs max-md:p-3 max-md:[overflow-wrap:anywhere]"
               style={delay(230)}
             >
               <div className="flex items-center justify-between gap-3">
@@ -992,7 +1012,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
 
             <button
               onClick={() => setVerifyModal(null)}
-              className="w-full cursor-pointer rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white transition hover:bg-blue-500 active:scale-[0.99]"
+              className="w-full cursor-pointer rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white transition hover:bg-blue-500 active:scale-[0.99] max-md:min-h-[44px] max-md:min-w-[44px]"
             >
               Hoàn tất
             </button>
@@ -1009,7 +1029,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
           width="max-w-md"
           accent="border-rose-500/30"
         >
-          <div className="space-y-4 p-6">
+          <div className="space-y-4 p-6 max-md:p-4 max-md:pt-14">
             <div className="flex items-center gap-3">
               <span className="af-step flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-400">
                 <AlertTriangle className="h-5 w-5" />
@@ -1030,21 +1050,21 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
               value={revokeReason}
               onChange={(e) => setRevokeReason(e.target.value)}
               placeholder="Nhập lý do thu hồi..."
-              className="af-rise w-full resize-none rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs text-white outline-none transition placeholder:text-slate-500 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15"
+              className="af-rise w-full resize-none rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs text-white outline-none transition placeholder:text-slate-500 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/15 max-md:text-base"
               style={delay(180)}
             />
 
-            <div className="flex justify-end gap-3 pt-1">
+            <div className="flex justify-end gap-3 pt-1 max-md:grid max-md:grid-cols-2 max-md:gap-2">
               <button
                 onClick={() => setRevokeModal(null)}
-                className="cursor-pointer rounded-xl bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 active:scale-95"
+                className="cursor-pointer rounded-xl bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 active:scale-95 max-md:min-h-[44px] max-md:min-w-[44px]"
               >
                 Hủy
               </button>
               <button
                 onClick={handleRevokeEnrollment}
                 disabled={isProcessing}
-                className="flex cursor-pointer items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-rose-600/25 transition hover:bg-rose-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex cursor-pointer items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-rose-600/25 transition hover:bg-rose-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 max-md:justify-center max-md:min-h-[44px] max-md:min-w-[44px]"
               >
                 {isProcessing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Xác nhận thu hồi

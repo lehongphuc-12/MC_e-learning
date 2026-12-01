@@ -1,0 +1,135 @@
+@startuml
+hide circle
+hide empty members
+skinparam linetype ortho
+skinparam roundcorner 4
+skinparam class {
+    BackgroundColor White
+    BorderColor Black
+    ArrowColor Black
+}
+
+entity "ROLE" as ROLE
+entity "USER" as USER
+entity "<<actor>>\nADMIN" as ADMIN
+entity "<<actor>>\nINSTRUCTOR" as INSTRUCTOR
+entity "<<actor>>\nLEARNER" as LEARNER
+entity "USER_LEARNING_PREFERENCES" as USER_LEARNING_PREFERENCES
+
+entity "CATEGORY" as CATEGORY
+entity "COURSE" as COURSE
+entity "MODULE" as MODULE
+entity "LESSON" as LESSON
+entity "COURSE_MATERIAL" as COURSE_MATERIAL
+entity "ENROLLMENT" as ENROLLMENT
+entity "LESSON_PROGRESS" as LESSON_PROGRESS
+entity "CERTIFICATE" as CERTIFICATE
+
+entity "SPEAKING_SCRIPT" as SPEAKING_SCRIPT
+entity "SPEAKING_RUBRIC_CRITERION" as SPEAKING_RUBRIC_CRITERION
+entity "SPEAKING_SUBMISSION" as SPEAKING_SUBMISSION
+entity "REMEDIAL_ASSIGNMENT" as REMEDIAL_ASSIGNMENT
+entity "REMEDIAL_ASSIGNMENT_RECIPIENT" as REMEDIAL_ASSIGNMENT_RECIPIENT
+
+entity "PAYMENT" as PAYMENT
+entity "PAYMENT_TRANSACTION" as PAYMENT_TRANSACTION
+entity "<<external system>>\nVNPAY" as VNPAY
+
+entity "QUIZ" as QUIZ
+entity "QUESTION" as QUESTION
+entity "CHOICE" as CHOICE
+entity "QUIZ_ATTEMPT" as QUIZ_ATTEMPT
+entity "QUIZ_ANSWER" as QUIZ_ANSWER
+
+entity "<<external system>>\nAI_VOICE_COACH" as AI_VOICE_COACH
+entity "AI_PRACTICE_SESSION" as AI_PRACTICE_SESSION
+entity "AI_PRACTICE_FEEDBACK" as AI_PRACTICE_FEEDBACK
+entity "VOICE_ROADMAP" as VOICE_ROADMAP
+entity "VOICE_ROADMAP_ITEM" as VOICE_ROADMAP_ITEM
+
+entity "CONVERSATION" as CONVERSATION
+entity "CHAT_MESSAGE" as CHAT_MESSAGE
+entity "FORUM_TOPIC" as FORUM_TOPIC
+entity "FORUM_POST" as FORUM_POST
+entity "FORUM_COMMENT" as FORUM_COMMENT
+entity "FORUM_REACTION" as FORUM_REACTION
+
+' 1. He thong & Nguoi dung
+USER ||--o| ROLE : "belongs_to"
+USER ||--|| ADMIN : "is_a"
+USER ||--|| INSTRUCTOR : "is_a"
+USER ||--|| LEARNER : "is_a"
+USER ||--o| USER_LEARNING_PREFERENCES : "has"
+
+' 2. Vai tro Instructor (teach & create)
+INSTRUCTOR ||--o{ COURSE : "teaches"
+INSTRUCTOR ||--o{ MODULE : "creates"
+INSTRUCTOR ||--o{ LESSON : "creates"
+INSTRUCTOR ||--o{ COURSE_MATERIAL : "uploads"
+INSTRUCTOR ||--o{ QUIZ : "creates"
+INSTRUCTOR ||--o{ SPEAKING_SCRIPT : "creates"
+INSTRUCTOR ||--o{ REMEDIAL_ASSIGNMENT : "assigns"
+
+' 3. Cau truc Khoa hoc & Hoc tap
+CATEGORY ||--o{ COURSE : "categorizes"
+ADMIN ||--o{ COURSE : "approves"
+COURSE ||--o{ MODULE : "contains"
+MODULE ||--o{ LESSON : "contains"
+COURSE ||--o{ COURSE_MATERIAL : "includes"
+LESSON ||--o{ COURSE_MATERIAL : "includes"
+LEARNER ||--o{ ENROLLMENT : "enrolls_in"
+COURSE ||--o{ ENROLLMENT : "has_enrollments"
+ENROLLMENT ||--o{ LESSON_PROGRESS : "tracks"
+LESSON ||--o{ LESSON_PROGRESS : "applies_to"
+ENROLLMENT ||--o| CERTIFICATE : "earns"
+
+' 4. Luyen noi MC & Bai tap bo tro
+COURSE ||--o{ SPEAKING_SCRIPT : "has"
+MODULE ||--o{ SPEAKING_SCRIPT : "has"
+LESSON ||--o{ SPEAKING_SCRIPT : "has"
+SPEAKING_SCRIPT ||--o{ SPEAKING_RUBRIC_CRITERION : "has_criteria"
+LEARNER ||--o{ SPEAKING_SUBMISSION : "submits"
+SPEAKING_SCRIPT ||--o{ SPEAKING_SUBMISSION : "receives"
+INSTRUCTOR ||--o{ SPEAKING_SUBMISSION : "grades"
+COURSE ||--o{ REMEDIAL_ASSIGNMENT : "has"
+REMEDIAL_ASSIGNMENT ||--o{ REMEDIAL_ASSIGNMENT_RECIPIENT : "targets"
+LEARNER ||--o{ REMEDIAL_ASSIGNMENT_RECIPIENT : "receives"
+
+' 5. Thanh toan
+ENROLLMENT ||--o{ PAYMENT : "generates"
+PAYMENT ||--o{ PAYMENT_TRANSACTION : "has_details"
+VNPAY ||--o{ PAYMENT_TRANSACTION : "processes"
+
+' 6. Quiz & Danh gia
+COURSE ||--o{ QUIZ : "has_quiz"
+LESSON ||--o{ QUIZ : "has_quiz"
+QUIZ ||--o{ QUESTION : "contains"
+QUESTION ||--o{ CHOICE : "has_options"
+LEARNER ||--o{ QUIZ_ATTEMPT : "attempts"
+QUIZ ||--o{ QUIZ_ATTEMPT : "has_attempts"
+QUIZ_ATTEMPT ||--o{ QUIZ_ANSWER : "records"
+QUESTION ||--o{ QUIZ_ANSWER : "is_answered"
+CHOICE ||--o{ QUIZ_ANSWER : "is_selected"
+
+' 7. AI Voice Coach & Lo trinh luyen giong
+LEARNER ||--o{ AI_PRACTICE_SESSION : "practices"
+AI_PRACTICE_SESSION ||--o{ AI_PRACTICE_FEEDBACK : "receives"
+AI_VOICE_COACH ||--o{ AI_PRACTICE_FEEDBACK : "evaluates"
+LEARNER ||--o{ VOICE_ROADMAP : "follows"
+AI_VOICE_COACH ||--o{ VOICE_ROADMAP : "generates"
+VOICE_ROADMAP ||--o{ VOICE_ROADMAP_ITEM : "contains"
+LESSON ||--o{ VOICE_ROADMAP_ITEM : "recommended_in"
+
+' 8. Chat & Dien dan
+USER ||--o{ CONVERSATION : "participates_in"
+CONVERSATION ||--o{ CHAT_MESSAGE : "contains"
+USER ||--o{ CHAT_MESSAGE : "sends"
+FORUM_TOPIC ||--o{ FORUM_POST : "categorizes"
+USER ||--o{ FORUM_POST : "creates"
+FORUM_POST ||--o{ FORUM_COMMENT : "has"
+USER ||--o{ FORUM_COMMENT : "posts"
+FORUM_COMMENT ||--o{ FORUM_COMMENT : "replies_to"
+USER ||--o{ FORUM_REACTION : "reacts"
+FORUM_POST ||--o{ FORUM_REACTION : "receives"
+FORUM_COMMENT ||--o{ FORUM_REACTION : "receives"
+@enduml

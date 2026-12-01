@@ -709,7 +709,7 @@ public sealed class LearningAccessService : ILearningAccessService
                     IsRequiredAssessment(q, DateTime.UtcNow))
                 .ToList();
 
-            if (finalAssessments.Count == 0 ||
+            if (finalAssessments.Count > 0 &&
                 finalAssessments.Any(q =>
                     !data.PassedQuizIds.Contains(q.Id)))
             {

@@ -166,13 +166,21 @@ public class AdminPaymentService : IAdminPaymentService
             issues.Add($"Sai trạng thái: DB={payment.Status}, payOS={payOs.Status}");
 
         // Recovery nếu webhook bị miss nhưng payOS xác nhận PAID.
-        if (payOsPaid && payOs.Amount == payment.Amount && !dbPaid)
+        if (payOsPaid && payOs.OrderCode == orderCode && payOs.Amount == payment.Amount && payOs.AmountPaid == payment.Amount && payOs.AmountRemaining == 0 && !dbPaid && payment.Status != "REFUNDED")
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
                 var now = DateTime.UtcNow;
+
+                var claimed = await _context.Payments.Where(p => p.PaymentId == payment.PaymentId && p.Status != "SUCCESS" && p.Status != "REFUNDED")
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Status, "SUCCESS"));
+                if (claimed == 0)
+                {
+                    await transaction.RollbackAsync();
+                    return ApiResponse<VerifyPaymentResultDto>.FailureResponse("Giao dịch vừa được xử lý ở yêu cầu khác. Vui lòng tải lại.");
+                }
 
                 var transactionRecord = await _payOsTransactionRecorder.RecordSuccessfulAsync(
                     payment.PaymentId,

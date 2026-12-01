@@ -21,9 +21,10 @@ import {
   Sparkles,
   BookOpen,
   Mic,
+  Video,
 } from 'lucide-react';
 import { speakingApi, SpeakingSubmissionDto } from '../api/speakingApi';
-import type { SpeakingSubmissionHistoryDto } from '../types/speakingTypes';
+import { isVideoMediaUrl, type SpeakingSubmissionHistoryDto } from '../types/speakingTypes';
 
 interface NavigationState {
   returnTo?: string;
@@ -257,8 +258,8 @@ export const SpeakingResultPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f8ff] pb-12 text-[#102654]">
-      {/* Hidden audio element */}
-      {submission.audioUrl && (
+      {/* Hidden audio element (only when submission is Audio) */}
+      {submission.audioUrl && !isVideoMediaUrl(submission.audioUrl) && (
         <audio
           ref={audioRef}
           src={submission.audioUrl}
@@ -463,43 +464,63 @@ export const SpeakingResultPage: React.FC = () => {
               </div>
             </section>
 
-            {/* Card 2: Trình phát Audio nghe lại bản ghi âm */}
+            {/* Card 2: Trình phát Audio / Video nghe lại bài đã nộp */}
             {submission.audioUrl && (
               <section className="rounded-[22px] border border-[#e2eaf6] bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#09285e]">
-                    <Volume2 size={18} className="text-blue-600" /> Bản ghi âm của bạn
-                  </h2>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">
-                    {formatSeconds(currentTime)} / {formatSeconds(duration)}
-                  </span>
-                </div>
-
-                <div className="mt-4 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={togglePlay}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 active:scale-95"
-                    title={isPlaying ? 'Tạm dừng' : 'Phát bản ghi âm'}
-                  >
-                    {isPlaying ? <Pause size={20} /> : <Play size={20} className="ml-0.5" />}
-                  </button>
-
-                  <div className="flex-1 min-w-0">
-                    <input
-                      type="range"
-                      min={0}
-                      max={duration || 100}
-                      value={currentTime}
-                      onChange={handleSeek}
-                      className="w-full accent-blue-600 cursor-pointer"
-                    />
-                    <div className="mt-1 flex justify-between text-[10px] text-slate-400 font-semibold">
-                      <span>{formatSeconds(currentTime)}</span>
-                      <span>{formatSeconds(duration)}</span>
+                {isVideoMediaUrl(submission.audioUrl) ? (
+                  <>
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#09285e]">
+                        <Video size={18} className="text-blue-600" /> Video bài nói của bạn
+                      </h2>
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 font-mono">
+                        VIDEO
+                      </span>
                     </div>
-                  </div>
-                </div>
+                    <video
+                      src={submission.audioUrl}
+                      controls
+                      className="mt-4 w-full max-h-80 rounded-xl bg-black border border-slate-200"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#09285e]">
+                        <Volume2 size={18} className="text-blue-600" /> Bản ghi âm của bạn
+                      </h2>
+                      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">
+                        {formatSeconds(currentTime)} / {formatSeconds(duration)}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={togglePlay}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-md transition hover:bg-blue-700 active:scale-95"
+                        title={isPlaying ? 'Tạm dừng' : 'Phát bản ghi âm'}
+                      >
+                        {isPlaying ? <Pause size={20} /> : <Play size={20} className="ml-0.5" />}
+                      </button>
+
+                      <div className="flex-1 min-w-0">
+                        <input
+                          type="range"
+                          min={0}
+                          max={duration || 100}
+                          value={currentTime}
+                          onChange={handleSeek}
+                          className="w-full accent-blue-600 cursor-pointer"
+                        />
+                        <div className="mt-1 flex justify-between text-[10px] text-slate-400 font-semibold">
+                          <span>{formatSeconds(currentTime)}</span>
+                          <span>{formatSeconds(duration)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 {submission.note && (
                   <div className="mt-4 rounded-xl bg-slate-50 p-3 border border-slate-100">

@@ -4378,6 +4378,14 @@ namespace MC_BE.Migrations
                         .HasColumnType("text")
                         .HasColumnName("StructureHints");
 
+                    b.Property<string>("SubmissionFormat")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Audio")
+                        .HasColumnName("SubmissionFormat");
+
                     b.Property<int?>("TargetDurationSeconds")
                         .HasColumnType("integer")
                         .HasColumnName("TargetDurationSeconds");

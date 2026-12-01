@@ -1,4 +1,4 @@
-import { CheckCheck, Loader2, MessageCircle, Search, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowLeft, CheckCheck, Loader2, MessageCircle, Search, Sparkles, UserRound, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { ChatUser, Conversation } from "../types/chatTypes";
@@ -12,6 +12,7 @@ interface Props {
   onSearchUsers: (keyword: string) => Promise<void>;
   onSelect: (conversation: Conversation) => void;
   onSelectUser: (user: ChatUser) => Promise<void>;
+  onBack?: () => void;
 }
 
 type TabType = "ALL" | "UNREAD";
@@ -25,6 +26,7 @@ export function ConversationList({
   onSearchUsers,
   onSelect,
   onSelectUser,
+  onBack,
 }: Props) {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<TabType>("ALL");
@@ -78,7 +80,7 @@ export function ConversationList({
   };
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8faff]">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#f8faff] max-md:min-w-0 max-md:w-full">
       {/* AMBIENT BACKGROUND */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[250px] overflow-hidden">
         <div className="absolute -left-20 -top-24 h-52 w-52 rounded-full bg-blue-200/35 blur-[70px]" />
@@ -86,13 +88,23 @@ export function ConversationList({
       </div>
 
       {/* HEADER */}
-      <div className="relative z-10 shrink-0 border-b border-white/70 bg-white/75 px-5 pb-4 pt-4 backdrop-blur-2xl">
-        <div className="flex items-center justify-between">
-          <div>
+      <div className="relative z-10 shrink-0 border-b border-white/70 bg-white/75 px-5 pb-4 pt-4 backdrop-blur-2xl max-md:px-3 max-md:pb-3 max-md:pt-3">
+        <div className="flex items-center justify-between max-md:gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Quay lại"
+              className="hidden max-md:flex max-md:h-11 max-md:w-11 max-md:shrink-0 max-md:items-center max-md:justify-center max-md:rounded-xl max-md:border max-md:border-blue-100 max-md:bg-blue-50 max-md:text-blue-600 max-md:active:scale-95"
+            >
+              <ArrowLeft size={22} />
+            </button>
+          )}
+          <div className="max-md:min-w-0 max-md:flex-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-[25px] font-bold tracking-[-0.8px] text-slate-950">Đoạn chat</h2>
+              <h2 className="text-[25px] font-bold tracking-[-0.8px] text-slate-950 max-md:text-xl">Đoạn chat</h2>
 
-              <span className="flex h-6 items-center gap-1 rounded-full border border-blue-100 bg-blue-50/80 px-2 text-[10px] font-bold text-blue-600">
+              <span className="flex h-6 items-center gap-1 rounded-full border border-blue-100 bg-blue-50/80 px-2 text-[10px] font-bold text-blue-600 max-md:shrink-0">
                 <Sparkles size={11} />
                 MSeek
               </span>
@@ -103,14 +115,14 @@ export function ConversationList({
             </p>
           </div>
 
-          <div className="flex h-10 w-10 items-center justify-center rounded-[14px] border border-white bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-[0_8px_22px_-10px_rgba(37,99,235,.5)] ring-1 ring-slate-900/[0.04]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-[14px] border border-white bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 shadow-[0_8px_22px_-10px_rgba(37,99,235,.5)] ring-1 ring-slate-900/[0.04] max-md:shrink-0 max-md:h-9 max-md:w-9">
             <MessageCircle size={19} strokeWidth={2.2} />
           </div>
         </div>
 
         {/* SEARCH */}
-        <div className="relative mt-4">
-          <div className="group flex h-[46px] items-center rounded-[16px] border border-slate-200/70 bg-white/90 px-3.5 shadow-[0_5px_18px_-12px_rgba(15,23,42,.35)] ring-1 ring-transparent transition-all duration-200 focus-within:border-blue-200 focus-within:ring-4 focus-within:ring-blue-500/[0.07]">
+        <div className="relative mt-4 max-md:mt-3">
+          <div className="group flex h-[46px] items-center rounded-[16px] border border-slate-200/70 bg-white/90 px-3.5 shadow-[0_5px_18px_-12px_rgba(15,23,42,.35)] ring-1 ring-transparent transition-all duration-200 focus-within:border-blue-200 focus-within:ring-4 focus-within:ring-blue-500/[0.07] max-md:h-14 max-md:px-2">
             {searching ? (
               <Loader2 size={18} className="mr-2.5 shrink-0 animate-spin text-blue-500" />
             ) : (
@@ -121,14 +133,14 @@ export function ConversationList({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Tìm kiếm người hoặc cuộc trò chuyện..."
-              className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400"
+              className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 max-md:text-base"
             />
 
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition-all hover:bg-slate-200 hover:text-slate-700 active:scale-90"
+                className="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition-all hover:bg-slate-200 hover:text-slate-700 active:scale-90 max-md:h-11 max-md:w-11 max-md:ml-1"
               >
                 <X size={14} />
               </button>
@@ -162,7 +174,7 @@ export function ConversationList({
 
       {/* CONTENT */}
       {query ? (
-        <div className="mseek-chat-scroll relative z-10 min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2">
+        <div className="mseek-chat-scroll relative z-10 min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-2 max-md:px-2 max-md:overscroll-contain max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:min-w-0">
           {visibleConversations.length > 0 && (
             <>
               <SectionTitle>Cuộc trò chuyện</SectionTitle>
@@ -212,7 +224,7 @@ export function ConversationList({
           )}
         </div>
       ) : (
-        <div className="mseek-chat-scroll relative z-10 min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3">
+        <div className="mseek-chat-scroll relative z-10 min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3 max-md:px-2 max-md:overscroll-contain max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:min-w-0">
           {visibleConversations.length === 0 ? (
             <EmptyState unread={tab === "UNREAD"} />
           ) : (
@@ -271,7 +283,7 @@ function ConversationItem({
       type="button"
       onClick={() => onSelect(conversation)}
       style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
-      className={`mseek-list-in group relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] border px-3 py-3 text-left transition-all duration-200 active:scale-[0.985] ${
+      className={`mseek-list-in group relative flex w-full items-center gap-3 overflow-hidden rounded-[18px] border px-3 py-3 text-left transition-all duration-200 active:scale-[0.985] max-md:min-w-0 max-md:gap-2 max-md:px-2 max-md:py-2.5 max-md:min-h-[64px] ${
         unread
           ? "border-blue-100/80 bg-gradient-to-r from-blue-50/90 via-white to-indigo-50/50 shadow-[0_7px_22px_-15px_rgba(37,99,235,.5)] hover:border-blue-200 hover:shadow-[0_10px_28px_-14px_rgba(37,99,235,.45)]"
           : "border-transparent bg-transparent hover:border-slate-200/70 hover:bg-white hover:shadow-[0_10px_30px_-18px_rgba(15,23,42,.3)]"
@@ -285,7 +297,7 @@ function ConversationItem({
           <img
             src={conversation.otherUserAvatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(conversation.otherUserName)}`}
             alt={conversation.otherUserName}
-            className="h-[52px] w-[52px] rounded-full border-2 border-white bg-slate-100 object-cover"
+            className="h-[52px] w-[52px] rounded-full border-2 border-white bg-slate-100 object-cover max-md:h-11 max-md:w-11"
           />
         </div>
 
@@ -367,14 +379,14 @@ function SearchUserItem({
       disabled={disabled}
       onClick={onClick}
       style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
-      className="mseek-list-in group flex w-full items-center gap-3 rounded-[18px] border border-transparent px-3 py-3 text-left transition-all duration-200 hover:border-slate-200/70 hover:bg-white hover:shadow-[0_10px_30px_-18px_rgba(15,23,42,.3)] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-60"
+      className="mseek-list-in group flex w-full items-center gap-3 rounded-[18px] border border-transparent px-3 py-3 text-left transition-all duration-200 hover:border-slate-200/70 hover:bg-white hover:shadow-[0_10px_30px_-18px_rgba(15,23,42,.3)] active:scale-[0.985] disabled:pointer-events-none disabled:opacity-60 max-md:min-w-0 max-md:gap-2 max-md:px-2 max-md:py-2.5 max-md:min-h-[64px]"
     >
       <div className="relative shrink-0">
         <div className={`rounded-full p-[2px] ${isOnline ? "bg-gradient-to-br from-emerald-400 via-cyan-400 to-blue-500" : "bg-slate-200"}`}>
           {user.avatarUrl ? (
-            <img src={user.avatarUrl} alt={user.fullName} className="h-[52px] w-[52px] rounded-full border-2 border-white bg-slate-100 object-cover" />
+            <img src={user.avatarUrl} alt={user.fullName} className="h-[52px] w-[52px] rounded-full border-2 border-white bg-slate-100 object-cover max-md:h-11 max-md:w-11" />
           ) : (
-            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500">
+            <div className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500 max-md:h-11 max-md:w-11">
               <UserRound size={21} />
             </div>
           )}
@@ -396,7 +408,7 @@ function SearchUserItem({
           <Loader2 size={17} className="animate-spin text-blue-600" />
         </div>
       ) : (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 opacity-0 transition-all duration-200 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:opacity-100">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 opacity-0 transition-all duration-200 group-hover:bg-blue-50 group-hover:text-blue-600 group-hover:opacity-100 max-md:opacity-100">
           <MessageCircle size={16} />
         </div>
       )}
@@ -421,7 +433,7 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex h-9 flex-1 items-center justify-center rounded-[11px] px-3 text-[12px] font-semibold transition-all duration-200 ${
+      className={`flex h-9 flex-1 items-center justify-center rounded-[11px] px-3 text-[12px] font-semibold transition-all duration-200 max-md:h-11 max-md:min-w-0 max-md:px-2 ${
         active
           ? "bg-white text-blue-600 shadow-[0_3px_10px_-5px_rgba(15,23,42,.25)] ring-1 ring-slate-900/[0.04]"
           : "text-slate-500 hover:text-slate-800"
@@ -443,7 +455,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 function EmptyState({ unread }: { unread: boolean }) {
   return (
-    <div className="flex h-full min-h-[330px] flex-col items-center justify-center px-8 pb-16 text-center">
+    <div className="flex h-full min-h-[330px] flex-col items-center justify-center px-8 pb-16 text-center max-md:min-h-[200px] max-md:px-4 max-md:pb-8">
       <div className="relative">
         <div className="absolute inset-0 scale-150 rounded-full bg-blue-200/30 blur-2xl" />
 
@@ -471,14 +483,14 @@ function EmptyState({ unread }: { unread: boolean }) {
 
 function SearchEmptyState({ query }: { query: string }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center px-6 py-12 text-center max-md:px-3 max-md:py-8">
       <div className="relative flex h-16 w-16 items-center justify-center rounded-[20px] border border-slate-200/70 bg-white text-slate-400 shadow-[0_12px_30px_-18px_rgba(15,23,42,.4)]">
         <Search size={24} />
       </div>
 
       <div className="mt-4 text-[13px] font-bold text-slate-700">Không tìm thấy kết quả</div>
 
-      <div className="mt-1.5 max-w-[230px] text-[11px] leading-[18px] text-slate-400">
+      <div className="mt-1.5 max-w-[230px] text-[11px] leading-[18px] text-slate-400 max-md:[overflow-wrap:anywhere]">
         Không tìm thấy người hoặc cuộc trò chuyện phù hợp với “{query}”.
       </div>
     </div>
