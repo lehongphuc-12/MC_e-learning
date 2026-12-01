@@ -75,6 +75,8 @@ import {
   getLearningHub,
   joinCourseGroup,
   leaveCourseGroup,
+  registerActivePlayback,
+  type PlaybackSupersededEvent,
   type SpeakingAssignmentUpdatedEvent,
 } from '../services/learningHub';
 
@@ -4164,6 +4166,7 @@ export const CourseLearningPage: React.FC = () => {
   const attentionCheckpointsTriggeredRef = useRef<Record<number, Set<number>>>({});
   const [videoWatchProgress, setVideoWatchProgress] = useState<Record<number, number>>({});
   const [seekWarning, setSeekWarning] = useState<string | null>(null);
+  const [playbackSupersededMessage, setPlaybackSupersededMessage] = useState<string | null>(null);
   const [attentionPrompt, setAttentionPrompt] = useState<{
     lessonId: number;
     checkpointIndex: number;
@@ -4221,6 +4224,38 @@ export const CourseLearningPage: React.FC = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [isStaffView, completedLessonIds]);
+
+  // Enforce single active playback session across tabs/devices via SignalR
+  useEffect(() => {
+    const hub = getLearningHub();
+    const handlePlaybackSuperseded = (payload: PlaybackSupersededEvent) => {
+      if (isStaffView) return;
+      pauseActiveVideo();
+      lastPlaybackRef.current = null;
+      setPlaybackSupersededMessage(
+        payload?.message || 'Video đang được phát ở một tab hoặc thiết bị khác.',
+      );
+    };
+
+    hub.on('PlaybackSuperseded', handlePlaybackSuperseded);
+    return () => {
+      hub.off('PlaybackSuperseded', handlePlaybackSuperseded);
+    };
+  }, [isStaffView]);
+
+  const handleResumeOnThisTab = () => {
+    setPlaybackSupersededMessage(null);
+    if (courseId && activeLessonRef.current?.lessonId) {
+      void registerActivePlayback(courseId, activeLessonRef.current.lessonId);
+    }
+    if (videoElementRef.current) {
+      void videoElementRef.current.play().catch(() => {});
+    } else {
+      try {
+        ytPlayerRef.current?.playVideo?.();
+      } catch (_) {}
+    }
+  };
 
   // Countdown timer for active attention checkpoint
   useEffect(() => {
@@ -4945,6 +4980,26 @@ export const CourseLearningPage: React.FC = () => {
                     </div>
                   )}
 
+                  {playbackSupersededMessage && (
+                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+                      <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl border border-slate-200">
+                        <h4 className="text-base font-bold text-slate-900">
+                          Phiên học đã tạm dừng
+                        </h4>
+                        <p className="mt-1.5 text-xs text-slate-600">
+                          {playbackSupersededMessage}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleResumeOnThisTab}
+                          className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-violet-700 active:scale-95 transition-all cursor-pointer"
+                        >
+                          Tiếp tục học tại tab này
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {attentionPrompt && (
                     <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
                       <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl border border-slate-200">
@@ -4996,6 +5051,12 @@ export const CourseLearningPage: React.FC = () => {
                         draggable={false}
                         onContextMenu={(event) => event.preventDefault()}
                         autoPlay
+                        onPlay={() => {
+                          if (!isStaffView && courseId && activeLesson?.lessonId) {
+                            setPlaybackSupersededMessage(null);
+                            void registerActivePlayback(courseId, activeLesson.lessonId);
+                          }
+                        }}
                         onSeeking={(e) => handleVideoSeeking(e.currentTarget)}
                         onLoadedMetadata={(e) => {
                           retriedPlaybackLessonRef.current = null;
