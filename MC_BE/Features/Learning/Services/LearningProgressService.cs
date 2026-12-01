@@ -332,8 +332,62 @@ public class LearningProgressService : ILearningProgressService
             await _progressRepository.AddAsync(progress);
         }
 
+        if (request.LastPositionSeconds.HasValue)
+        {
+            var requestedPos = Math.Max(0, request.LastPositionSeconds.Value);
+            if (lesson.LessonType == LessonType.VIDEO && !progress.IsCompleted)
+            {
+                var elapsedReal = isNew ? 15.0 : Math.Max(0, (now - progress.UpdatedAt).TotalSeconds);
+                var maxAllowedPos = progress.LastPositionSeconds + Math.Max(10, (int)Math.Ceiling(Math.Min(90, elapsedReal * 2.5)));
+                progress.LastPositionSeconds = Math.Min(requestedPos, maxAllowedPos);
+            }
+            else
+            {
+                progress.LastPositionSeconds = requestedPos;
+            }
+        }
+
+        if (request.TimeSpentSeconds.HasValue)
+        {
+            var requestedTime = Math.Max(0, request.TimeSpentSeconds.Value);
+            if (lesson.LessonType == LessonType.VIDEO)
+            {
+                var elapsedReal = isNew ? 15.0 : Math.Max(0, (now - progress.UpdatedAt).TotalSeconds);
+                var maxAllowedDelta = Math.Max(5, (int)Math.Ceiling(Math.Min(60, elapsedReal * 2.5)));
+                var cappedTime = Math.Min(requestedTime, progress.TimeSpentSeconds + maxAllowedDelta);
+                progress.TimeSpentSeconds = Math.Max(progress.TimeSpentSeconds, cappedTime);
+            }
+            else
+            {
+                progress.TimeSpentSeconds = Math.Max(progress.TimeSpentSeconds, requestedTime);
+            }
+            progress.TimeSpentMinutes = progress.TimeSpentSeconds / 60;
+        }
+
         if (request.IsCompleted.HasValue)
         {
+            if (request.IsCompleted.Value && lesson.LessonType == LessonType.VIDEO && !progress.IsCompleted)
+            {
+                var minRequiredSeconds = lesson.DurationMinutes > 0
+                    ? (int)Math.Floor(lesson.DurationMinutes * 60 * 0.85)
+                    : 10;
+
+                if (progress.TimeSpentSeconds < minRequiredSeconds || progress.LastPositionSeconds < minRequiredSeconds)
+                {
+                    var hasPassedSpeaking = await _db.SpeakingSubmissions.AsNoTracking()
+                        .AnyAsync(s => s.LearnerId == learnerId &&
+                                       s.Status == SpeakingSubmissionStatus.GRADED &&
+                                       s.Score.HasValue && s.Score.Value >= 80 &&
+                                       (s.LessonId == lessonId ||
+                                        _db.SpeakingScripts.Any(sc => sc.ScriptId == s.ScriptId && sc.LessonId == lessonId)));
+
+                    if (!hasPassedSpeaking)
+                    {
+                        throw new InvalidOperationException("Bạn chưa xem đủ thời lượng video để hoàn thành bài học này.");
+                    }
+                }
+            }
+
             progress.IsCompleted = request.IsCompleted.Value;
             if (request.IsCompleted.Value)
             {
@@ -345,17 +399,6 @@ public class LearningProgressService : ILearningProgressService
                 progress.Status = LessonProgressStatus.IN_PROGRESS;
                 progress.CompletedAt = null;
             }
-        }
-
-        if (request.LastPositionSeconds.HasValue)
-        {
-            progress.LastPositionSeconds = Math.Max(0, request.LastPositionSeconds.Value);
-        }
-
-        if (request.TimeSpentSeconds.HasValue)
-        {
-            progress.TimeSpentSeconds = Math.Max(progress.TimeSpentSeconds, request.TimeSpentSeconds.Value);
-            progress.TimeSpentMinutes = progress.TimeSpentSeconds / 60;
         }
 
         progress.LastAccessedAt = DateTime.UtcNow;

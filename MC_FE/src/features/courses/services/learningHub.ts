@@ -80,6 +80,29 @@ export async function joinCourseGroup(courseId: number): Promise<void> {
   }
 }
 
+const PLAYBACK_TAB_ID =
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `tab_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+export interface PlaybackSupersededEvent {
+  courseId: number;
+  lessonId: number;
+  message?: string;
+}
+
+export async function registerActivePlayback(courseId: number, lessonId: number): Promise<void> {
+  if (!courseId || !lessonId) return;
+  try {
+    const hub = await startLearningHub();
+    if (hub.state === HubConnectionState.Connected) {
+      await hub.invoke('RegisterActivePlayback', courseId, lessonId, PLAYBACK_TAB_ID);
+    }
+  } catch (err) {
+    console.warn('Could not register active playback session:', err);
+  }
+}
+
 export async function leaveCourseGroup(courseId: number): Promise<void> {
   if (!courseId) return;
   try {
