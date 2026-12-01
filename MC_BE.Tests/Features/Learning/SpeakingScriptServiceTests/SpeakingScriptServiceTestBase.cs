@@ -8,6 +8,8 @@ using MC_BE.Core.Entities;
 using MC_BE.Core.Enums;
 using MC_BE.Features.Learning.Repositories;
 using MC_BE.Features.Learning.Services;
+using MC_BE.Features.Learning.Services.Speaking.Rubrics;
+using MC_BE.Features.Learning.Services.Speaking.Scripts;
 using MC_BE.Shared.Data;
 using MC_BE.Shared.Repositories;
 using Microsoft.AspNetCore.Http;
@@ -25,7 +27,8 @@ public abstract class SpeakingScriptServiceTestBase : IDisposable
     protected readonly GenericRepository<Lesson> LessonRepository;
     protected readonly SpeakingScriptParserService ParserService;
     protected readonly UnitOfWork UnitOfWork;
-    protected readonly Mock<ILogger<SpeakingScriptService>> LoggerMock = new();
+    protected readonly Mock<ILogger<CreateSpeakingScriptService>> CreateLoggerMock = new();
+    protected readonly Mock<ILogger<UpdateSpeakingScriptService>> UpdateLoggerMock = new();
     protected readonly SpeakingScriptService Service;
 
     protected SpeakingScriptServiceTestBase()
@@ -43,15 +46,30 @@ public abstract class SpeakingScriptServiceTestBase : IDisposable
         ParserService = new SpeakingScriptParserService(Mock.Of<ILogger<SpeakingScriptParserService>>());
         UnitOfWork = new UnitOfWork(DbContext);
 
-        Service = new SpeakingScriptService(
+        var hubMock = Mock.Of<Microsoft.AspNetCore.SignalR.IHubContext<MC_BE.Features.Learning.Hubs.LearningHub>>();
+        var rubricService = new ManageGradingRubricService();
+        var createService = new CreateSpeakingScriptService(
             ScriptRepository,
-            LessonRepository,
             ParserService,
+            rubricService,
             UnitOfWork,
             DbContext,
-            LoggerMock.Object,
-            Mock.Of<Microsoft.AspNetCore.SignalR.IHubContext<MC_BE.Features.Learning.Hubs.LearningHub>>()
+            CreateLoggerMock.Object,
+            hubMock
         );
+        var updateService = new UpdateSpeakingScriptService(
+            ScriptRepository,
+            ParserService,
+            rubricService,
+            createService,
+            UnitOfWork,
+            DbContext,
+            UpdateLoggerMock.Object,
+            hubMock
+        );
+        var getService = new GetSpeakingScriptService(ScriptRepository);
+
+        Service = new SpeakingScriptService(createService, updateService, getService);
     }
 
     protected User CreateUser(int userId, string fullName = "Test User", string email = "user@example.com")

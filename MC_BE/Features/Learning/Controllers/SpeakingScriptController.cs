@@ -260,15 +260,22 @@ public class SpeakingScriptController : ControllerBase
             }
 
             var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var allowedExtensions = new[] { ".mp3", ".wav", ".m4a", ".ogg", ".webm", ".aac" };
-            if (!allowedExtensions.Contains(extension))
+            var audioExtensions = new[] { ".mp3", ".wav", ".m4a", ".ogg", ".aac" };
+            var videoExtensions = new[] { ".mp4", ".mov", ".webm", ".m4v" };
+            if (!audioExtensions.Contains(extension) && !videoExtensions.Contains(extension))
             {
-                return BadRequest(ApiResponse<string>.FailureResponse("Định dạng âm thanh không hợp lệ. Chỉ chấp nhận các file .mp3, .wav, .m4a, .ogg, .webm, .aac."));
+                return BadRequest(ApiResponse<string>.FailureResponse(
+                    "Định dạng file mẫu không hợp lệ. Chỉ chấp nhận Audio (.mp3, .wav, .m4a, .ogg, .aac) hoặc Video (.mp4, .mov, .webm, .m4v)."));
             }
 
-            if (file.Length > 25 * 1024 * 1024)
+            var isVideo = videoExtensions.Contains(extension);
+            var maxBytes = isVideo ? 100L * 1024 * 1024 : 25L * 1024 * 1024;
+            if (file.Length > maxBytes)
             {
-                return BadRequest(ApiResponse<string>.FailureResponse("Dung lượng tập tin âm thanh mẫu không được vượt quá 25MB."));
+                return BadRequest(ApiResponse<string>.FailureResponse(
+                    isVideo
+                        ? "Dung lượng tập tin video mẫu không được vượt quá 100MB."
+                        : "Dung lượng tập tin âm thanh mẫu không được vượt quá 25MB."));
             }
 
             var uploadResult = await _cloudinaryService.UploadVideoAsync(file, "speaking-scripts/sample-audios");

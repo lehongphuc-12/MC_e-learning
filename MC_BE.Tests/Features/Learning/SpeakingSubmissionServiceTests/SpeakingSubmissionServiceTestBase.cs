@@ -8,6 +8,7 @@ using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Features.Learning.Repositories;
 using MC_BE.Features.Learning.Services;
 using MC_BE.Features.Learning.Services.Interfaces;
+using MC_BE.Features.Learning.Services.Speaking.Submissions;
 using MC_BE.Shared.Data;
 using MC_BE.Shared.Repositories;
 using MC_BE.Shared.Services.Interfaces;
@@ -30,7 +31,8 @@ public abstract class SpeakingSubmissionServiceTestBase : IDisposable
     protected readonly Mock<ICloudinaryService> CloudinaryServiceMock = new();
     protected readonly Mock<ICourseLearningAccessService> CourseAccessMock = new();
     protected readonly Mock<IRemedialAssignmentService> RemedialAssignmentServiceMock = new();
-    protected readonly Mock<ILogger<SpeakingSubmissionService>> LoggerMock = new();
+    protected readonly Mock<ILogger<SubmitSpeakingAssignmentService>> SubmitLoggerMock = new();
+    protected readonly Mock<ILogger<GradeSpeakingSubmissionService>> GradeLoggerMock = new();
     protected readonly UnitOfWork UnitOfWork;
     protected readonly SpeakingSubmissionService Service;
 
@@ -62,7 +64,7 @@ public abstract class SpeakingSubmissionServiceTestBase : IDisposable
                 PublicId = "sample_audio_123"
             });
 
-        Service = new SpeakingSubmissionService(
+        var submitService = new SubmitSpeakingAssignmentService(
             SubmissionRepository,
             ScriptRepository,
             LessonRepository,
@@ -70,10 +72,21 @@ public abstract class SpeakingSubmissionServiceTestBase : IDisposable
             LessonProgressRepository,
             CloudinaryServiceMock.Object,
             UnitOfWork,
-            LoggerMock.Object,
+            SubmitLoggerMock.Object,
             CourseAccessMock.Object,
             RemedialAssignmentServiceMock.Object
         );
+        var getService = new GetSpeakingSubmissionsService(SubmissionRepository);
+        var gradeService = new GradeSpeakingSubmissionService(
+            SubmissionRepository,
+            EnrollmentRepository,
+            LessonProgressRepository,
+            UnitOfWork,
+            GradeLoggerMock.Object,
+            RemedialAssignmentServiceMock.Object
+        );
+
+        Service = new SpeakingSubmissionService(submitService, getService, gradeService);
     }
 
     protected User CreateUser(int userId, string fullName = "Test User", string email = "user@example.com")
