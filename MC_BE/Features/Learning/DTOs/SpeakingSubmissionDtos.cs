@@ -11,7 +11,7 @@ public class CreateSpeakingSubmissionRequest
 
     public int? ScriptId { get; set; }
 
-    [Required(ErrorMessage = "Audio file (.mp3 or .wav) is required.")]
+    [Required(ErrorMessage = "Audio or video file is required.")]
     public IFormFile AudioFile { get; set; } = null!;
 
     public string? Note { get; set; }

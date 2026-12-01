@@ -10,8 +10,10 @@ import { AdminFinancialsTab } from '../components/AdminFinancialsTab';
 import { AdminSettingsTab } from '../components/AdminSettingsTab';
 import { AdminForumTab } from '../components/AdminForumTab';
 import { AdminCourseReviewsTab } from '../components/AdminCourseReviewsTab';
+import { AdminAccessExtensionsTab } from '../components/AdminAccessExtensionsTab';
 import { AdminActivityLogsTab } from '../components/AdminActivityLogsTab';
 import { AdminSupportRequestsTab } from '../components/AdminSupportRequestsTab';
+import { AdminMonitoringTab } from '../components/AdminMonitoringTab';
 import { UserEditModal } from '../components/modals/UserEditModal';
 import { CourseReviewModal } from '../components/modals/CourseReviewModal';
 import { CategoryModal } from '../components/modals/CategoryModal';
@@ -47,7 +49,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const VALID_TABS: AdminTabType[] = ['overview', 'users', 'courses', 'categories', 'financials', 'settings', 'forum', 'reviews', 'activity-logs', 'support-requests', 'reports'];
+  const VALID_TABS: AdminTabType[] = [
+    'overview',
+    'users',
+    'courses',
+    'categories',
+    'financials',
+    'settings',
+    'forum',
+    'reviews',
+    'activity-logs',
+    'support-requests',
+    'reports',
+    'access-extensions',
+    'monitoring',
+  ];
   const tabFromUrl = searchParams.get('tab') as AdminTabType | null;
   const [activeTab, setActiveTab] = useState<AdminTabType>(
     tabFromUrl && VALID_TABS.includes(tabFromUrl) ? tabFromUrl : 'overview'
@@ -566,8 +582,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             <AdminCourseReviewsTab onToast={onToast} />
           )}
 
+          {activeTab === 'access-extensions' && <AdminAccessExtensionsTab onToast={onToast} />}
           {activeTab === 'activity-logs' && <AdminActivityLogsTab />}
           {activeTab === 'support-requests' && <AdminSupportRequestsTab onToast={onToast} currentAdminId={Number(currentUser?.id) || 0} />}
+          {activeTab === 'monitoring' && <AdminMonitoringTab />}
         </>
       )}
 

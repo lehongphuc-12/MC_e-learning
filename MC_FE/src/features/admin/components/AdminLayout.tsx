@@ -18,13 +18,18 @@ import {
   Home,
   Mic2,
   MessageSquare,
+  Clock3,
   Activity,
   Headset,
+  Server,
 } from 'lucide-react';
 
 import { AdminTabType } from '../types/adminTypes';
 import { User } from '../../../types';
 import VoiceCoachAdminPage from '../../voiceJourney/voiceCoachAdminPage';
+import { AdminThemeProvider } from '../theme/AdminThemeContext';
+import { AdminThemeToggle } from '../theme/AdminThemeToggle';
+import { useAdminTheme } from '../theme/useAdminTheme';
 
 interface AdminLayoutProps {
   activeTab: AdminTabType;
@@ -38,7 +43,13 @@ interface AdminLayoutProps {
 
 type CourseSubTab = 'mc' | 'ai-voice';
 
-export const AdminLayout: React.FC<AdminLayoutProps> = ({
+export const AdminLayout: React.FC<AdminLayoutProps> = (props) => (
+  <AdminThemeProvider>
+    <AdminLayoutInner {...props} />
+  </AdminThemeProvider>
+);
+
+const AdminLayoutInner: React.FC<AdminLayoutProps> = ({
   activeTab,
   onTabChange,
   currentUser,
@@ -47,6 +58,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   pendingApprovalsCount = 0,
   children,
 }) => {
+  const { theme } = useAdminTheme();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -118,12 +130,22 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       icon: ShieldAlert,
       badge: null,
     },
+    {
+      id: 'access-extensions' as AdminTabType,
+      label: 'Gia hạn quyền học',
+      icon: Clock3,
+      badge: null,
+    },
     { id: 'support-requests' as AdminTabType, label: 'Yêu cầu hỗ trợ', icon: Headset, badge: null },
     { id: 'activity-logs' as AdminTabType, label: 'Nhật ký hoạt động', icon: Activity, badge: null },
+    { id: 'monitoring' as AdminTabType, label: 'Giám Sát Hệ Thống', icon: Server, badge: null },
   ];
 
   return (
-    <div className="h-screen h-[100dvh] bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white overflow-hidden">
+    <div
+      data-admin-theme={theme}
+      className="admin-hub-root h-screen h-[100dvh] bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white overflow-hidden"
+    >
       {/* Top Header Navigation */}
       <header className="h-14 lg:h-16 shrink-0 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-2 sm:px-4 lg:px-6">
         {/* Brand & Toggle Sidebar */}
@@ -184,7 +206,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </div>
 
         {/* Header Right Actions */}
-        <div className="flex items-center gap-2 lg:gap-3">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2 lg:gap-3">
+          <AdminThemeToggle />
           <button
             type="button"
             onClick={onNavigateHome}
@@ -208,7 +231,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 'https://ui-avatars.com/api/?name=Admin&background=2563eb&color=fff'
               }
               alt={currentUser?.name || 'Admin'}
-              className="w-8 h-8 rounded-full border border-blue-500/30 object-cover"
+              className="hidden sm:block w-8 h-8 shrink-0 rounded-full border border-blue-500/30 object-cover"
             />
 
             <div className="hidden lg:block text-left">
@@ -247,7 +270,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           id="admin-sidebar"
           className={`absolute inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:static lg:z-auto lg:max-w-none ${
             sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'
-          } ${mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'} border-r border-slate-800 bg-slate-900 flex flex-col transition-all duration-200 shrink-0 overflow-y-auto overscroll-contain`}
+          } ${mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible lg:translate-x-0'} border-r border-slate-800 bg-slate-900 lg:bg-slate-900/50 backdrop-blur-md flex flex-col transition-all duration-200 shrink-0 overflow-y-auto overscroll-contain`}
         >
           <div className="p-3 space-y-1 flex-1">
             <button type="button" onClick={() => { setMobileOpen(false); onNavigateHome(); }} className="lg:hidden flex w-full min-h-11 items-center gap-3 rounded-xl px-3 text-sm text-blue-400"><Home className="h-5 w-5" /> Trang chủ học viên</button>
@@ -297,7 +320,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
           {/* Sidebar Footer Badge */}
           {(
-            <div className={`${sidebarCollapsed ? 'lg:hidden' : ''} p-4 m-3 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-800 text-xs text-slate-400 space-y-2`}>
+            <div className={`${sidebarCollapsed ? 'lg:hidden' : ''} p-4 m-3 shrink-0 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-800 text-xs text-slate-400 space-y-2`}>
               <div className="flex items-center space-x-2 text-blue-400 font-semibold">
                 <ShieldAlert className="w-4 h-4" />
                 <span>Quyền Hạn Cao Nhất</span>

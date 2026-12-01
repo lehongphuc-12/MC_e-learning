@@ -22,6 +22,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { useCompletionSummaryQuery } from '../hooks/useCompletionSummaryQuery';
+import { CertificateIssueButton } from '../../speaking/certificate/CertificateIssueButton';
 
 export const CourseCompletionSummaryPage: React.FC = () => {
   const { id, courseId } = useParams<{ id?: string; courseId?: string }>();
@@ -269,24 +270,11 @@ export const CourseCompletionSummaryPage: React.FC = () => {
                 </div>
               </div>
 
-              {overview?.certificateId ? (
-                <button
-                  onClick={() => navigate(`/certificates/${overview.certificateId}`)}
-                  className="w-full inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-md shadow-amber-500/30 hover:from-amber-300 hover:to-amber-400 transition active:scale-[0.98]"
-                >
-                  <Award className="h-4 w-4" />
-                  <span>Xem Chứng chỉ</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </button>
-              ) : (
-                <button
-                  onClick={() => navigate(`/courses/${targetCourseId}/learn`)}
-                  className="w-full inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-500 transition"
-                >
-                  <Award className="h-3.5 w-3.5" />
-                  <span>Cấp chứng chỉ</span>
-                </button>
-              )}
+              <CertificateIssueButton
+                courseId={targetCourseId}
+                certificateId={overview?.certificateId}
+                onIssuedSuccess={() => refetch()}
+              />
             </div>
           </div>
 

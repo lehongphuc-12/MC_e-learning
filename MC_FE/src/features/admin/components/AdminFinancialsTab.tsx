@@ -21,6 +21,7 @@ import {
   Inbox,
 } from 'lucide-react';
 import { PayoutRequest } from '../types/adminTypes';
+import { useAdminTheme } from '../theme/useAdminTheme';
 import { paymentApi } from '../../payment/api/paymentApi';
 import type {
   PaymentDetailsDto,
@@ -73,12 +74,18 @@ const delay = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` 
 /* ------------------------------------------------------------------ */
 
 const Portal: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { theme } = useAdminTheme();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
   }, []);
   if (!mounted || typeof document === 'undefined') return null;
-  return createPortal(children, document.body);
+  return createPortal(
+    <div className="admin-hub-root" data-admin-theme={theme}>
+      {children}
+    </div>,
+    document.body
+  );
 };
 
 /* ------------------------------------------------------------------ */

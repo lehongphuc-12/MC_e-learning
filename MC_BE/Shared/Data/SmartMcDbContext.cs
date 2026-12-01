@@ -1083,6 +1083,9 @@ public DbSet<QuizAnswerScenarioPath> QuizAnswerScenarioPaths { get; set; } = nul
                 .HasDefaultValue(SpeakingScriptStatus.DRAFT);
             entity.Property(e => e.ScriptType)
                 .HasDefaultValue(SpeakingScriptType.Scripted);
+            entity.Property(e => e.SubmissionFormat)
+                .HasMaxLength(20)
+                .HasDefaultValue("Audio");
             entity.Property(e => e.IsRemedial).HasDefaultValue(false);
 
             entity.Property(e => e.UpdatedAt)

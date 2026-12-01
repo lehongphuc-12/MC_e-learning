@@ -48,6 +48,7 @@ public class SaveScriptRequest : IValidatableObject
     [MaxLength(500)]
     public string Title { get; set; } = string.Empty;
     public SpeakingScriptType ScriptType { get; set; } = SpeakingScriptType.Scripted;
+    public string SubmissionFormat { get; set; } = "Audio";
     public string? PromptContent { get; set; }
     public string? StructureHints { get; set; }
     public int? TargetDurationSeconds { get; set; }
@@ -86,6 +87,32 @@ public class SaveScriptRequest : IValidatableObject
                     new[] { nameof(Levels) });
             }
         }
+
+        if (!SpeakingSubmissionFormats.IsValid(SubmissionFormat))
+        {
+            yield return new ValidationResult(
+                "Hình thức nộp bài không hợp lệ. Chỉ chấp nhận Audio, Video hoặc Both.",
+                new[] { nameof(SubmissionFormat) });
+        }
+    }
+}
+
+public static class SpeakingSubmissionFormats
+{
+    public const string Audio = "Audio";
+    public const string Video = "Video";
+    public const string Both = "Both";
+
+    public static bool IsValid(string? value) =>
+        string.Equals(value, Audio, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(value, Video, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(value, Both, StringComparison.OrdinalIgnoreCase);
+
+    public static string Normalize(string? value)
+    {
+        if (string.Equals(value, Video, StringComparison.OrdinalIgnoreCase)) return Video;
+        if (string.Equals(value, Both, StringComparison.OrdinalIgnoreCase)) return Both;
+        return Audio;
     }
 }
 
@@ -94,6 +121,7 @@ public class CreateSpeakingScriptRequest : IValidatableObject
     [Required(ErrorMessage = "Khóa học là bắt buộc.")]
     public int CourseId { get; set; }
     public SpeakingScriptType ScriptType { get; set; } = SpeakingScriptType.Scripted;
+    public string SubmissionFormat { get; set; } = "Audio";
     public string? PromptContent { get; set; }
     public string? StructureHints { get; set; }
     public int? TargetDurationSeconds { get; set; }
@@ -135,6 +163,13 @@ public class CreateSpeakingScriptRequest : IValidatableObject
                     new[] { nameof(Levels) });
             }
         }
+
+        if (!SpeakingSubmissionFormats.IsValid(SubmissionFormat))
+        {
+            yield return new ValidationResult(
+                "Hình thức nộp bài không hợp lệ. Chỉ chấp nhận Audio, Video hoặc Both.",
+                new[] { nameof(SubmissionFormat) });
+        }
     }
 }
 
@@ -142,6 +177,7 @@ public class UpdateSpeakingScriptRequest : IValidatableObject
 {
     public int? CourseId { get; set; }
     public SpeakingScriptType? ScriptType { get; set; }
+    public string? SubmissionFormat { get; set; }
     public string? PromptContent { get; set; }
     public string? StructureHints { get; set; }
     public int? TargetDurationSeconds { get; set; }
@@ -173,6 +209,13 @@ public class UpdateSpeakingScriptRequest : IValidatableObject
                     "Nội dung tình huống / đề bài mở không được để trống khi chọn loại đề mở.",
                     new[] { nameof(PromptContent) });
             }
+        }
+
+        if (SubmissionFormat != null && !SpeakingSubmissionFormats.IsValid(SubmissionFormat))
+        {
+            yield return new ValidationResult(
+                "Hình thức nộp bài không hợp lệ. Chỉ chấp nhận Audio, Video hoặc Both.",
+                new[] { nameof(SubmissionFormat) });
         }
     }
 }
@@ -217,6 +260,7 @@ public class SpeakingScriptDto
     public string? CreatedByName { get; set; }
     public string Status { get; set; } = string.Empty;
     public SpeakingScriptType ScriptType { get; set; } = SpeakingScriptType.Scripted;
+    public string SubmissionFormat { get; set; } = "Audio";
     public string? PromptContent { get; set; }
     public string? StructureHints { get; set; }
     public int? TargetDurationSeconds { get; set; }

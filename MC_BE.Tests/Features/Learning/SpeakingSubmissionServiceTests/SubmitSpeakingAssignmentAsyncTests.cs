@@ -412,4 +412,85 @@ public class SubmitSpeakingAssignmentAsyncTests : SpeakingSubmissionServiceTestB
         result.Status.Should().Be(SpeakingSubmissionStatus.SUBMITTED.ToString());
         result.Score.Should().BeNull();
     }
+
+    [Fact]
+    public async Task SubmitSpeakingAssignmentAsync_WhenSubmissionFormatIsVideoAndMp4Provided_Succeeds()
+    {
+        // Arrange
+        var instructor = CreateUser(1, "Instructor", "inst@example.com");
+        var learner = CreateUser(2, "Learner", "learner@example.com");
+        var course = CreateCourse(100, instructor.UserId);
+        var script = CreateSpeakingScript(30, course.CourseId, null, null, "Video Task", SpeakingScope.FINAL);
+        script.SubmissionFormat = SpeakingSubmissionFormats.Video;
+        await DbContext.SaveChangesAsync();
+        CreateEnrollment(1, learner.UserId, course.CourseId);
+
+        var videoFile = CreateMockAudioFile("speech.mp4", "video/mp4");
+        var request = new CreateSpeakingSubmissionRequest
+        {
+            ScriptId = script.ScriptId,
+            AudioFile = videoFile
+        };
+
+        // Act
+        var result = await Service.SubmitSpeakingAssignmentAsync(learner.UserId, request);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Status.Should().Be(SpeakingSubmissionStatus.SUBMITTED.ToString());
+    }
+
+    [Fact]
+    public async Task SubmitSpeakingAssignmentAsync_WhenSubmissionFormatIsAudioAndMp4Provided_ThrowsArgumentException()
+    {
+        // Arrange
+        var instructor = CreateUser(1, "Instructor", "inst@example.com");
+        var learner = CreateUser(2, "Learner", "learner@example.com");
+        var course = CreateCourse(100, instructor.UserId);
+        var script = CreateSpeakingScript(30, course.CourseId, null, null, "Audio Only Task", SpeakingScope.FINAL);
+        script.SubmissionFormat = SpeakingSubmissionFormats.Audio;
+        await DbContext.SaveChangesAsync();
+        CreateEnrollment(1, learner.UserId, course.CourseId);
+
+        var videoFile = CreateMockAudioFile("speech.mp4", "video/mp4");
+        var request = new CreateSpeakingSubmissionRequest
+        {
+            ScriptId = script.ScriptId,
+            AudioFile = videoFile
+        };
+
+        // Act
+        var act = async () => await Service.SubmitSpeakingAssignmentAsync(learner.UserId, request);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithMessage("*chỉ chấp nhận nộp file âm thanh*");
+    }
+
+    [Fact]
+    public async Task SubmitSpeakingAssignmentAsync_WhenSubmissionFormatIsVideoAndAudioProvided_ThrowsArgumentException()
+    {
+        // Arrange
+        var instructor = CreateUser(1, "Instructor", "inst@example.com");
+        var learner = CreateUser(2, "Learner", "learner@example.com");
+        var course = CreateCourse(100, instructor.UserId);
+        var script = CreateSpeakingScript(30, course.CourseId, null, null, "Video Only Task", SpeakingScope.FINAL);
+        script.SubmissionFormat = SpeakingSubmissionFormats.Video;
+        await DbContext.SaveChangesAsync();
+        CreateEnrollment(1, learner.UserId, course.CourseId);
+
+        var audioFile = CreateMockAudioFile("speech.mp3", "audio/mpeg");
+        var request = new CreateSpeakingSubmissionRequest
+        {
+            ScriptId = script.ScriptId,
+            AudioFile = audioFile
+        };
+
+        // Act
+        var act = async () => await Service.SubmitSpeakingAssignmentAsync(learner.UserId, request);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithMessage("*chỉ chấp nhận nộp file video*");
+    }
 }

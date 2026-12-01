@@ -8,6 +8,7 @@ using MC_BE.Core.Entities;
 using MC_BE.Core.Enums;
 using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Features.Learning.Services;
+using MC_BE.Features.Learning.Services.Certificate;
 using MC_BE.Features.Learning.Services.Interfaces;
 using MC_BE.Shared.Repositories.Interfaces;
 using Moq;
@@ -100,17 +101,25 @@ public abstract class CertificateServiceTestBase
             .Setup(g => g.RevokeGiftGrantsForCompletedEnrollmentAsync(It.IsAny<int>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        Service = new CertificateService(
-            CertificateRepoMock.Object,
-            EnrollmentRepoMock.Object,
+        var eligibilityService = new CheckCertificateEligibilityService(
             LessonRepoMock.Object,
             ProgressRepoMock.Object,
-            UserRepoMock.Object,
-            UnitOfWorkMock.Object,
-            CourseGiftAccessMock.Object,
             CourseAccessMock.Object,
             AccessMock.Object
         );
+        var getService = new GetCertificateService(
+            CertificateRepoMock.Object,
+            EnrollmentRepoMock.Object,
+            UserRepoMock.Object
+        );
+        var issueService = new IssueCertificateService(
+            CertificateRepoMock.Object,
+            EnrollmentRepoMock.Object,
+            UnitOfWorkMock.Object,
+            CourseGiftAccessMock.Object,
+            eligibilityService
+        );
+        Service = new CertificateService(getService, issueService);
     }
 
     protected User CreateUser(int userId, string fullName, string email, string roleName = "Learner")
