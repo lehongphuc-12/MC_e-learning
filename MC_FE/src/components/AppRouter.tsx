@@ -331,6 +331,10 @@ export const AppRouter: React.FC<AppRouterProps> = ({
         path="/courses/:courseId/lessons/:lessonId/ai-practice"
         element={<ProtectedRoute user={user}><AIPracticePage /></ProtectedRoute>}
       />
+      <Route
+        path="/courses/:courseId/scripts/:scriptId/ai-practice"
+        element={<ProtectedRoute user={user}><AIPracticePage /></ProtectedRoute>}
+      />
 <Route
         path="/courses/:id/learn"
         element={

@@ -38,6 +38,29 @@ export const aiPracticeApi = {
     );
   },
 
+  submitByScript(
+    courseId: number,
+    scriptId: number,
+    audio: File,
+    expectedText?: string
+  ) {
+    const body = new FormData();
+
+    body.append('AudioFile', audio);
+
+    if (expectedText?.trim()) {
+      body.append('ExpectedText', expectedText.trim());
+    }
+
+    return request<AIPracticeResult>(
+      `/voice-assessment/practices/courses/${courseId}/scripts/${scriptId}`,
+      {
+        method: 'POST',
+        body,
+      }
+    );
+  },
+
   history(page = 1, pageSize = 20) {
     return request<AIPracticeHistoryItem[]>(
       `/voice-assessment/practices/me?page=${page}&pageSize=${pageSize}`

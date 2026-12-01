@@ -14,7 +14,7 @@ interface ForumCommentItemProps {
   onDelete: (commentId: number) => Promise<void>;
   onReact: (commentId: number, type: 'LIKE' | 'LOVE' | 'HELPFUL') => void;
   onReport: (commentId: number, reason: string, details?: string) => Promise<void>;
-  onAuthorClick?: (authorId: number) => void;
+  onAuthorClick?: (authorId: number, anchorEl?: HTMLElement | null) => void;
 }
 
 export const ForumCommentItem: React.FC<ForumCommentItemProps> = ({
@@ -58,9 +58,10 @@ export const ForumCommentItem: React.FC<ForumCommentItemProps> = ({
         {/* Header: Author, Badges, Actions */}
         <div className="flex items-center justify-between gap-2 mb-2">
           <div
-            onClick={() => {
+            onClick={(e) => {
               if (!comment.isAnonymous && comment.authorId && onAuthorClick) {
-                onAuthorClick(comment.authorId);
+                e.stopPropagation();
+                onAuthorClick(comment.authorId, e.currentTarget);
               }
             }}
             className={`flex items-center gap-2.5 ${!comment.isAnonymous && comment.authorId ? 'cursor-pointer hover:opacity-90' : ''}`}

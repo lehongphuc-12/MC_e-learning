@@ -30,6 +30,7 @@ import { aiPracticeApi } from '../api/aiPracticeApi';
 import { printAIPracticePDF } from '../api/AIPracticePDF';
 import { AIPracticeRecorder } from '../components/AIPracticeRecorder';
 import { AIPracticeFeedback } from '../components/AIPracticeFeedback';
+import { toWav16k } from '../components/audioToWav';
 import { useAIPractice } from '../hooks/useAIPractice';
 
 import type {
@@ -39,6 +40,7 @@ import type {
 import { lessonApi } from '@/features/courses/api/lessonApi';
 
 const MAX_AUDIO_SIZE = 20 * 1024 * 1024;
+const MAX_VIDEO_SIZE = 150 * 1024 * 1024;
 const HISTORY_PAGE_SIZE = 10;
 
 type PageTab = 'practice' | 'feedback' | 'history';
@@ -90,13 +92,20 @@ function getPracticeStatusColor(status: string): string {
 }
 
 export function AIPracticePage() {
-  const { courseId: courseParam, lessonId: lessonParam } = useParams();
-
-  const courseId = Number(courseParam);
-  const lessonId = Number(lessonParam);
+  const { courseId: courseParam, lessonId: lessonParam, scriptId: scriptParam } = useParams();
 
   const navigate = useNavigate();
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+
+  const courseId = Number(courseParam);
+  const lessonId = Number(lessonParam);
+  const scriptId = Number(
+    scriptParam ||
+      searchParams.get('scriptId') ||
+      (location.state as { scriptId?: number } | null)?.scriptId ||
+      0
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasPrefilledRef = useRef(false);
@@ -118,14 +127,16 @@ export function AIPracticePage() {
   >('record');
 
   const [fileError, setFileError] = useState('');
-const [isSpeakingLesson, setIsSpeakingLesson] = useState(false);
-const [checkingLesson, setCheckingLesson] = useState(true);
-const [lessonError, setLessonError] = useState('');
+  const [isExtractingVideoAudio, setIsExtractingVideoAudio] = useState(false);
+  const [isSpeakingLesson, setIsSpeakingLesson] = useState(false);
+  const [checkingLesson, setCheckingLesson] = useState(true);
+  const [lessonError, setLessonError] = useState('');
   const {
     result,
     loading,
     error,
     submit,
+    submitByScript,
     reset,
   } = useAIPractice();
 
@@ -232,6 +243,12 @@ const [lessonError, setLessonError] = useState('');
   };
 }, [courseId, lessonId, validCourse, validLesson]);
 
+  const validScript =
+    Number.isInteger(scriptId) && scriptId > 0;
+
+  const validTarget =
+    validCourse && (validLesson || validScript);
+
   // =========================
   // TELEPROMPTER PREFILL
   // =========================
@@ -258,7 +275,7 @@ const [lessonError, setLessonError] = useState('');
     }
 
     if (state.prefillAudioFile) {
-      setFile(state.prefillAudioFile);
+      void setFile(state.prefillAudioFile);
       setActiveTab('upload');
     }
   }, [location.state]);
@@ -351,7 +368,7 @@ const [lessonError, setLessonError] = useState('');
   // AUDIO HANDLERS
   // =========================
 
-  const setFile = (file: File | null) => {
+  const setFile = async (file: File | null) => {
     setFileError('');
 
     if (!file) {
@@ -365,20 +382,57 @@ const [lessonError, setLessonError] = useState('');
       .pop()
       ?.toLowerCase();
 
+    const isVideoFile =
+      extension === 'mp4' ||
+      extension === 'mov' ||
+      extension === 'webm' ||
+      file.type.startsWith('video/');
+
     if (
       extension !== 'wav' &&
-      extension !== 'flac'
+      extension !== 'flac' &&
+      !isVideoFile
     ) {
       setFileError(
-        'Chỉ hỗ trợ file WAV hoặc FLAC.'
+        'Chỉ hỗ trợ file WAV, FLAC hoặc Video (MP4, MOV, WebM).'
       );
       return;
     }
 
     if (file.size === 0) {
       setFileError(
-        'File âm thanh không được để trống.'
+        'Tập tin không được để trống.'
       );
+      return;
+    }
+
+    if (isVideoFile) {
+      if (file.size > MAX_VIDEO_SIZE) {
+        setFileError(
+          'File video vượt quá giới hạn 150 MB.'
+        );
+        return;
+      }
+
+      setIsExtractingVideoAudio(true);
+      try {
+        const extractedWav = await toWav16k(file);
+        if (extractedWav.size > MAX_AUDIO_SIZE) {
+          setFileError(
+            'Âm thanh tách từ video vượt quá giới hạn 20 MB.'
+          );
+          return;
+        }
+        setAudio(extractedWav);
+        reset();
+      } catch (err) {
+        console.error('Failed to extract audio from video:', err);
+        setFileError(
+          'Không thể tách âm thanh từ video này. Hãy kiểm tra video có track âm thanh hợp lệ.'
+        );
+      } finally {
+        setIsExtractingVideoAudio(false);
+      }
       return;
     }
 
@@ -433,35 +487,41 @@ const [lessonError, setLessonError] = useState('');
   };
 
   const handleSubmit = async () => {
-  if (
-    !audio ||
-    loading ||
-    checkingLesson ||
-    !isSpeakingLesson ||
-    !validCourse ||
-    !validLesson
-  ) {
-    return;
-  }
+    if (
+      !audio ||
+      loading ||
+      !validTarget
+    ) {
+      return;
+    }
 
-  const text = expectedText.trim();
+    const text = expectedText.trim();
 
-  if (text.length > 5000) {
-    setFileError(
-      'Kịch bản không được vượt quá 5000 ký tự.'
-    );
-    return;
-  }
+    if (text.length > 5000) {
+      setFileError(
+        'Kịch bản không được vượt quá 5000 ký tự.'
+      );
+      return;
+    }
 
-  setFileError('');
+    setFileError('');
 
-  await submit(
-    courseId,
-    lessonId,
-    audio,
-    text
-  );
-};
+    if (validLesson) {
+      await submit(
+        courseId,
+        lessonId,
+        audio,
+        text
+      );
+    } else if (validScript) {
+      await submitByScript(
+        courseId,
+        scriptId,
+        audio,
+        text
+      );
+    }
+  };
 
   // =========================
   // HISTORY HANDLERS
@@ -550,7 +610,7 @@ const [lessonError, setLessonError] = useState('');
   // INVALID ROUTE
   // =========================
 
-  if (!validCourse || !validLesson) {
+  if (!validTarget) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="rounded-2xl border bg-white p-8 text-center shadow-sm">
@@ -657,9 +717,12 @@ const [lessonError, setLessonError] = useState('');
                     ) : (
                       <div className="rounded-2xl border border-dashed border-[#5b83ce] bg-[#1b3159] px-4 py-8 text-center text-white">
                         <UploadCloud size={33} className="mx-auto mb-3 text-[#8eb6ff]"/>
-                        <p className="text-sm font-bold">Tải bản ghi âm của bạn</p><p className="mt-1 text-xs text-[#b3c7e8]">Chọn tệp WAV hoặc FLAC, tối đa 20MB</p>
-                        <input ref={fileInputRef} type="file" accept=".wav,.flac,audio/wav,audio/flac" className="hidden" onChange={e=>setFile(e.target.files?.[0]??null)}/>
-                        <button type="button" onClick={()=>fileInputRef.current?.click()} className="mt-4 rounded-xl bg-[#1559ff] px-5 py-2.5 text-xs font-bold text-white">Chọn tệp âm thanh</button>
+                        <p className="text-sm font-bold">Tải bản ghi âm hoặc Video của bạn</p><p className="mt-1 text-xs text-[#b3c7e8]">WAV / FLAC (tối đa 20MB) hoặc MP4 / MOV / WebM (tối đa 150MB)</p>
+                        <input ref={fileInputRef} type="file" accept=".wav,.flac,.mp4,.mov,.webm,audio/wav,audio/flac,video/mp4,video/quicktime,video/webm" className="hidden" onChange={e=>void setFile(e.target.files?.[0]??null)}/>
+                        <button type="button" disabled={isExtractingVideoAudio} onClick={()=>fileInputRef.current?.click()} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#1559ff] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-60">
+                          {isExtractingVideoAudio && <Loader2 size={14} className="animate-spin"/>}
+                          <span>{isExtractingVideoAudio ? 'Đang tách âm thanh từ video...' : 'Chọn tệp âm thanh / video'}</span>
+                        </button>
                       </div>
                     )}
                   </div>

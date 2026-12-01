@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   MessageSquare,
@@ -19,6 +20,7 @@ import { useAuthStore } from '../../../store/useAuthStore';
 interface ForumUserProfileModalProps {
   userId: number | null;
   isOpen: boolean;
+  anchorEl?: HTMLElement | null;
   onClose: () => void;
   onToast?: (title: string, message: string, type?: 'success' | 'error' | 'info') => void;
 }
@@ -34,6 +36,7 @@ const REPORT_REASONS = [
 export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
   userId,
   isOpen,
+  anchorEl,
   onClose,
   onToast,
 }) => {
@@ -45,6 +48,11 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
   const [reportReason, setReportReason] = useState<string>('SPAM');
   const [reportDetails, setReportDetails] = useState<string>('');
   const [reportSubmitting, setReportSubmitting] = useState<boolean>(false);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const reportModalRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const currentUser = useAuthStore((state) => state.user);
   const isSelf = currentUser && Number(currentUser.id) === userId;
@@ -67,8 +75,114 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
         });
     } else {
       setProfile(null);
+      setPosition(null);
     }
   }, [isOpen, userId]);
+
+  const updatePosition = useCallback(() => {
+    if (!isOpen || !userId) return;
+
+    const card = popoverRef.current;
+    const cardWidth = card ? card.offsetWidth : 344;
+    const cardHeight = card ? card.offsetHeight : 176;
+    const padding = 12;
+    const gap = 8;
+
+    if (anchorEl && document.body.contains(anchorEl)) {
+      const rect = anchorEl.getBoundingClientRect();
+
+      let top = rect.top - cardHeight - gap;
+      if (top < padding) {
+        top = rect.bottom + gap;
+      }
+      if (top + cardHeight > window.innerHeight - padding) {
+        top = Math.max(padding, window.innerHeight - cardHeight - padding);
+      }
+
+      let left = rect.left;
+      if (left + cardWidth > window.innerWidth - padding) {
+        left = window.innerWidth - cardWidth - padding;
+      }
+      left = Math.max(padding, left);
+
+      setPosition({ top, left });
+    } else {
+      setPosition({
+        top: Math.max(padding, (window.innerHeight - cardHeight) / 2),
+        left: Math.max(padding, (window.innerWidth - cardWidth) / 2),
+      });
+    }
+  }, [isOpen, userId, anchorEl]);
+
+  useLayoutEffect(() => {
+    updatePosition();
+  }, [updatePosition, loading, profile]);
+
+  useEffect(() => {
+    if (!isOpen || !userId) return;
+
+    const handleResizeOrScroll = () => {
+      updatePosition();
+    };
+
+    window.addEventListener('resize', handleResizeOrScroll);
+    window.addEventListener('scroll', handleResizeOrScroll, { passive: true, capture: true });
+
+    return () => {
+      window.removeEventListener('resize', handleResizeOrScroll);
+      window.removeEventListener('scroll', handleResizeOrScroll, { capture: true });
+    };
+  }, [isOpen, userId, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen || !userId) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showReportModal) {
+          setShowReportModal(false);
+          return;
+        }
+        if (showMenu) {
+          setShowMenu(false);
+          return;
+        }
+        onClose();
+      }
+    };
+
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (showReportModal) {
+        if (reportModalRef.current && !reportModalRef.current.contains(target)) {
+          setShowReportModal(false);
+        }
+        return;
+      }
+
+      if (showMenu && menuRef.current && !menuRef.current.contains(target)) {
+        setShowMenu(false);
+      }
+
+      if (popoverRef.current && popoverRef.current.contains(target)) {
+        return;
+      }
+
+      if (anchorEl && anchorEl.contains(target)) {
+        return;
+      }
+
+      onClose();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleMouseDown);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, [isOpen, userId, showReportModal, showMenu, anchorEl, onClose]);
 
   if (!isOpen || !userId) return null;
 
@@ -86,23 +200,23 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
     const role = (roleName || '').toLowerCase();
     if (role === 'instructor' || role === 'giảng viên') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-          <UserCheck className="h-3.5 w-3.5" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shrink-0">
+          <UserCheck className="h-3 w-3" />
           Giảng viên
         </span>
       );
     }
     if (role === 'admin' || role === 'quản trị viên') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/10 border border-purple-500/30 text-purple-400">
-          <ShieldAlert className="h-3.5 w-3.5" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/10 border border-purple-500/30 text-purple-400 shrink-0">
+          <ShieldAlert className="h-3 w-3" />
           Quản trị viên
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 border border-blue-500/30 text-blue-400">
-        <CheckCircle2 className="h-3.5 w-3.5" />
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 border border-blue-500/30 text-blue-400 shrink-0">
+        <CheckCircle2 className="h-3 w-3" />
         Học viên
       </span>
     );
@@ -141,91 +255,84 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800/80 shadow-2xl overflow-hidden relative text-white">
-        {/* Header background decoration */}
-        <div className="h-24 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 relative">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="absolute top-3 right-3 h-8 w-8 rounded-full bg-slate-950/40 backdrop-blur-md text-slate-300 hover:text-white flex items-center justify-center transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+  return createPortal(
+    <>
+      <div
+        ref={popoverRef}
+        role="dialog"
+        aria-label="Thông tin người dùng"
+        style={
+          position
+            ? { top: `${position.top}px`, left: `${position.left}px` }
+            : { top: '-9999px', left: '-9999px', visibility: 'hidden' }
+        }
+        className="fixed z-50 w-[344px] max-w-[calc(100vw-24px)] rounded-2xl bg-slate-900 border border-slate-700/80 shadow-[0_16px_40px_-8px_rgba(2,6,23,0.65)] p-4 text-white animate-in fade-in zoom-in-95 duration-150"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Đóng"
+          className="absolute top-3 right-3 h-7 w-7 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
 
         {loading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-3">
-            <Loader2 className="h-8 w-8 text-blue-500 animate-spin" />
+          <div className="py-6 flex items-center justify-center gap-2.5">
+            <Loader2 className="h-5 w-5 text-blue-500 animate-spin" />
             <p className="text-xs text-slate-400">Đang tải thông tin người dùng...</p>
           </div>
         ) : profile ? (
-          <div className="px-6 pb-6 relative">
-            {/* Avatar & Basic Info */}
-            <div className="-mt-12 mb-4 flex items-end justify-between">
-              <div className="relative">
-                <img
-                  src={
-                    profile.avatarUrl ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.fullName)}&background=2563eb&color=fff&bold=true`
-                  }
-                  alt={profile.fullName}
-                  className="h-20 w-20 rounded-2xl border-4 border-slate-900 object-cover shadow-xl bg-slate-800"
-                />
-              </div>
+          <div>
+            {/* Top Section: Horizontal Compact Layout */}
+            <div className="flex items-start gap-3.5 pr-7">
+              <img
+                src={
+                  profile.avatarUrl ||
+                  `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.fullName)}&background=2563eb&color=fff&bold=true`
+                }
+                alt={profile.fullName}
+                className="h-16 w-16 rounded-full border-2 border-slate-700/80 object-cover shadow-md bg-slate-800 shrink-0"
+              />
 
-              {/* Role badge */}
-              <div className="mb-1">{getRoleBadge(profile.roleName)}</div>
-            </div>
-
-            {/* Name */}
-            <div className="mb-4">
-              <h2 className="text-xl font-bold text-white tracking-tight leading-tight">
-                {profile.fullName}
-              </h2>
-            </div>
-
-            {/* Detailed Info Cards */}
-            <div className="space-y-2.5 mb-6">
-              <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-800/50 border border-slate-800 text-xs text-slate-300">
-                <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
-                <span>Ngày tham gia:</span>
-                <span className="font-semibold text-white ml-auto">{formatDate(profile.joinedAt)}</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-3 rounded-2xl bg-slate-800/50 border border-slate-800 flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
-                    <FileText className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-400">Bài viết</div>
-                    <div className="text-sm font-bold text-white">{profile.postsCount}</div>
-                  </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h2 className="text-[15px] font-bold text-white tracking-tight leading-snug truncate max-w-full">
+                    {profile.fullName}
+                  </h2>
+                  {getRoleBadge(profile.roleName)}
                 </div>
 
-                <div className="p-3 rounded-2xl bg-slate-800/50 border border-slate-800 flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
-                    <MessageSquare className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-slate-400">Bình luận</div>
-                    <div className="text-sm font-bold text-white">{profile.commentsCount}</div>
-                  </div>
+                {/* Compact Horizontal Summary */}
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-300">
+                  <span className="inline-flex items-center gap-1" title="Ngày tham gia">
+                    <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span>{formatDate(profile.joinedAt)}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <FileText className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                    <span>
+                      <strong className="text-white font-semibold">{profile.postsCount}</strong> bài viết
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MessageSquare className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <span>
+                      <strong className="text-white font-semibold">{profile.commentsCount}</strong> bình luận
+                    </span>
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Action Bar */}
-            <div className="flex items-center gap-2 relative">
+            {/* Bottom Section: Action Bar */}
+            <div className="flex items-center gap-2 mt-3.5 pt-3 border-t border-slate-800 relative">
               {!isSelf ? (
                 <button
                   type="button"
                   onClick={handleStartChat}
                   disabled={chatLoading}
-                  className="flex-1 h-11 rounded-2xl font-semibold text-xs bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50"
+                  className="flex-1 h-9 rounded-xl font-semibold text-xs bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-50"
                 >
                   {chatLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -237,32 +344,32 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
                   )}
                 </button>
               ) : (
-                <div className="flex-1 h-11 rounded-2xl bg-slate-800/60 border border-slate-700/50 text-xs font-medium text-slate-400 flex items-center justify-center gap-2">
+                <div className="flex-1 h-9 rounded-xl bg-slate-800/60 border border-slate-700/50 text-xs font-medium text-slate-400 flex items-center justify-center gap-1.5">
                   <span>Hồ sơ của bạn</span>
                 </div>
               )}
 
               {/* More button */}
-              <div className="relative">
+              <div className="relative" ref={menuRef}>
                 <button
                   type="button"
                   onClick={() => setShowMenu((prev) => !prev)}
                   aria-label="Tùy chọn khác"
-                  className="h-11 w-11 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700/60 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
+                  className="h-9 w-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/60 text-slate-300 hover:text-white flex items-center justify-center transition-colors"
                 >
-                  <MoreHorizontal className="h-5 w-5" />
+                  <MoreHorizontal className="h-4 w-4" />
                 </button>
 
                 {/* Options Dropdown */}
                 {showMenu && (
-                  <div className="absolute right-0 bottom-13 w-48 rounded-2xl bg-slate-800 border border-slate-700 shadow-2xl p-1.5 z-20 animate-in zoom-in-95 duration-150">
+                  <div className="absolute right-0 bottom-11 w-48 rounded-xl bg-slate-800 border border-slate-700 shadow-2xl p-1.5 z-20 animate-in zoom-in-95 duration-150">
                     <button
                       type="button"
                       onClick={() => {
                         setShowMenu(false);
                         setShowReportModal(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors"
                     >
                       <ShieldAlert className="h-4 w-4" />
                       Báo cáo người dùng
@@ -273,15 +380,19 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className="py-12 px-6 text-center">
-            <p className="text-sm text-slate-400">Không thể tải thông tin người dùng.</p>
+          <div className="py-6 px-4 text-center pr-6">
+            <p className="text-xs text-slate-400">Không thể tải thông tin người dùng.</p>
           </div>
         )}
+      </div>
 
-        {/* Report User Modal */}
-        {showReportModal && profile && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-            <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 relative">
+      {/* Report User Modal */}
+      {showReportModal && profile && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div
+            ref={reportModalRef}
+            className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 relative text-white"
+          >
               <button
                 type="button"
                 onClick={() => setShowReportModal(false)}
@@ -361,8 +472,8 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
               </form>
             </div>
           </div>
-        )}
-      </div>
-    </div>
+      )}
+    </>,
+    document.body
   );
 };

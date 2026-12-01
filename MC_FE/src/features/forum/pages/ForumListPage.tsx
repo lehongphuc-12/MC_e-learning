@@ -30,9 +30,16 @@ export const ForumListPage: React.FC<ForumListPageProps> = ({ user, onToast }) =
   const [isFormModalOpen, setIsFormModalOpen] = useState<boolean>(false);
   const [selectedUserProfileUserId, setSelectedUserProfileUserId] = useState<number | null>(null);
   const [isUserProfileModalOpen, setIsUserProfileModalOpen] = useState<boolean>(false);
+  const [profileAnchorEl, setProfileAnchorEl] = useState<HTMLElement | null>(null);
 
-  const handleAuthorClick = (authorId: number) => {
+  const handleAuthorClick = (authorId: number, anchorEl?: HTMLElement | null) => {
+    if (isUserProfileModalOpen && selectedUserProfileUserId === authorId && profileAnchorEl === (anchorEl ?? null)) {
+      setIsUserProfileModalOpen(false);
+      setProfileAnchorEl(null);
+      return;
+    }
     setSelectedUserProfileUserId(authorId);
+    setProfileAnchorEl(anchorEl ?? null);
     setIsUserProfileModalOpen(true);
   };
 
@@ -326,11 +333,15 @@ export const ForumListPage: React.FC<ForumListPageProps> = ({ user, onToast }) =
         onSubmit={handleCreatePost}
       />
 
-      {/* User Profile Info Modal */}
+      {/* User Profile Info Popover */}
       <ForumUserProfileModal
         userId={selectedUserProfileUserId}
         isOpen={isUserProfileModalOpen}
-        onClose={() => setIsUserProfileModalOpen(false)}
+        anchorEl={profileAnchorEl}
+        onClose={() => {
+          setIsUserProfileModalOpen(false);
+          setProfileAnchorEl(null);
+        }}
         onToast={(title, desc, type) => onToast && onToast(title, desc, type)}
       />
     </div>
