@@ -179,4 +179,63 @@ public class UpdateLessonProgressAsyncTests : LearningProgressServiceTestBase
         var lp = result!.LessonProgresses.Find(p => p.LessonId == lesson.LessonId);
         lp!.TimeSpentSeconds.Should().Be(500); // Math.Max preserves 500
     }
+
+    [Fact]
+    public async Task UpdateLessonProgressAsync_WhenVideoLessonNotWatchedEnough_RejectsIsCompleted()
+    {
+        // Arrange
+        var learnerId = 1;
+        var course = CreateCourse(100);
+        var enr = CreateEnrollment(1, learnerId, course.CourseId);
+        var lesson = CreateLesson(1, course.CourseId);
+        lesson.LessonType = LessonType.VIDEO;
+        lesson.DurationMinutes = 10; // requires >= 510s (85%)
+
+        var request = new UpdateLessonProgressRequest
+        {
+            IsCompleted = true,
+            LastPositionSeconds = 600,
+            TimeSpentSeconds = 600
+        };
+
+        // Act
+        var act = () => Service.UpdateLessonProgressAsync(learnerId, lesson.LessonId, request);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("Bạn chưa xem đủ thời lượng video để hoàn thành bài học này.");
+    }
+
+    [Fact]
+    public async Task UpdateLessonProgressAsync_WhenVideoLessonWatchedEnough_AllowsIsCompleted()
+    {
+        // Arrange
+        var learnerId = 1;
+        var course = CreateCourse(100);
+        var enr = CreateEnrollment(1, learnerId, course.CourseId);
+        var lesson = CreateLesson(1, course.CourseId);
+        lesson.LessonType = LessonType.VIDEO;
+        lesson.DurationMinutes = 10; // requires >= 510s (85%)
+        CreateLessonProgress(
+            1,
+            enr.EnrollmentId,
+            lesson.LessonId,
+            isCompleted: false,
+            status: LessonProgressStatus.IN_PROGRESS,
+            timeSpentSeconds: 510,
+            lastPositionSeconds: 570);
+
+        var request = new UpdateLessonProgressRequest
+        {
+            IsCompleted = true
+        };
+
+        // Act
+        var result = await Service.UpdateLessonProgressAsync(learnerId, lesson.LessonId, request);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.CompletionPercentage.Should().Be(100.00m);
+        CertificateServiceMock.Verify(c => c.IssueCertificateAsync(learnerId, course.CourseId), Times.Once);
+    }
 }

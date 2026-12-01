@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { courseReviewApi, type CourseReviewReportCategory } from '../api/courseReviewApi';
 import { COURSE_QUERY_KEYS } from './useCoursesQuery';
+import { useAuthStore } from '../../../store/useAuthStore';
 
 export const courseReviewQueryKeys = {
-  list: (courseId: number) => ['course-reviews', courseId] as const,
+  list: (courseId: number, viewerId?: string | null) => ['course-reviews', courseId, viewerId ?? 'anonymous'] as const,
   mine: (courseId: number) => ['course-review-me', courseId] as const,
   instructor: (courseId: number) => ['instructor-course-reviews', courseId] as const,
 };
 
 export function useCourseReviews(courseId: number, enabled = true) {
+  const viewerId = useAuthStore(state => state.user?.id ?? null);
   return useQuery({
-    queryKey: courseReviewQueryKeys.list(courseId),
+    queryKey: courseReviewQueryKeys.list(courseId, viewerId),
     queryFn: () => courseReviewApi.getPublished(courseId),
     enabled: enabled && courseId > 0,
     staleTime: 30_000,

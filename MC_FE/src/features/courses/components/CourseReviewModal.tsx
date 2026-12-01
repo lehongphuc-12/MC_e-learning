@@ -27,23 +27,31 @@ export const CourseReviewModal: React.FC<CourseReviewModalProps> = ({
     setRating(existing?.rating ?? 0);
     setComment(existing?.comment ?? '');
     setIsAnonymous(existing?.isAnonymous ?? true);
+  }, [open, courseTitle]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isSaving && !isDeleting) onClose();
     };
     document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, isSaving, isDeleting, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, existing?.rating, existing?.comment, existing?.isAnonymous, isSaving, isDeleting, onClose]);
+  }, [open]);
 
   if (!open) return null;
   const selectedRating = hoverRating || rating;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4" onMouseDown={(event) => event.target === event.currentTarget && !isSaving && onClose()}>
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="course-review-title" className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>

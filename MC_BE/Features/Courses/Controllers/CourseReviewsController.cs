@@ -21,7 +21,8 @@ public sealed class CourseReviewsController(ICourseReviewService reviewService) 
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
     {
-        var result = await reviewService.GetPublishedReviewsAsync(courseId, page, pageSize);
+        var viewerLearnerId = User.IsInRole("Learner") ? CurrentUserId : null;
+        var result = await reviewService.GetVisibleReviewsAsync(courseId, viewerLearnerId, page, pageSize);
         if (result is null)
             return NotFound(ApiResponse<CourseReviewListDto>.FailureResponse("Không tìm thấy khóa học."));
 
