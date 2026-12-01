@@ -190,6 +190,13 @@ export function AIPracticePage() {
 
   const validLesson =
     Number.isInteger(lessonId) && lessonId > 0;
+
+  const validScript =
+    Number.isInteger(scriptId) && scriptId > 0;
+
+  const validTarget =
+    validCourse && (validLesson || validScript);
+
     useEffect(() => {
   let cancelled = false;
 
@@ -199,7 +206,14 @@ export function AIPracticePage() {
     setLessonError('');
 
     try {
-      if (!validCourse || !validLesson) {
+      if (!validCourse) {
+        return;
+      }
+
+      if (!validLesson) {
+        if (validScript) {
+          setIsSpeakingLesson(true);
+        }
         return;
       }
 
@@ -216,6 +230,10 @@ export function AIPracticePage() {
         !currentLesson ||
         currentLesson.lessonType !== 'ASSIGNMENT'
       ) {
+        if (validScript) {
+          setIsSpeakingLesson(true);
+          return;
+        }
         setLessonError(
           'Chỉ được luyện AI trong bài tập Speaking.'
         );
@@ -241,30 +259,24 @@ export function AIPracticePage() {
   return () => {
     cancelled = true;
   };
-}, [courseId, lessonId, validCourse, validLesson]);
-
-  const validScript =
-    Number.isInteger(scriptId) && scriptId > 0;
-
-  const validTarget =
-    validCourse && (validLesson || validScript);
+}, [courseId, lessonId, validCourse, validLesson, validScript]);
 
   // =========================
   // TELEPROMPTER PREFILL
   // =========================
 
   useEffect(() => {
-    if (hasPrefilledRef.current) {
-      return;
-    }
-
     const state = location.state as {
       fromTeleprompter?: boolean;
       prefillScriptText?: string;
-      prefillAudioFile?: File;
+      prefillAudioFile?: File | Blob;
     } | null;
 
     if (!state?.fromTeleprompter) {
+      return;
+    }
+
+    if (hasPrefilledRef.current) {
       return;
     }
 
@@ -275,10 +287,17 @@ export function AIPracticePage() {
     }
 
     if (state.prefillAudioFile) {
-      void setFile(state.prefillAudioFile);
+      const normalizedFile =
+        state.prefillAudioFile instanceof File
+          ? state.prefillAudioFile
+          : new File([state.prefillAudioFile], 'ai-practice.wav', {
+              type: state.prefillAudioFile.type || 'audio/wav',
+              lastModified: Date.now(),
+            });
+      void setFile(normalizedFile);
       setActiveTab('upload');
     }
-  }, [location.state]);
+  }, [location.key, location.state]);
 
   // =========================
   // AUDIO PREVIEW
@@ -740,6 +759,7 @@ export function AIPracticePage() {
   !audio ||
   loading ||
   checkingLesson ||
+  isExtractingVideoAudio ||
   !isSpeakingLesson
 } onClick={()=>void handleSubmit()} className="group flex w-full items-center justify-center gap-2 rounded-xl bg-[#1559ff] px-5 py-3 text-sm font-black text-white shadow-[0_6px_14px_rgba(21,89,255,.18)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0647e0] hover:shadow-[0_9px_22px_rgba(21,89,255,.3)] active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[#b7c9e7] disabled:shadow-none">{loading?<Loader2 size={18} className="animate-spin"/>:<Sparkles size={18}/>} {loading?'AI đang phân tích...':'Phân tích giọng nói với AI'}</button>
                     {error && <p role="alert" className="text-xs text-red-600">{error}</p>}

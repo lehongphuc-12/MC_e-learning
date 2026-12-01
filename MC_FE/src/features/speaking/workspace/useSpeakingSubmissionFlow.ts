@@ -12,7 +12,13 @@ import type {
   SpeakingScriptDto,
   SpeakingSubmissionFormat,
 } from '../../courses/types/speakingTypes';
-import { toWav16k } from '../../voiceAI/components/audioToWav';
+import {
+  buildAIPracticeNavigationState,
+  buildAIPracticeScriptText,
+  buildAIPracticeTargetUrl,
+  preparePracticeAudioForTransfer,
+  resolveSpeakingAssignmentLessonId,
+} from './aiPracticeTransfer';
 import { getSpeakingDraftKey, speakingDraftStore } from './speakingDraftStore';
 
 interface UseSpeakingSubmissionFlowOptions {
@@ -396,19 +402,17 @@ export const useSpeakingSubmissionFlow = ({
 
     saveCurrentDraft();
 
-    const targetScript = isOpenPrompt
-      ? `${activeScript?.promptContent || ''}${
-          studentDraftNote.trim() ? `\n\n[DÀN Ý CUE CARD CỦA BẠN]:\n${studentDraftNote.trim()}` : ''
-        }`
-      : cleanScriptForScoring;
-    const targetLessonId = lesson?.lessonId ?? activeScript?.lessonId ?? 0;
+    const targetScript = buildAIPracticeScriptText({
+      isOpenPrompt,
+      promptContent: activeScript?.promptContent,
+      fallbackTitle: activeScript?.title ?? scriptOverride?.title ?? lesson?.title,
+      studentDraftNote,
+      cleanScriptForScoring,
+      originalContent: activeScript?.originalContent,
+    });
+    const targetLessonId = resolveSpeakingAssignmentLessonId(lesson, activeScript);
     const targetScriptId = activeScript?.scriptId ?? scriptOverride?.scriptId ?? 0;
-    const aiPracticeUrl =
-      targetLessonId > 0
-        ? `/courses/${courseId}/lessons/${targetLessonId}/ai-practice`
-        : targetScriptId > 0
-        ? `/courses/${courseId}/scripts/${targetScriptId}/ai-practice`
-        : null;
+    const aiPracticeUrl = buildAIPracticeTargetUrl(courseId, targetLessonId, targetScriptId);
 
     if (!aiPracticeUrl) {
       showToast('Thông báo', 'Không xác định được bài tập nói để mở Luyện tập với AI.', 'error');
@@ -417,40 +421,42 @@ export const useSpeakingSubmissionFlow = ({
 
     try {
       setIsPreparingAI(true);
-      let targetFile: File | null = null;
-      if (activeMediaFormat === 'Video' && uploadedVideoFile) {
-        targetFile = await toWav16k(uploadedVideoFile);
-      } else if (submissionMode === 'MIC' && audioBlob) {
-        targetFile = await toWav16k(audioBlob);
-      } else if (uploadedFile) {
-        const ext = uploadedFile.name.split('.').pop()?.toLowerCase();
-        targetFile = ext === 'wav' || ext === 'flac' ? uploadedFile : await toWav16k(uploadedFile);
-      }
+      const targetFile = await preparePracticeAudioForTransfer({
+        activeMediaFormat,
+        submissionMode,
+        audioBlob,
+        uploadedFile,
+        uploadedVideoFile,
+      });
 
       navigate(aiPracticeUrl, {
-        state: {
+        state: buildAIPracticeNavigationState({
           prefillScriptText: targetScript,
           prefillAudioFile: targetFile,
-          scriptId: targetScriptId > 0 ? targetScriptId : undefined,
-          fromTeleprompter: true,
-        },
+          scriptId: targetScriptId,
+        }),
       });
     } catch (err) {
-      console.error('Failed to prepare audio for AI practice:', err);
+      const errorMessage =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Không thể chuyển đổi tệp âm thanh sang WAV.';
+
       if (activeMediaFormat === 'Video') {
         showToast(
           'Không thể tách âm thanh từ video',
-          'File video có thể không có track âm thanh hoặc định dạng chưa được trình duyệt hỗ trợ tách âm.',
+          errorMessage || 'File video có thể không có track âm thanh hoặc định dạng chưa được trình duyệt hỗ trợ tách âm.',
           'error'
         );
         return;
       }
+
+      showToast('Không thể chuẩn bị file WAV', errorMessage, 'warning');
       navigate(aiPracticeUrl, {
-        state: {
+        state: buildAIPracticeNavigationState({
           prefillScriptText: targetScript,
-          scriptId: targetScriptId > 0 ? targetScriptId : undefined,
-          fromTeleprompter: true,
-        },
+          scriptId: targetScriptId,
+        }),
       });
     } finally {
       setIsPreparingAI(false);
