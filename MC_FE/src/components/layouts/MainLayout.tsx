@@ -33,7 +33,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   showFooter = true,
 }) => {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-600 selection:text-white max-md:min-h-[100dvh] max-md:w-full max-md:min-w-0">
       <Header
         currentScreen={currentScreen}
         onNavigate={onNavigate}
@@ -46,7 +46,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
       />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 max-md:w-full max-md:min-w-0">{children}</main>
       {showFooter && <Footer onNavigate={onNavigate} />}
     </div>
   );
