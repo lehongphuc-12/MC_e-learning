@@ -71,4 +71,23 @@ public class GetAllScriptsAsyncTests : SpeakingScriptServiceTestBase
         // Assert
         result.Should().HaveCount(2);
     }
+
+    [Fact]
+    public async Task GetAllScriptsAsync_WhenFilteredByInstructorId_ReturnsOnlyInstructorCourseScripts()
+    {
+        // Arrange
+        var courseInstructor1 = CreateCourse(100, instructorId: 10, title: "Instructor 10 Course");
+        var courseInstructor2 = CreateCourse(200, instructorId: 20, title: "Instructor 20 Course");
+
+        CreateSpeakingScript(1, courseInstructor1.CourseId, title: "Instructor 10 Script");
+        CreateSpeakingScript(2, courseInstructor2.CourseId, title: "Instructor 20 Script");
+
+        // Act
+        var result = await Service.GetAllScriptsAsync(null, null, null, null, null, instructorId: 10);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result.First().ScriptId.Should().Be(1);
+        result.First().CourseId.Should().Be(100);
+    }
 }

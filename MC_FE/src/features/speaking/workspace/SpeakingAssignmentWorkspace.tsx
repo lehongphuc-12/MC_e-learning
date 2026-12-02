@@ -62,9 +62,30 @@ export const SpeakingAssignmentWorkspace: React.FC<LearnerSpeakingWorkspaceProps
     lessonDescription: lesson?.description,
   });
 
+  const fallbackBackgroundMusic = useMemo(
+    () =>
+      activeScript?.backgroundMusicId && activeScript?.backgroundMusicUrl
+        ? {
+            musicId: activeScript.backgroundMusicId,
+            title: activeScript.backgroundMusicTitle || 'Nhạc nền bài nói',
+            audioUrl: activeScript.backgroundMusicUrl,
+            isSystemDefault: false,
+            lessonId: activeScript.lessonId ?? null,
+          }
+        : null,
+    [
+      activeScript?.backgroundMusicId,
+      activeScript?.backgroundMusicTitle,
+      activeScript?.backgroundMusicUrl,
+      activeScript?.lessonId,
+    ]
+  );
+
   const media = useSpeakingMediaRecorder({
-    lessonId: lesson?.lessonId,
-    scriptId: scriptOverride?.scriptId,
+    lessonId: activeScript?.lessonId ?? lesson?.lessonId,
+    scriptId: activeScript?.scriptId ?? scriptOverride?.scriptId,
+    defaultBackgroundMusicId: activeScript?.backgroundMusicId ?? null,
+    fallbackBackgroundMusic,
     allowedSubmissionFormat,
     currentDraftKey,
     autoScrollOnRecord,

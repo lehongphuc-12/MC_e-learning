@@ -115,6 +115,7 @@ public abstract class CertificateServiceTestBase
         var issueService = new IssueCertificateService(
             CertificateRepoMock.Object,
             EnrollmentRepoMock.Object,
+            UserRepoMock.Object,
             UnitOfWorkMock.Object,
             CourseGiftAccessMock.Object,
             eligibilityService

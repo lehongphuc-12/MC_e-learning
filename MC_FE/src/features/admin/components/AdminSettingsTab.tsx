@@ -25,6 +25,10 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
   onSaveSettings,
 }) => {
   const [formData, setFormData] = useState<PlatformSettings>(settings);
+
+  useEffect(() => {
+    setFormData(settings);
+  }, [settings]);
   const [giftPolicy, setGiftPolicy] = useState<CourseGiftPolicy>({ giftCourseId: null, giftCourseTitle: null, isActive: false });
   const [giftCandidates, setGiftCandidates] = useState<CourseGiftCandidate[]>([]);
   const [giftLoading, setGiftLoading] = useState(true);
@@ -221,6 +225,34 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
               >
                 {formData.maintenanceMode ? (
                   <ToggleRight className="w-8 h-8 text-rose-500" />
+                ) : (
+                  <ToggleLeft className="w-8 h-8 text-slate-600" />
+                )}
+              </button>
+            </div>
+
+            {/* Video Anti-Cheat Toggle */}
+            <div className="flex items-center justify-between pt-4">
+              <div>
+                <p className="font-semibold text-white text-sm">
+                  Bật Anti-Cheat khi xem video bài học
+                </p>
+                <p className="text-xs text-slate-400">
+                  Chặn tua nhanh tới phần chưa xem, tạm dừng khi chuyển tab, checkpoint tương tác và kiểm tra thời lượng xem trên server. Tắt khi cần test hoặc tạo dữ liệu mẫu nhanh.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormData({
+                    ...formData,
+                    videoAntiCheatEnabled: !formData.videoAntiCheatEnabled,
+                  })
+                }
+                className="text-slate-300 transition cursor-pointer"
+              >
+                {formData.videoAntiCheatEnabled ? (
+                  <ToggleRight className="w-8 h-8 text-emerald-500" />
                 ) : (
                   <ToggleLeft className="w-8 h-8 text-slate-600" />
                 )}

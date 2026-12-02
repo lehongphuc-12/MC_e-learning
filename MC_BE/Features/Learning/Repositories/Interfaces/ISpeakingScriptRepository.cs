@@ -13,7 +13,13 @@ public interface ISpeakingScriptRepository : IGenericRepository<SpeakingScript>
 
     Task<IEnumerable<SpeakingScript>> GetByCourseIdAsync(int courseId);
 
-    Task<IEnumerable<SpeakingScript>> GetAllWithDetailsAsync(int? courseId, SpeakingScope? scope, int? moduleId, int? lessonId, string? search);
+    Task<IEnumerable<SpeakingScript>> GetAllWithDetailsAsync(
+        int? courseId,
+        SpeakingScope? scope,
+        int? moduleId,
+        int? lessonId,
+        string? search,
+        int? instructorId = null);
 
     Task<SpeakingScriptLevel?> GetLevelAsync(int scriptId, SpeakingLevel level);
 

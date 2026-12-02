@@ -64,6 +64,56 @@ public class BackgroundMusicController : ControllerBase
         }
     }
 
+    [HttpGet("{scriptId:int}/musics")]
+    public async Task<ActionResult<ApiResponse<List<BackgroundMusicDto>>>> GetMusicsForScript(int scriptId)
+    {
+        try
+        {
+            var musics = await _musicService.GetMusicsForScriptAsync(scriptId);
+            return Ok(ApiResponse<List<BackgroundMusicDto>>.SuccessResponse(musics));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi khi lấy danh sách nhạc cho bài tập nói {ScriptId}", scriptId);
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                ApiResponse<List<BackgroundMusicDto>>.FailureResponse("Không thể tải danh sách nhạc nền của bài tập nói."));
+        }
+    }
+
+    [HttpPost("musics/upload")]
+    [Authorize(Roles = "Instructor,Admin")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<ApiResponse<BackgroundMusicDto>>> UploadStandaloneMusic(
+        [FromForm] UploadBackgroundMusicRequest request)
+    {
+        var instructorId = GetCurrentUserId();
+        if (instructorId == null)
+            return Unauthorized(ApiResponse<BackgroundMusicDto>.FailureResponse("Unauthorized"));
+
+        try
+        {
+            if (request.File == null || request.File.Length == 0)
+            {
+                return BadRequest(ApiResponse<BackgroundMusicDto>.FailureResponse("Vui lòng tải lên tập tin âm thanh."));
+            }
+
+            var music = await _musicService.UploadMusicAsync(
+                request.File, request.Title, instructorId.Value, lessonId: null);
+
+            return Ok(ApiResponse<BackgroundMusicDto>.SuccessResponse(music, "Tải lên nhạc nền thành công."));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResponse<BackgroundMusicDto>.FailureResponse(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi khi upload nhạc nền độc lập");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                ApiResponse<BackgroundMusicDto>.FailureResponse("Đã xảy ra lỗi khi tải lên nhạc nền."));
+        }
+    }
+
     [HttpPost("musics/pre-upload")]
     [Authorize(Roles = "Instructor,Admin")]
     [Consumes("multipart/form-data")]

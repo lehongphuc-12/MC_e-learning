@@ -131,6 +131,7 @@ public DbSet<QuizAnswerScenarioPath> QuizAnswerScenarioPaths { get; set; } = nul
     public DbSet<ForumComment> ForumComments { get; set; } = null!;
     public DbSet<ForumReaction> ForumReactions { get; set; } = null!;
     public DbSet<ForumReport> ForumReports { get; set; } = null!;
+    public DbSet<ForumPostModeration> ForumPostModerations { get; set; } = null!;
     // AI PRACTICE (bảng riêng, không thay đổi bảng feedback cũ)
     public DbSet<AIPracticeSession> AIPracticeSessions { get; set; } = null!;
     public DbSet<AIPracticeFeedback> AIPracticeFeedbacks { get; set; } = null!;
@@ -2187,6 +2188,41 @@ modelBuilder.Entity<QuizAnswerScenarioPath>(entity =>
                 .WithMany(p => p.Reports)
                 .HasForeignKey(d => d.CommentId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ForumPostModeration>(entity =>
+        {
+            entity.ToTable("forum_post_moderations");
+            entity.HasIndex(e => e.PostId);
+            entity.HasIndex(e => e.AuthorId);
+            entity.HasIndex(e => e.ActionAt);
+            entity.HasIndex(e => e.AppealStatus);
+            entity.Property(e => e.ActionAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasOne(d => d.Post)
+                .WithMany()
+                .HasForeignKey(d => d.PostId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(d => d.Author)
+                .WithMany()
+                .HasForeignKey(d => d.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.Admin)
+                .WithMany()
+                .HasForeignKey(d => d.AdminId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.Report)
+                .WithMany()
+                .HasForeignKey(d => d.ReportId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(d => d.AppealReviewedByAdmin)
+                .WithMany()
+                .HasForeignKey(d => d.AppealReviewedByAdminId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
     }

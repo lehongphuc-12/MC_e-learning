@@ -49,23 +49,24 @@ public class SpeakingScriptService : ISpeakingScriptService
     public Task<bool> DeleteScriptByIdAsync(int scriptId, int instructorId)
         => _updateService.DeleteScriptByIdAsync(scriptId, instructorId);
 
-    public Task<SpeakingScriptDto?> GetScriptByLessonAsync(int lessonId)
-        => _getService.GetScriptByLessonAsync(lessonId);
+    public Task<SpeakingScriptDto?> GetScriptByLessonAsync(int lessonId, int? instructorId = null)
+        => _getService.GetScriptByLessonAsync(lessonId, instructorId);
 
-    public Task<SpeakingScriptLevelDto?> GetLevelContentAsync(int lessonId, SpeakingLevel level)
-        => _getService.GetLevelContentAsync(lessonId, level);
+    public Task<SpeakingScriptLevelDto?> GetLevelContentAsync(int lessonId, SpeakingLevel level, int? instructorId = null)
+        => _getService.GetLevelContentAsync(lessonId, level, instructorId);
 
     public Task<IEnumerable<SpeakingScriptDto>> GetAllScriptsAsync(
         int? courseId,
         SpeakingScope? scope,
         int? moduleId,
         int? lessonId,
-        string? search)
-        => _getService.GetAllScriptsAsync(courseId, scope, moduleId, lessonId, search);
+        string? search,
+        int? instructorId = null)
+        => _getService.GetAllScriptsAsync(courseId, scope, moduleId, lessonId, search, instructorId);
 
-    public Task<SpeakingScriptDto?> GetScriptByIdAsync(int scriptId)
-        => _getService.GetScriptByIdAsync(scriptId);
+    public Task<SpeakingScriptDto?> GetScriptByIdAsync(int scriptId, int? instructorId = null)
+        => _getService.GetScriptByIdAsync(scriptId, instructorId);
 
-    public Task<IEnumerable<SpeakingScriptDto>> GetScriptsByCourseAsync(int courseId)
-        => _getService.GetScriptsByCourseAsync(courseId);
+    public Task<IEnumerable<SpeakingScriptDto>> GetScriptsByCourseAsync(int courseId, int? instructorId = null)
+        => _getService.GetScriptsByCourseAsync(courseId, instructorId);
 }

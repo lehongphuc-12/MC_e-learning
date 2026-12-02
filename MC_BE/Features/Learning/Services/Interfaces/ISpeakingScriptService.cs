@@ -13,19 +13,19 @@ public interface ISpeakingScriptService
 
     Task<SpeakingScriptDto> SaveAndPublishAsync(int lessonId, SaveScriptRequest request, int instructorId);
 
-    Task<SpeakingScriptDto?> GetScriptByLessonAsync(int lessonId);
+    Task<SpeakingScriptDto?> GetScriptByLessonAsync(int lessonId, int? instructorId = null);
 
-    Task<SpeakingScriptLevelDto?> GetLevelContentAsync(int lessonId, SpeakingLevel level);
+    Task<SpeakingScriptLevelDto?> GetLevelContentAsync(int lessonId, SpeakingLevel level, int? instructorId = null);
 
     Task<SpeakingScriptDto?> UpdateLevelContentAsync(int scriptId, SpeakingLevel level, UpdateLevelContentRequest request, int instructorId);
 
     Task<bool> DeleteScriptAsync(int lessonId, int instructorId);
 
-    Task<IEnumerable<SpeakingScriptDto>> GetAllScriptsAsync(int? courseId, SpeakingScope? scope, int? moduleId, int? lessonId, string? search);
+    Task<IEnumerable<SpeakingScriptDto>> GetAllScriptsAsync(int? courseId, SpeakingScope? scope, int? moduleId, int? lessonId, string? search, int? instructorId = null);
 
-    Task<SpeakingScriptDto?> GetScriptByIdAsync(int scriptId);
+    Task<SpeakingScriptDto?> GetScriptByIdAsync(int scriptId, int? instructorId = null);
 
-    Task<IEnumerable<SpeakingScriptDto>> GetScriptsByCourseAsync(int courseId);
+    Task<IEnumerable<SpeakingScriptDto>> GetScriptsByCourseAsync(int courseId, int? instructorId = null);
 
     Task<SpeakingScriptDto> CreateScriptAsync(CreateSpeakingScriptRequest request, int instructorId);
 
