@@ -47,13 +47,14 @@ import {
   SpeakingSubmissionFormat,
   ParsePreviewDto,
   SpeakingScriptDto,
-  BackgroundMusicDto,
   SaveRubricCriterionDto,
   getSpeakingScopeInfo,
 } from '../../types/speakingTypes';
 import { ToastType } from '../../../../components/common/Toast';
 import type { CourseModule } from '../../types/moduleTypes';
 import type { Lesson } from '../../types/lessonTypes';
+import { useInstructorBackgroundMusic } from '../../../speaking/music/useInstructorBackgroundMusic';
+import { InstructorBackgroundMusicSection } from '../../../speaking/music/InstructorBackgroundMusicSection';
 
 interface InstructorSpeakingAssignmentFormPageProps {
   onToast?: (title: string, desc?: string, type?: ToastType) => void;
@@ -132,7 +133,6 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
   const [scriptTitle, setScriptTitle] = useState('');
   const [passingScore, setPassingScore] = useState<number>(80);
   const [originalContent, setOriginalContent] = useState('');
-  const [selectedBackgroundMusicId, setSelectedBackgroundMusicId] = useState<number | null>(null);
 
   // Course Hierarchy Options
   const [availableCourses, setAvailableCourses] = useState<{ courseId: number; title: string }[]>([]);
@@ -156,15 +156,15 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
   const [viewMode, setViewMode] = useState<'EDIT' | 'PREVIEW'>('EDIT');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Background Music States
-  const [musics, setMusics] = useState<BackgroundMusicDto[]>([]);
-  const [isLoadingMusics, setIsLoadingMusics] = useState<boolean>(false);
-  const [previewPlayingId, setPreviewPlayingId] = useState<number | null>(null);
-  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [uploadMusicTitle, setUploadMusicTitle] = useState<string>('');
-  const [uploadMusicFile, setUploadMusicFile] = useState<File | null>(null);
-  const [isUploadingMusic, setIsUploadingMusic] = useState<boolean>(false);
-  const musicFileInputRef = useRef<HTMLInputElement | null>(null);
+  const bgMusic = useInstructorBackgroundMusic({
+    scriptId: isEditMode && id ? Number(id) : null,
+    lessonId: scope === 'LESSON' ? selectedLessonId : null,
+    onToast,
+  });
+  const {
+    selectedBackgroundMusicId,
+    setSelectedBackgroundMusicId,
+  } = bgMusic;
 
   // Rubric Criteria States
   const [criteria, setCriteria] = useState<SaveRubricCriterionDto[]>([...MANDATORY_CRITERIA]);
@@ -341,95 +341,6 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
     } else {
       setAvailableModules([]);
       setAvailableLessons([]);
-    }
-  };
-
-  // Load danh sách bài nhạc nền
-  useEffect(() => {
-    loadMusics();
-  }, [selectedLessonId]);
-
-  const loadMusics = async () => {
-    setIsLoadingMusics(true);
-    try {
-      if (selectedLessonId) {
-        const res = await speakingApi.getMusicsForLesson(selectedLessonId);
-        if (res.success && res.data) {
-          setMusics(res.data);
-          return;
-        }
-      }
-      const defaultRes = await speakingApi.getDefaultMusics();
-      if (defaultRes.success && defaultRes.data) {
-        setMusics(defaultRes.data);
-      }
-    } catch (err) {
-      console.error('Error fetching musics:', err);
-    } finally {
-      setIsLoadingMusics(false);
-    }
-  };
-
-  const handleTogglePreview = (music: BackgroundMusicDto) => {
-    if (previewPlayingId === music.musicId) {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current = null;
-      }
-      setPreviewPlayingId(null);
-    } else {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current = null;
-      }
-      const audio = new Audio(music.audioUrl);
-      audio.volume = 0.5;
-      previewAudioRef.current = audio;
-      setPreviewPlayingId(music.musicId);
-      audio.onended = () => {
-        setPreviewPlayingId(null);
-      };
-      audio.play().catch((err) => {
-        console.warn('Audio preview error:', err);
-        setPreviewPlayingId(null);
-      });
-    }
-  };
-
-  const handleUploadMusic = async () => {
-    if (!uploadMusicFile) {
-      onToast?.('Thiếu tập tin', 'Vui lòng chọn file âm thanh (.mp3, .wav, .ogg)', 'warning');
-      return;
-    }
-    const title = uploadMusicTitle.trim() || uploadMusicFile.name.replace(/\.[^/.]+$/, '');
-
-    setIsUploadingMusic(true);
-    try {
-      if (selectedLessonId) {
-        const res = await speakingApi.uploadMusicForLesson(selectedLessonId, uploadMusicFile, title);
-        if (res.success) {
-          onToast?.('Tải lên thành công!', `Nhạc nền "${title}" đã được thêm vào bài tập.`, 'success');
-          setUploadMusicTitle('');
-          setUploadMusicFile(null);
-          if (musicFileInputRef.current) musicFileInputRef.current.value = '';
-          loadMusics();
-        } else {
-          onToast?.('Tải lên thất bại', res.message || 'Không thể tải nhạc nền.', 'error');
-        }
-      } else {
-        const res = await speakingApi.preUploadMusic(uploadMusicFile, title);
-        if (res.success) {
-          onToast?.('Tải lên thành công!', `Nhạc nền "${title}" đã sẵn sàng.`, 'success');
-          setUploadMusicTitle('');
-          setUploadMusicFile(null);
-          if (musicFileInputRef.current) musicFileInputRef.current.value = '';
-          loadMusics();
-        }
-      }
-    } catch (err: any) {
-      onToast?.('Lỗi tải lên nhạc nền', err.message || 'Đã xảy ra lỗi.', 'error');
-    } finally {
-      setIsUploadingMusic(false);
     }
   };
 
@@ -1477,138 +1388,22 @@ export const InstructorSpeakingAssignmentFormPage: React.FC<InstructorSpeakingAs
             </div>
 
             {/* KHỐI 3: Cấu hình nhạc nền */}
-            <div className={cardClass}>
-              <div className="flex items-center justify-between border-b border-blue-50 pb-3 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 text-purple-700 border border-purple-100">
-                    <Music className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-slate-900">Cấu hình nhạc nền</h2>
-                    <p className="text-[11px] text-slate-500">Nhạc nền phát khi học viên thu âm bài nói</p>
-                  </div>
-                </div>
-
-                {selectedBackgroundMusicId ? (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBackgroundMusicId(null)}
-                    className="text-[11px] font-bold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer"
-                  >
-                    Bỏ chọn nhạc
-                  </button>
-                ) : (
-                  <span className="text-[11px] font-semibold text-slate-400">Chưa gắn nhạc</span>
-                )}
-              </div>
-
-              {isLoadingMusics ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader2 className="h-5 w-5 animate-spin text-purple-600" />
-                </div>
-              ) : musics.length === 0 ? (
-                <p className="text-xs text-slate-400 italic text-center py-2">
-                  Chưa có nhạc nền nào. Hãy tải lên nhạc nền mới bên dưới.
-                </p>
-              ) : (
-                <div className="space-y-2 mb-4 max-h-52 overflow-y-auto pr-1">
-                  {musics.map((m) => {
-                    const isSelected = selectedBackgroundMusicId === m.musicId;
-                    return (
-                      <div
-                        key={m.musicId}
-                        className={`flex items-center justify-between rounded-xl border p-2.5 transition-all ${
-                          isSelected
-                            ? 'border-purple-300 bg-purple-50/70 ring-1 ring-purple-400'
-                            : 'border-slate-200 bg-slate-50/50 hover:bg-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePreview(m)}
-                            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${
-                              previewPlayingId === m.musicId
-                                ? 'bg-purple-600 text-white'
-                                : 'bg-purple-100 text-purple-700 hover:bg-purple-200'
-                            }`}
-                            title={previewPlayingId === m.musicId ? 'Tạm dừng' : 'Nghe thử'}
-                          >
-                            {previewPlayingId === m.musicId ? (
-                              <Pause className="h-3.5 w-3.5" />
-                            ) : (
-                              <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                            )}
-                          </button>
-                          <div className="min-w-0">
-                            <span className="text-xs font-bold text-slate-800 truncate block">
-                              {m.title}
-                            </span>
-                            {isSelected && (
-                              <span className="text-[10px] font-bold text-purple-700 flex items-center gap-0.5">
-                                <CheckCircle className="h-3 w-3" /> Đang chọn làm nhạc nền bài nói
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedBackgroundMusicId(isSelected ? null : m.musicId)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-purple-600 text-white shadow-2xs'
-                                : 'bg-white border border-slate-200 text-slate-700 hover:border-purple-300 hover:text-purple-700'
-                            }`}
-                          >
-                            {isSelected ? 'Đang chọn' : 'Chọn bài này'}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Upload nhạc nền mới */}
-              <div className="border-t border-slate-100 pt-3">
-                <span className="block text-xs font-bold text-slate-700 mb-2">
-                  Tải lên nhạc nền mới (.mp3, .wav):
-                </span>
-                <div className="space-y-2">
-                  <input
-                    type="text"
-                    placeholder="Tên bài nhạc..."
-                    value={uploadMusicTitle}
-                    onChange={(e) => setUploadMusicTitle(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-purple-500 focus:outline-none"
-                  />
-                  <div className="flex items-center gap-2">
-                    <input
-                      ref={musicFileInputRef}
-                      type="file"
-                      accept="audio/*"
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          setUploadMusicFile(e.target.files[0]);
-                        }
-                      }}
-                      className="text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 cursor-pointer"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleUploadMusic}
-                      disabled={isUploadingMusic || !uploadMusicFile}
-                      className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50 transition-colors cursor-pointer"
-                    >
-                      {isUploadingMusic ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                      <span>Tải lên</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <InstructorBackgroundMusicSection
+              className={cardClass}
+              musics={bgMusic.musics}
+              isLoadingMusics={bgMusic.isLoadingMusics}
+              selectedBackgroundMusicId={bgMusic.selectedBackgroundMusicId}
+              onSelectMusic={bgMusic.setSelectedBackgroundMusicId}
+              previewPlayingId={bgMusic.previewPlayingId}
+              onTogglePreview={bgMusic.handleTogglePreview}
+              uploadMusicTitle={bgMusic.uploadMusicTitle}
+              onUploadMusicTitleChange={bgMusic.setUploadMusicTitle}
+              uploadMusicFile={bgMusic.uploadMusicFile}
+              onUploadMusicFileChange={bgMusic.setUploadMusicFile}
+              isUploadingMusic={bgMusic.isUploadingMusic}
+              musicFileInputRef={bgMusic.musicFileInputRef}
+              onUploadMusic={bgMusic.handleUploadMusic}
+            />
           </div>
 
           {/* CỘT PHẢI (7 COLS): Tải file kịch bản & Biên soạn 3 Cấp độ nói */}

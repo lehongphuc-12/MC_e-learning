@@ -46,6 +46,11 @@ public class SpeakingScriptController : ControllerBase
     }
 
     private bool IsLearner => User.IsInRole("Learner");
+    private bool IsInstructor => User.IsInRole("Instructor");
+    private bool IsAdmin => User.IsInRole("Admin");
+
+    private int? GetInstructorScopeFilterId() =>
+        IsInstructor && !IsAdmin ? GetCurrentUserId() : null;
 
     private async Task<bool> CanReadForLearnerAsync(SpeakingScriptDto script, int learnerId) =>
         await _courseAccess.CanAccessCourseAsync(script.CourseId, learnerId, isAdmin: false) &&
@@ -63,8 +68,12 @@ public class SpeakingScriptController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         try
         {
-            var scripts = await _scriptService.GetAllScriptsAsync(courseId, scope, moduleId, lessonId, search);
-            if (IsLearner)
+            var instructorFilterId = GetInstructorScopeFilterId();
+            if (IsInstructor && !IsAdmin && instructorFilterId == null)
+                return Unauthorized(ApiResponse<IEnumerable<SpeakingScriptDto>>.FailureResponse("Unauthorized"));
+
+            var scripts = await _scriptService.GetAllScriptsAsync(courseId, scope, moduleId, lessonId, search, instructorFilterId);
+            if (!IsInstructor && !IsAdmin && IsLearner)
             {
                 var learnerId = GetCurrentUserId();
                 if (learnerId == null) return Unauthorized();
@@ -90,14 +99,30 @@ public class SpeakingScriptController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         try
         {
-            var script = await _scriptService.GetScriptByIdAsync(id);
+            var instructorFilterId = GetInstructorScopeFilterId();
+            if (IsInstructor && !IsAdmin && instructorFilterId == null)
+                return Unauthorized(ApiResponse<SpeakingScriptDto>.FailureResponse("Unauthorized"));
+
+            var script = await _scriptService.GetScriptByIdAsync(id, instructorFilterId);
             if (script == null)
             {
                 return NotFound(ApiResponse<SpeakingScriptDto>.FailureResponse("Không tìm thấy kịch bản nói."));
             }
-            if (IsLearner && (GetCurrentUserId() is not int learnerId || !await CanReadForLearnerAsync(script, learnerId))) return Forbid();
+            if (!IsInstructor && !IsAdmin && IsLearner &&
+                (GetCurrentUserId() is not int learnerId || !await CanReadForLearnerAsync(script, learnerId)))
+            {
+                return Forbid();
+            }
 
             return Ok(ApiResponse<SpeakingScriptDto>.SuccessResponse(script));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<SpeakingScriptDto>.FailureResponse(ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ApiResponse<SpeakingScriptDto>.FailureResponse(ex.Message));
         }
         catch (Exception ex)
         {
@@ -114,8 +139,12 @@ public class SpeakingScriptController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         try
         {
-            var scripts = await _scriptService.GetScriptsByCourseAsync(courseId);
-            if (IsLearner)
+            var instructorFilterId = GetInstructorScopeFilterId();
+            if (IsInstructor && !IsAdmin && instructorFilterId == null)
+                return Unauthorized(ApiResponse<IEnumerable<SpeakingScriptDto>>.FailureResponse("Unauthorized"));
+
+            var scripts = await _scriptService.GetScriptsByCourseAsync(courseId, instructorFilterId);
+            if (!IsInstructor && !IsAdmin && IsLearner)
             {
                 var learnerId = GetCurrentUserId();
                 if (learnerId == null) return Unauthorized();
@@ -125,6 +154,14 @@ public class SpeakingScriptController : ControllerBase
                 scripts = allowed;
             }
             return Ok(ApiResponse<IEnumerable<SpeakingScriptDto>>.SuccessResponse(scripts));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<IEnumerable<SpeakingScriptDto>>.FailureResponse(ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ApiResponse<IEnumerable<SpeakingScriptDto>>.FailureResponse(ex.Message));
         }
         catch (Exception ex)
         {
@@ -423,14 +460,30 @@ public class SpeakingScriptController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         try
         {
-            var script = await _scriptService.GetScriptByLessonAsync(lessonId);
+            var instructorFilterId = GetInstructorScopeFilterId();
+            if (IsInstructor && !IsAdmin && instructorFilterId == null)
+                return Unauthorized(ApiResponse<SpeakingScriptDto>.FailureResponse("Unauthorized"));
+
+            var script = await _scriptService.GetScriptByLessonAsync(lessonId, instructorFilterId);
             if (script == null)
             {
                 return NotFound(ApiResponse<SpeakingScriptDto>.FailureResponse("Chưa có kịch bản cho bài tập nói này."));
             }
-            if (IsLearner && (GetCurrentUserId() is not int learnerId || !await CanReadForLearnerAsync(script, learnerId))) return Forbid();
+            if (!IsInstructor && !IsAdmin && IsLearner &&
+                (GetCurrentUserId() is not int learnerId || !await CanReadForLearnerAsync(script, learnerId)))
+            {
+                return Forbid();
+            }
 
             return Ok(ApiResponse<SpeakingScriptDto>.SuccessResponse(script));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<SpeakingScriptDto>.FailureResponse(ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ApiResponse<SpeakingScriptDto>.FailureResponse(ex.Message));
         }
         catch (Exception ex)
         {
@@ -447,16 +500,32 @@ public class SpeakingScriptController : ControllerBase
         Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         try
         {
-            var script = await _scriptService.GetScriptByLessonAsync(lessonId);
+            var instructorFilterId = GetInstructorScopeFilterId();
+            if (IsInstructor && !IsAdmin && instructorFilterId == null)
+                return Unauthorized(ApiResponse<SpeakingScriptLevelDto>.FailureResponse("Unauthorized"));
+
+            var script = await _scriptService.GetScriptByLessonAsync(lessonId, instructorFilterId);
             if (script == null) return NotFound(ApiResponse<SpeakingScriptLevelDto>.FailureResponse("Chưa có kịch bản cho bài tập nói này."));
-            if (IsLearner && (GetCurrentUserId() is not int learnerId || !await CanReadForLearnerAsync(script, learnerId))) return Forbid();
-            var levelContent = await _scriptService.GetLevelContentAsync(lessonId, level);
+            if (!IsInstructor && !IsAdmin && IsLearner &&
+                (GetCurrentUserId() is not int learnerId || !await CanReadForLearnerAsync(script, learnerId)))
+            {
+                return Forbid();
+            }
+            var levelContent = await _scriptService.GetLevelContentAsync(lessonId, level, instructorFilterId);
             if (levelContent == null)
             {
                 return NotFound(ApiResponse<SpeakingScriptLevelDto>.FailureResponse($"Không tìm thấy nội dung cấp độ {level}."));
             }
 
             return Ok(ApiResponse<SpeakingScriptLevelDto>.SuccessResponse(levelContent));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse<SpeakingScriptLevelDto>.FailureResponse(ex.Message));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ApiResponse<SpeakingScriptLevelDto>.FailureResponse(ex.Message));
         }
         catch (Exception ex)
         {

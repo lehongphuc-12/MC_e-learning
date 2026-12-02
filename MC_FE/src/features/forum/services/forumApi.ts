@@ -11,6 +11,7 @@ import {
   ForumReport,
   ForumPostQuery,
   ForumUserProfile,
+  ForumPostModeration,
 } from '../types/forumTypes';
 
 export const forumApi = {
@@ -236,11 +237,11 @@ export const forumApi = {
     return { items: [], totalItems: 0, totalPages: 1 };
   },
 
-  async updatePostStatus(postId: number, status: string): Promise<boolean> {
+  async updatePostStatus(postId: number, status: string, reason?: string): Promise<boolean> {
     try {
       const res = await request<{ success: boolean }>(`/admin/forum/posts/${postId}/status`, {
         method: 'POST',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, reason }),
       });
       return res.success;
     } catch (_) {
@@ -248,14 +249,86 @@ export const forumApi = {
     }
   },
 
-  async resolveReport(reportId: number, action: 'DISMISS' | 'HIDE' | 'DELETE'): Promise<boolean> {
+  async resolveReport(reportId: number, action: 'DISMISS' | 'HIDE' | 'DELETE', reason?: string): Promise<boolean> {
     try {
       const res = await request<{ success: boolean }>(`/admin/forum/reports/${reportId}/resolve?action=${action}`, {
+        method: 'POST',
+        body: JSON.stringify({ action, reason }),
+      });
+      return res.success;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  async getAppeals(page: number = 1, limit: number = 10, status: string = 'PENDING'): Promise<{ items: ForumPostModeration[]; totalItems: number; totalPages: number }> {
+    try {
+      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+      if (status) params.append('status', status);
+
+      const res = await request<{ success: boolean; data: any }>(`/admin/forum/appeals?${params.toString()}`);
+      if (res.success && res.data) {
+        return {
+          items: res.data.items || [],
+          totalItems: res.data.totalItems || 0,
+          totalPages: res.data.totalPages || 1,
+        };
+      }
+    } catch (_) {}
+    return { items: [], totalItems: 0, totalPages: 1 };
+  },
+
+  async getPendingAppealsCount(): Promise<number> {
+    try {
+      const res = await request<{ success: boolean; data: number }>('/admin/forum/appeals/pending-count');
+      if (res.success && typeof res.data === 'number') {
+        return res.data;
+      }
+    } catch (_) {}
+    return 0;
+  },
+
+  async approvePostAppeal(moderationId: number): Promise<boolean> {
+    try {
+      const res = await request<{ success: boolean }>(`/admin/forum/moderations/${moderationId}/approve-appeal`, {
         method: 'POST',
       });
       return res.success;
     } catch (_) {
       return false;
+    }
+  },
+
+  async rejectPostAppeal(moderationId: number, reviewNote?: string): Promise<boolean> {
+    try {
+      const res = await request<{ success: boolean }>(`/admin/forum/moderations/${moderationId}/reject-appeal`, {
+        method: 'POST',
+        body: JSON.stringify({ reviewNote }),
+      });
+      return res.success;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  async getModerationDetail(moderationId: number): Promise<{ success: boolean; data?: ForumPostModeration; message?: string }> {
+    try {
+      const res = await request<{ success: boolean; data: ForumPostModeration; message?: string }>(`/forum/moderations/${moderationId}`);
+      return { success: res.success, data: res.data, message: res.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Không thể tải thông tin xử lý vi phạm.' };
+    }
+  },
+
+  async submitModerationAppeal(moderationId: number, appealMessage: string): Promise<{ success: boolean; data?: ForumPostModeration; message?: string }> {
+    try {
+      const res = await request<{ success: boolean; data: ForumPostModeration; message?: string }>(`/forum/moderations/${moderationId}/appeal`, {
+        method: 'POST',
+        body: JSON.stringify({ appealMessage }),
+      });
+      return { success: res.success, data: res.data, message: res.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Không thể gửi giải trình.' };
     }
   },
 

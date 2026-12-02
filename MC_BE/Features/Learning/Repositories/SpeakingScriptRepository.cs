@@ -24,6 +24,7 @@ public class SpeakingScriptRepository : GenericRepository<SpeakingScript>, ISpea
             .Include(s => s.Course)
             .Include(s => s.Module)
             .Include(s => s.Lesson)
+                .ThenInclude(l => l!.Course)
             .Include(s => s.CreatedByUser)
             .Include(s => s.Levels)
             .Include(s => s.RubricCriteria)
@@ -37,6 +38,7 @@ public class SpeakingScriptRepository : GenericRepository<SpeakingScript>, ISpea
             .Include(s => s.Course)
             .Include(s => s.Module)
             .Include(s => s.Lesson)
+                .ThenInclude(l => l!.Course)
             .Include(s => s.CreatedByUser)
             .Include(s => s.Levels)
             .Include(s => s.RubricCriteria)
@@ -50,6 +52,7 @@ public class SpeakingScriptRepository : GenericRepository<SpeakingScript>, ISpea
             .Include(s => s.Course)
             .Include(s => s.Module)
             .Include(s => s.Lesson)
+                .ThenInclude(l => l!.Course)
             .Include(s => s.CreatedByUser)
             .Include(s => s.Levels)
             .Include(s => s.RubricCriteria)
@@ -65,18 +68,27 @@ public class SpeakingScriptRepository : GenericRepository<SpeakingScript>, ISpea
         SpeakingScope? scope,
         int? moduleId,
         int? lessonId,
-        string? search)
+        string? search,
+        int? instructorId = null)
     {
 
         var query = _context.SpeakingScripts
             .Include(s => s.Course)
             .Include(s => s.Module)
             .Include(s => s.Lesson)
+                .ThenInclude(l => l!.Course)
             .Include(s => s.CreatedByUser)
             .Include(s => s.Levels)
             .Include(s => s.RubricCriteria)
             .Include(s => s.BackgroundMusic)
             .AsQueryable();
+
+        if (instructorId.HasValue)
+        {
+            query = query.Where(s =>
+                (s.Course != null && s.Course.InstructorId == instructorId.Value) ||
+                (s.Lesson != null && s.Lesson.Course != null && s.Lesson.Course.InstructorId == instructorId.Value));
+        }
 
         if (courseId.HasValue)
         {

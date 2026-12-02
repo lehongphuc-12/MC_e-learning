@@ -31,26 +31,39 @@ public class BackgroundMusicService : IBackgroundMusicService
 
     public async Task<List<BackgroundMusicDto>> GetDefaultMusicsAsync()
     {
-        return await _db.BackgroundMusics
-            .AsNoTracking()
-            .Where(m => m.IsSystemDefault)
-            .OrderBy(m => m.MusicId)
-            .Select(m => new BackgroundMusicDto
-            {
-                MusicId = m.MusicId,
-                Title = m.Title,
-                AudioUrl = m.AudioUrl,
-                IsSystemDefault = m.IsSystemDefault,
-                LessonId = m.LessonId
-            })
-            .ToListAsync();
+        return await QueryMusicDtos(m => m.IsSystemDefault);
     }
 
     public async Task<List<BackgroundMusicDto>> GetMusicsForLessonAsync(int lessonId)
     {
-        return await _db.BackgroundMusics
+        return await QueryMusicDtos(m => m.IsSystemDefault || m.LessonId == lessonId);
+    }
+
+    public async Task<List<BackgroundMusicDto>> GetMusicsForScriptAsync(int scriptId)
+    {
+        var script = await _db.SpeakingScripts
             .AsNoTracking()
-            .Where(m => m.IsSystemDefault || m.LessonId == lessonId)
+            .Where(s => s.ScriptId == scriptId)
+            .Select(s => new { s.LessonId, s.BackgroundMusicId })
+            .FirstOrDefaultAsync();
+
+        if (script == null)
+        {
+            return await GetDefaultMusicsAsync();
+        }
+
+        return await QueryMusicDtos(m =>
+            m.IsSystemDefault ||
+            (script.LessonId.HasValue && m.LessonId == script.LessonId.Value) ||
+            (script.BackgroundMusicId.HasValue && m.MusicId == script.BackgroundMusicId.Value));
+    }
+
+    private Task<List<BackgroundMusicDto>> QueryMusicDtos(
+        System.Linq.Expressions.Expression<Func<BackgroundMusic, bool>> predicate)
+    {
+        return _db.BackgroundMusics
+            .AsNoTracking()
+            .Where(predicate)
             .OrderBy(m => !m.IsSystemDefault)
             .ThenBy(m => m.MusicId)
             .Select(m => new BackgroundMusicDto
@@ -64,29 +77,45 @@ public class BackgroundMusicService : IBackgroundMusicService
             .ToListAsync();
     }
 
-    public async Task<BackgroundMusicDto> UploadMusicForLessonAsync(
+    public Task<BackgroundMusicDto> UploadMusicForLessonAsync(
         int lessonId,
         IFormFile file,
         string title,
         int instructorId)
     {
+        return UploadMusicAsync(file, title, instructorId, lessonId);
+    }
+
+    public async Task<BackgroundMusicDto> UploadMusicAsync(
+        IFormFile file,
+        string title,
+        int instructorId,
+        int? lessonId = null)
+    {
         ValidateAudioFile(file);
 
-        var lesson = await _db.Lessons
-            .Include(l => l.Course)
-            .FirstOrDefaultAsync(l => l.LessonId == lessonId);
-
-        if (lesson == null)
+        if (lessonId.HasValue)
         {
-            throw new KeyNotFoundException("Không tìm thấy bài học tương ứng.");
+            var lesson = await _db.Lessons
+                .Include(l => l.Course)
+                .FirstOrDefaultAsync(l => l.LessonId == lessonId.Value);
+
+            if (lesson == null)
+            {
+                throw new KeyNotFoundException("Không tìm thấy bài học tương ứng.");
+            }
+
+            if (lesson.Course.InstructorId != instructorId)
+            {
+                throw new UnauthorizedAccessException("Bạn không có quyền quản lý nhạc nền cho bài học này.");
+            }
         }
 
-        if (lesson.Course.InstructorId != instructorId)
-        {
-            throw new UnauthorizedAccessException("Bạn không có quyền quản lý nhạc nền cho bài học này.");
-        }
+        var folder = lessonId.HasValue
+            ? $"background-music/lesson-{lessonId.Value}"
+            : "background-music/custom-uploads";
 
-        var uploadResult = await _cloudinaryService.UploadVideoAsync(file, $"background-music/lesson-{lessonId}");
+        var uploadResult = await _cloudinaryService.UploadVideoAsync(file, folder);
         if (uploadResult.Error != null || string.IsNullOrEmpty(uploadResult.SecureUrl?.ToString()))
         {
             _logger.LogError("Cloudinary upload failed: {Error}", uploadResult.Error?.Message);

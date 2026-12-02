@@ -64,7 +64,7 @@ const MOTION_CSS = `
 .af-pop      { animation: af-pop .38s cubic-bezier(.2,.9,.25,1.05) both; }
 .af-pop-out  { animation: af-pop-out .18s ease-in both; }
 .af-step     { animation: af-step .45s cubic-bezier(.2,.9,.3,1) both; }
-.af-skel     { background: linear-gradient(90deg,#1e293b 25%,#334155 50%,#1e293b 75%); background-size: 200% 100%; animation: af-shimmer 1.4s linear infinite; }
+.af-skel     { background: linear-gradient(90deg, var(--admin-skel-from) 25%, var(--admin-skel-mid) 50%, var(--admin-skel-from) 75%); background-size: 200% 100%; animation: af-shimmer 1.4s linear infinite; }
 .af-sheen    { animation: af-sheen 7s ease-in-out infinite; }
 .af-noscroll { scrollbar-width: none; }
 .af-noscroll::-webkit-scrollbar { display: none; }
@@ -441,7 +441,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
         {indicator.ready && (
           <span
             aria-hidden
-            className="absolute bottom-1.5 top-1.5 rounded-xl bg-blue-600 shadow-lg shadow-blue-600/30"
+            className="absolute bottom-1.5 top-1.5 rounded-xl bg-blue-600"
             style={{
               left: indicator.left,
               width: indicator.width,
@@ -456,6 +456,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
         ]).map(({ key, label, Icon }) => (
           <button
             key={key}
+            type="button"
             ref={(el) => {
               subTabRefs.current[key] = el;
             }}
@@ -565,10 +566,11 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                 {STATUS_FILTERS.map((f) => (
                   <button
                     key={f.key || 'ALL'}
+                    type="button"
                     onClick={() => setStatusFilter(f.key)}
                     className={`shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition max-md:min-h-[44px] max-md:px-1 max-md:whitespace-normal max-md:min-h-[44px] max-md:min-w-[44px] ${
                       statusFilter === f.key
-                        ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/40'
+                        ? 'bg-blue-600 text-white'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -578,8 +580,10 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
               </div>
 
               <button
+                type="button"
                 onClick={fetchPayments}
-                className="shrink-0 cursor-pointer rounded-xl bg-slate-800 p-2 text-slate-300 transition hover:bg-slate-700 hover:text-white active:scale-95 max-md:min-h-[44px] max-md:min-w-[44px] max-md:min-h-[44px] max-md:min-w-[44px]"
+                aria-label="Làm mới danh sách học phí"
+                className="shrink-0 cursor-pointer rounded-xl bg-slate-800 p-2 text-slate-300 transition hover:bg-slate-700 hover:text-white active:scale-95 max-md:min-h-[44px] max-md:min-w-[44px]"
                 title="Làm mới"
               >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -589,7 +593,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
 
           {/* Bảng danh sách học phí */}
           <div
-            className="af-rise overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 shadow-xl"
+            className="af-rise overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70"
             style={delay(400)}
           >
             <div className="overflow-x-auto">

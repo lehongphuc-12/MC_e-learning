@@ -59,6 +59,7 @@ public class ForumPostDto
     public string? UserReaction { get; set; }
     public bool UserHasReported { get; set; }
     public bool IsAuthor { get; set; }
+    public ForumPostModerationDto? LatestModeration { get; set; }
 }
 
 public class CreatePostRequest
@@ -216,12 +217,64 @@ public class ForumReportDto
     public DateTime CreatedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
     public string? ResolvedByName { get; set; }
+    public ForumPostModerationDto? LatestModeration { get; set; }
 }
 
 public class UpdateItemStatusRequest
 {
     [Required]
     public string Status { get; set; } = "PUBLISHED";
+
+    [MaxLength(1000)]
+    public string? Reason { get; set; }
+}
+
+public class ResolveReportRequest
+{
+    public string? Action { get; set; }
+
+    [MaxLength(1000)]
+    public string? Reason { get; set; }
+}
+
+public class ForumPostModerationDto
+{
+    public int ModerationId { get; set; }
+    public int PostId { get; set; }
+    public int AuthorId { get; set; }
+    public string AuthorName { get; set; } = string.Empty;
+    public string? AuthorEmail { get; set; }
+    public int AdminId { get; set; }
+    public string AdminName { get; set; } = string.Empty;
+    public int? ReportId { get; set; }
+    public string ActionType { get; set; } = "HIDDEN"; // HIDDEN, DELETED, RESTORED
+    public string Reason { get; set; } = string.Empty;
+    public string PostTitle { get; set; } = string.Empty;
+    public string PostContentSnapshot { get; set; } = string.Empty;
+    public string? PostImageUrlSnapshot { get; set; }
+    public DateTime PostCreatedAtSnapshot { get; set; }
+    public DateTime ActionAt { get; set; }
+    public string CurrentPostStatus { get; set; } = string.Empty;
+    public string? AppealMessage { get; set; }
+    public DateTime? AppealedAt { get; set; }
+    public string? AppealStatus { get; set; } // PENDING, APPROVED, REJECTED
+    public string? AppealReviewNote { get; set; }
+    public DateTime? AppealReviewedAt { get; set; }
+    public string? AppealReviewedByAdminName { get; set; }
+}
+
+public class RejectAppealRequest
+{
+    [MaxLength(1000)]
+    public string? ReviewNote { get; set; }
+}
+
+public class SubmitModerationAppealRequest
+{
+    [Required(ErrorMessage = "Vui lòng nhập nội dung giải trình.")]
+    [MinLength(5, ErrorMessage = "Nội dung giải trình tối thiểu 5 ký tự.")]
+    [MaxLength(2000)]
+    public string AppealMessage { get; set; } = string.Empty;
 }
 
 public class ForumUserProfileDto

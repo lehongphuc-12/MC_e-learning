@@ -1,8 +1,8 @@
 import {
+  HttpTransportType,
   HubConnection,
   HubConnectionBuilder,
   HubConnectionState,
-  HttpTransportType,
   LogLevel,
 } from "@microsoft/signalr";
 import { useAuthStore } from "../../../store/useAuthStore";

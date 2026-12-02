@@ -354,4 +354,112 @@ public class ForumPostService : IForumPostService
             CommentsCount = commentsCount
         };
     }
+
+    public async Task<ForumPostModerationDto?> GetModerationDetailAsync(int moderationId, int currentUserId, bool isAdmin)
+    {
+        var moderation = await _context.ForumPostModerations
+            .AsNoTracking()
+            .Include(m => m.Author)
+            .Include(m => m.Admin)
+            .Include(m => m.Post)
+            .Include(m => m.AppealReviewedByAdmin)
+            .FirstOrDefaultAsync(m => m.ModerationId == moderationId);
+
+        if (moderation is null) return null;
+
+        if (!isAdmin && moderation.AuthorId != currentUserId)
+        {
+            throw new UnauthorizedAccessException("Bạn không có quyền xem thông báo kiểm duyệt này.");
+        }
+
+        return MapModerationDto(moderation);
+    }
+
+    public async Task<ForumPostModerationDto?> SubmitModerationAppealAsync(int moderationId, int currentUserId, string appealMessage)
+    {
+        var moderation = await _context.ForumPostModerations
+            .Include(m => m.Author)
+            .Include(m => m.Admin)
+            .Include(m => m.Post)
+            .Include(m => m.AppealReviewedByAdmin)
+            .FirstOrDefaultAsync(m => m.ModerationId == moderationId);
+
+        if (moderation is null) return null;
+
+        if (moderation.AuthorId != currentUserId)
+        {
+            throw new UnauthorizedAccessException("Bạn không có quyền gửi giải trình cho bài viết của người khác.");
+        }
+
+        var currentPostStatus = moderation.Post?.Status ?? moderation.ActionType;
+        if (currentPostStatus == "PUBLISHED")
+        {
+            throw new InvalidOperationException("Bài viết này đã được khôi phục hiển thị công khai.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(moderation.AppealStatus))
+        {
+            throw new InvalidOperationException("Bạn đã gửi giải trình cho lần xử lý này rồi.");
+        }
+
+        moderation.AppealMessage = appealMessage.Trim();
+        moderation.AppealedAt = DateTime.UtcNow;
+        moderation.AppealStatus = "PENDING";
+
+        _context.ForumPostModerations.Update(moderation);
+
+        // Notify all Admins about the new appeal
+        var adminIds = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Role != null && u.Role.RoleName.ToUpper() == "ADMIN")
+            .Select(u => u.UserId)
+            .ToListAsync();
+
+        foreach (var adminId in adminIds)
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = adminId,
+                Type = "forum_appeal",
+                Title = "Có giải trình bài viết mới",
+                Message = $"{moderation.Author?.FullName ?? "Học viên"} đã gửi giải trình cho bài viết '{moderation.PostTitle}'.",
+                Url = $"/admin?tab=forum&filter=appeals&violationId={moderation.ModerationId}",
+                DedupKey = $"forum_appeal:{moderation.ModerationId}:admin:{adminId}",
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        return MapModerationDto(moderation);
+    }
+
+    private static ForumPostModerationDto MapModerationDto(ForumPostModeration m)
+    {
+        return new ForumPostModerationDto
+        {
+            ModerationId = m.ModerationId,
+            PostId = m.PostId,
+            AuthorId = m.AuthorId,
+            AuthorName = m.Author?.FullName ?? "Học viên",
+            AuthorEmail = m.Author?.Email,
+            AdminId = m.AdminId,
+            AdminName = m.Admin?.FullName ?? "Quản trị viên",
+            ReportId = m.ReportId,
+            ActionType = m.ActionType,
+            Reason = m.Reason,
+            PostTitle = m.PostTitle,
+            PostContentSnapshot = m.PostContentSnapshot,
+            PostImageUrlSnapshot = m.PostImageUrlSnapshot,
+            PostCreatedAtSnapshot = m.PostCreatedAtSnapshot,
+            ActionAt = m.ActionAt,
+            CurrentPostStatus = m.Post?.Status ?? m.ActionType,
+            AppealMessage = m.AppealMessage,
+            AppealedAt = m.AppealedAt,
+            AppealStatus = m.AppealStatus,
+            AppealReviewNote = m.AppealReviewNote,
+            AppealReviewedAt = m.AppealReviewedAt,
+            AppealReviewedByAdminName = m.AppealReviewedByAdmin?.FullName
+        };
+    }
 }

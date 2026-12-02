@@ -38,6 +38,7 @@ public class GetCertificateService
             e => e.Learner);
 
         var enrollmentDict = enrollments.ToDictionary(e => e.EnrollmentId);
+        await AttachInstructorsAsync(_userRepository, enrollmentDict.Values);
         foreach (var cert in certList)
         {
             if (enrollmentDict.TryGetValue(cert.EnrollmentId, out var enr))
@@ -59,11 +60,12 @@ public class GetCertificateService
 
         if (cert == null) return null;
 
-        var enrollments = await _enrollmentRepository.FindAsync(
+        var enrollments = (await _enrollmentRepository.FindAsync(
             e => e.EnrollmentId == cert.EnrollmentId,
             e => e.Course,
-            e => e.Learner);
+            e => e.Learner)).ToList();
 
+        await AttachInstructorsAsync(_userRepository, enrollments);
         cert.Enrollment = enrollments.FirstOrDefault() ?? cert.Enrollment;
         return MapToDto(cert);
     }
@@ -76,11 +78,12 @@ public class GetCertificateService
 
         if (certificate == null) return null;
 
-        var enrollments = await _enrollmentRepository.FindAsync(
+        var enrollments = (await _enrollmentRepository.FindAsync(
             e => e.EnrollmentId == certificate.EnrollmentId,
             e => e.Course,
-            e => e.Learner);
+            e => e.Learner)).ToList();
 
+        await AttachInstructorsAsync(_userRepository, enrollments);
         certificate.Enrollment = enrollments.FirstOrDefault() ?? certificate.Enrollment;
 
         if (currentUserId.HasValue &&
@@ -116,11 +119,12 @@ public class GetCertificateService
             };
         }
 
-        var enrollments = await _enrollmentRepository.FindAsync(
+        var enrollments = (await _enrollmentRepository.FindAsync(
             e => e.EnrollmentId == cert.EnrollmentId,
             e => e.Course,
-            e => e.Learner);
+            e => e.Learner)).ToList();
 
+        await AttachInstructorsAsync(_userRepository, enrollments);
         cert.Enrollment = enrollments.FirstOrDefault() ?? cert.Enrollment;
 
         return new CertificateVerificationDto
@@ -128,11 +132,43 @@ public class GetCertificateService
             CertificateCode = cert.CertificateCode,
             LearnerName = cert.Enrollment?.Learner?.FullName ?? "Learner",
             CourseTitle = cert.Enrollment?.Course?.Title ?? "Course",
+            InstructorName = ResolveInstructorName(cert.Enrollment?.Course?.Instructor),
             IssuedAt = cert.IssuedAt,
             IsValid = cert.Status == "ACTIVE",
             Status = cert.Status
         };
     }
+
+    internal static async Task AttachInstructorsAsync(
+        IGenericRepository<User> userRepository,
+        IEnumerable<EnrollmentEntity> enrollments)
+    {
+        var missingInstructorIds = enrollments
+            .Where(e => e.Course != null && e.Course.Instructor == null && e.Course.InstructorId > 0)
+            .Select(e => e.Course.InstructorId)
+            .Distinct()
+            .ToList();
+
+        if (missingInstructorIds.Count == 0) return;
+
+        var instructors = await userRepository.FindAsync(u => missingInstructorIds.Contains(u.UserId));
+        var instructorDict = instructors.ToDictionary(u => u.UserId);
+
+        foreach (var enrollment in enrollments)
+        {
+            if (enrollment.Course != null &&
+                enrollment.Course.Instructor == null &&
+                instructorDict.TryGetValue(enrollment.Course.InstructorId, out var instructor))
+            {
+                enrollment.Course.Instructor = instructor;
+            }
+        }
+    }
+
+    public static string ResolveInstructorName(User? instructor) =>
+        !string.IsNullOrWhiteSpace(instructor?.FullName)
+            ? instructor.FullName.Trim()
+            : string.Empty;
 
     public static CertificateDto MapToDto(CertificateEntity c) => new()
     {
@@ -142,7 +178,7 @@ public class GetCertificateService
         LearnerName = c.Enrollment?.Learner?.FullName ?? "Learner",
         CourseId = c.Enrollment?.CourseId ?? 0,
         CourseTitle = c.Enrollment?.Course?.Title ?? "Course",
-        InstructorName = c.Enrollment?.Course?.Instructor?.FullName ?? "Instructor",
+        InstructorName = ResolveInstructorName(c.Enrollment?.Course?.Instructor),
         CertificateCode = c.CertificateCode,
         IssuedAt = c.IssuedAt,
         CompletionPercentage = c.CompletionPercentage,

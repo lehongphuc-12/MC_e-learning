@@ -99,10 +99,12 @@ public class UpdateLessonProgressService
             await _progressRepository.AddAsync(progress);
         }
 
+        var videoAntiCheatEnabled = MC_BE.Features.Admin.Services.AdminStatsService.CurrentSettings.VideoAntiCheatEnabled;
+
         if (request.LastPositionSeconds.HasValue)
         {
             var requestedPos = Math.Max(0, request.LastPositionSeconds.Value);
-            if (lesson.LessonType == LessonType.VIDEO && !progress.IsCompleted)
+            if (videoAntiCheatEnabled && lesson.LessonType == LessonType.VIDEO && !progress.IsCompleted)
             {
                 var elapsedReal = isNew ? 15.0 : Math.Max(0, (now - progress.UpdatedAt).TotalSeconds);
                 var maxAllowedPos = progress.LastPositionSeconds + Math.Max(10, (int)Math.Ceiling(Math.Min(90, elapsedReal * 2.5)));
@@ -117,7 +119,7 @@ public class UpdateLessonProgressService
         if (request.TimeSpentSeconds.HasValue)
         {
             var requestedTime = Math.Max(0, request.TimeSpentSeconds.Value);
-            if (lesson.LessonType == LessonType.VIDEO)
+            if (videoAntiCheatEnabled && lesson.LessonType == LessonType.VIDEO)
             {
                 var elapsedReal = isNew ? 15.0 : Math.Max(0, (now - progress.UpdatedAt).TotalSeconds);
                 var maxAllowedDelta = Math.Max(5, (int)Math.Ceiling(Math.Min(60, elapsedReal * 2.5)));
@@ -133,7 +135,7 @@ public class UpdateLessonProgressService
 
         if (request.IsCompleted.HasValue)
         {
-            if (request.IsCompleted.Value && lesson.LessonType == LessonType.VIDEO && !progress.IsCompleted)
+            if (videoAntiCheatEnabled && request.IsCompleted.Value && lesson.LessonType == LessonType.VIDEO && !progress.IsCompleted)
             {
                 var minRequiredSeconds = lesson.DurationMinutes > 0
                     ? (int)Math.Floor(lesson.DurationMinutes * 60 * 0.85)

@@ -67,7 +67,7 @@ public abstract class SpeakingScriptServiceTestBase : IDisposable
             UpdateLoggerMock.Object,
             hubMock
         );
-        var getService = new GetSpeakingScriptService(ScriptRepository);
+        var getService = new GetSpeakingScriptService(ScriptRepository, DbContext);
 
         Service = new SpeakingScriptService(createService, updateService, getService);
     }
