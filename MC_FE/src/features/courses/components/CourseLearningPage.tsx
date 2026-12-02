@@ -73,6 +73,7 @@ import { LessonDiscussionTab } from './LessonDiscussionTab';
 import { Toast, ToastMessage } from '../../../components/common/Toast';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { lessonApi } from '../api/lessonApi';
+import { adminApi } from '../../admin/services/adminApi';
 import { remedialAssignmentApi, type RemedialAssignmentDto } from '../api/remedialAssignmentApi';
 import {
   getLearningHub,
@@ -1747,6 +1748,7 @@ export const CourseLearningPage: React.FC = () => {
   const attentionCheckpointsTriggeredRef = useRef<Record<number, Set<number>>>({});
   const [videoWatchProgress, setVideoWatchProgress] = useState<Record<number, number>>({});
   const [seekWarning, setSeekWarning] = useState<string | null>(null);
+  const [videoAntiCheatEnabled, setVideoAntiCheatEnabled] = useState<boolean>(true);
   const [playbackSupersededMessage, setPlaybackSupersededMessage] = useState<string | null>(null);
   const [attentionPrompt, setAttentionPrompt] = useState<{
     lessonId: number;
@@ -1782,10 +1784,28 @@ export const CourseLearningPage: React.FC = () => {
     return attentionThresholdsRef.current[lessonId];
   };
 
+  // Sync global video anti-cheat setting from admin system settings
+  useEffect(() => {
+    let active = true;
+    const loadSettings = () => {
+      void adminApi.getPublicSettings().then((s) => {
+        if (active && typeof s.videoAntiCheatEnabled === 'boolean') {
+          setVideoAntiCheatEnabled(s.videoAntiCheatEnabled);
+        }
+      });
+    };
+    loadSettings();
+    window.addEventListener('mseek_settings_changed', loadSettings);
+    return () => {
+      active = false;
+      window.removeEventListener('mseek_settings_changed', loadSettings);
+    };
+  }, []);
+
   // Pause video when learner switches tabs or minimizes browser on incomplete lessons
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (!document.hidden) return;
+      if (!videoAntiCheatEnabled || !document.hidden) return;
       const lessonId = activeLessonRef.current?.lessonId;
       if (!lessonId || isStaffView || completedLessonIds.includes(lessonId)) return;
 
@@ -1804,13 +1824,13 @@ export const CourseLearningPage: React.FC = () => {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isStaffView, completedLessonIds]);
+  }, [videoAntiCheatEnabled, isStaffView, completedLessonIds]);
 
   // Enforce single active playback session across tabs/devices via SignalR
   useEffect(() => {
     const hub = getLearningHub();
     const handlePlaybackSuperseded = (payload: PlaybackSupersededEvent) => {
-      if (isStaffView) return;
+      if (!videoAntiCheatEnabled || isStaffView) return;
       pauseActiveVideo();
       lastPlaybackRef.current = null;
       setPlaybackSupersededMessage(
@@ -1822,7 +1842,7 @@ export const CourseLearningPage: React.FC = () => {
     return () => {
       hub.off('PlaybackSuperseded', handlePlaybackSuperseded);
     };
-  }, [isStaffView]);
+  }, [videoAntiCheatEnabled, isStaffView]);
 
   const handleResumeOnThisTab = () => {
     setPlaybackSupersededMessage(null);
@@ -1868,12 +1888,20 @@ export const CourseLearningPage: React.FC = () => {
 
   const hasWatchedEnough = (lessonId: number, duration: number) => {
     if (!Number.isFinite(duration) || duration <= 0) return false;
-    if (isStaffView || completedLessonIds.includes(lessonId)) return true;
+    if (!videoAntiCheatEnabled || isStaffView || completedLessonIds.includes(lessonId)) return true;
     return (watchedSecondsRef.current[lessonId] || 0) >= duration * 0.9;
   };
 
   const recordActualPlayback = (lessonId: number, position: number, duration: number) => {
     if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(position)) return false;
+
+    if (!videoAntiCheatEnabled) {
+      const percent = Math.max(0, Math.min(100, Math.floor((position / duration) * 100)));
+      setVideoWatchProgress((prevState) =>
+        prevState[lessonId] === percent ? prevState : { ...prevState, [lessonId]: percent },
+      );
+      return position >= duration * 0.95;
+    }
 
     const now = performance.now();
     const prev = lastPlaybackRef.current;
@@ -1927,7 +1955,7 @@ export const CourseLearningPage: React.FC = () => {
   const handleVideoSeeking = (video: HTMLVideoElement) => {
     const lessonId = activeLessonRef.current?.lessonId;
     if (!lessonId) return;
-    if (isStaffView || completedLessonIds.includes(lessonId)) return;
+    if (!videoAntiCheatEnabled || isStaffView || completedLessonIds.includes(lessonId)) return;
 
     const maxAllowed = maxWatchedPositionRef.current[lessonId] || 0;
     if (video.currentTime > maxAllowed + 1.5) {
@@ -2460,7 +2488,7 @@ export const CourseLearningPage: React.FC = () => {
                         onContextMenu={(event) => event.preventDefault()}
                         autoPlay
                         onPlay={() => {
-                          if (!isStaffView && courseId && activeLesson?.lessonId) {
+                          if (videoAntiCheatEnabled && !isStaffView && courseId && activeLesson?.lessonId) {
                             setPlaybackSupersededMessage(null);
                             void registerActivePlayback(courseId, activeLesson.lessonId);
                           }
