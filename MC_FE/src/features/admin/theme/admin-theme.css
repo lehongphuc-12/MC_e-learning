@@ -236,6 +236,11 @@
 .admin-hub-root[data-admin-theme='light'] nav button.bg-blue-600\/15 {
   background-color: #EFF6FF !important;
   color: #1D4ED8 !important;
+  border-color: #BFDBFE !important;
+}
+
+.admin-hub-root[data-admin-theme='light'] .admin-kpi-strip {
+  background-color: var(--admin-border) !important;
 }
 
 /* Table Header & Row Polish in Light Mode */
