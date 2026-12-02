@@ -1,4 +1,3 @@
-
 import React, { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, CloudUpload, FileAudio2, FileImage, FileVideo2, Loader2, Sparkles, UploadCloud } from 'lucide-react';
 import { uploadQuizMedia } from '../api/quizMediaApi';
@@ -75,7 +74,7 @@ export const QuizMediaFileInput: React.FC<Props> = ({ mediaType, onUploaded }) =
   };
 
   return (
-    <div className="mt-3 w-full space-y-2.5">
+    <div className="mt-3 w-full space-y-2.5 max-md:min-w-0 max-md:max-w-full">
       <input
         ref={inputRef}
         type="file"
@@ -110,7 +109,7 @@ export const QuizMediaFileInput: React.FC<Props> = ({ mediaType, onUploaded }) =
           setDragging(false);
           if (!uploading) void handleFile(e.dataTransfer.files?.[0]);
         }}
-        className={`group relative isolate overflow-hidden rounded-2xl border border-dashed p-4 text-center outline-none transition-all duration-300 sm:p-5 ${
+        className={`group relative isolate overflow-hidden max-md:min-w-0 max-md:w-full max-md:!px-3 max-md:!py-4 rounded-2xl border border-dashed p-4 text-center outline-none transition-all duration-300 sm:p-5 ${
           uploading ? 'cursor-wait border-violet-200 bg-violet-50/60' :
           dragging ? 'cursor-pointer scale-[1.01] border-violet-500 bg-violet-100 shadow-lg shadow-violet-200/50' :
           'cursor-pointer border-violet-200 bg-gradient-to-br from-[#f8f7ff] via-white to-[#eff4ff] hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-xl hover:shadow-violet-100/60 focus-visible:ring-2 focus-visible:ring-violet-500'
@@ -119,7 +118,7 @@ export const QuizMediaFileInput: React.FC<Props> = ({ mediaType, onUploaded }) =
         <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-violet-200/35 blur-3xl transition-all duration-500 group-hover:bg-violet-300/50" />
         <div className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-blue-200/35 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col items-center">
+        <div className="relative z-10 flex flex-col items-center max-md:min-w-0">
           <div className="relative mb-3">
             {!uploading && <span className="absolute inset-0 rounded-2xl bg-violet-300/30 blur-xl transition-transform duration-500 group-hover:scale-125" />}
             <div className={`relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-200 transition-all duration-300 ${uploading ? '' : 'group-hover:-translate-y-1 group-hover:rotate-3 group-hover:shadow-violet-300/70'}`}>
@@ -129,14 +128,14 @@ export const QuizMediaFileInput: React.FC<Props> = ({ mediaType, onUploaded }) =
           </div>
 
           <div className="mb-1 flex items-center justify-center gap-1.5">
-            <h3 className="text-sm font-bold tracking-tight text-slate-800">
+            <h3 className="text-sm font-bold tracking-tight text-slate-800 max-md:text-base max-md:break-words">
               {uploading ? 'Đang tải lên Cloudinary...' : dragging ? 'Thả file vào đây' : `Tải lên ${current.label.toLowerCase()}`}
             </h3>
           </div>
 
-          <p className="max-w-sm text-xs leading-relaxed text-slate-500">{uploading ? 'Vui lòng đợi trong khi hệ thống xử lý tệp của bạn.' : current.description}</p>
+          <p className="max-w-sm text-xs leading-relaxed text-slate-500 max-md:text-sm max-md:break-words">{uploading ? 'Vui lòng đợi trong khi hệ thống xử lý tệp của bạn.' : current.description}</p>
 
-          <div className={`mt-3 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-300 ${
+          <div className={`mt-3 inline-flex items-center gap-2 rounded-xl max-md:w-full max-md:min-h-[44px] max-md:justify-center max-md:!text-sm px-4 py-2 text-xs font-bold transition-all duration-300 ${
             uploading ? 'bg-violet-100 text-violet-600' :
             'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-200 group-hover:shadow-lg group-hover:shadow-violet-300/60'
           }`}>
@@ -144,7 +143,7 @@ export const QuizMediaFileInput: React.FC<Props> = ({ mediaType, onUploaded }) =
             {uploading ? 'Đang xử lý...' : 'Chọn file từ máy tính'}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] text-slate-400 max-md:!text-xs max-md:text-slate-500">
             <span>{current.formats}</span>
             <span className="h-1 w-1 rounded-full bg-slate-300" />
             <span>Tối đa {limits[mediaType]}MB</span>
@@ -158,14 +157,14 @@ export const QuizMediaFileInput: React.FC<Props> = ({ mediaType, onUploaded }) =
       {uploadedName && !uploading && (
         <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-700 animate-[fadeUp_.3s_ease-out]">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span className="min-w-0 flex-1 truncate"><strong>Tải lên thành công!</strong> {uploadedName}</span>
+          <span className="min-w-0 flex-1 truncate max-md:!whitespace-normal max-md:!overflow-visible max-md:break-all max-md:text-sm"><strong>Tải lên thành công!</strong> {uploadedName}</span>
         </div>
       )}
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-xs text-red-600 animate-[fadeUp_.3s_ease-out]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
+          <span className="max-md:min-w-0 max-md:break-words max-md:text-sm">{error}</span>
         </div>
       )}
 

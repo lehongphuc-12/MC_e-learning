@@ -63,6 +63,28 @@ const MOTION_CSS = `
 .ph-layer      { position: fixed; inset: 0; z-index: 2147483000; }
 .ph-layer-soft { position: fixed; z-index: 2147483000; }
 
+/* Mobile only: preserve all desktop styles and payment logic. */
+@media (max-width: 767.98px) {
+  .ph-fade:has(> style) { min-width: 0; max-width: 100%; }
+  .ph-fade:has(> style) > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ph-fade:has(> style) > .grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .ph-fade:has(> style) > .grid > div > div:last-child { min-width: 0; }
+  .ph-noscroll { touch-action: pan-x; }
+  .ph-noscroll > button > span { min-height: 0 !important; }
+  .ph-noscroll > button { min-height: 44px; }
+  .ph-fade:has(> style) li > button { grid-template-columns: 44px minmax(0, 1fr); }
+  .ph-fade:has(> style) li > button > div:last-child > div { min-width: 0; overflow-wrap: anywhere; }
+  .ph-layer { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .ph-layer > div { flex-shrink: 0; max-width: 100%; }
+  .ph-layer .divide-y > div { flex-direction: column; align-items: stretch; gap: 4px; }
+  .ph-layer .divide-y > div > span:last-child { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+  .ph-layer-soft .ph-toast { width: 100%; max-width: 100%; }
+}
+@media (max-width: 359.98px) {
+  .ph-fade:has(> style) > .grid { grid-template-columns: minmax(0, 1fr); }
+  .ph-fade:has(> style) > .grid > div { grid-column: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ph-rise, .ph-fade, .ph-fade-out, .ph-pop, .ph-pop-out, .ph-step, .ph-grow,
   .ph-toast, .ph-skel, .ph-sheen, .ph-flash, .animate-ping, .animate-pulse {
@@ -966,7 +988,14 @@ export const PurchaseHistoryTab: React.FC = () => {
                   <DetailRow label="Ngày mua">{formatDateTime(selectedPayment.createdAt)}</DetailRow>
                 </div>
 
-                {selectedStatus !== 'REFUNDED' && (
+                {selectedStatus === 'SUCCESS' && (
+                  <div className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-slate-800">
+                    <p>Mua nhầm hoặc chưa học? Gửi yêu cầu để Admin kiểm tra điều kiện hoàn tiền.</p>
+                    <a className="block py-2 text-center font-semibold text-blue-700 underline" href={`/my-support?paymentId=${selectedPayment.paymentId}&intent=refund`}>Yêu cầu hoàn tiền</a>
+                  </div>
+                )}
+                {selectedStatus !== 'REFUNDED' &&
+                  !(selectedStatus === 'SUCCESS' && String(selectedPayment.enrollmentStatus ?? '').trim().toUpperCase() === 'ACTIVE') && (
                   <div className="mb-3 space-y-2 rounded-xl bg-blue-50 p-3 text-sm text-slate-800">
                     <p>Nếu đã chuyển tiền nhưng chưa nhận khóa học, không thanh toán lại. Hệ thống sẽ đối soát giao dịch đang chờ.</p>
                     <button disabled={recoveryBusy} onClick={() => void reconcileSelected()} className="w-full rounded-lg bg-blue-600 p-2 font-semibold text-white disabled:opacity-50 max-md:min-h-[44px]">{recoveryBusy ? 'Đang đối soát…' : 'Kiểm tra lại giao dịch'}</button>
