@@ -3,10 +3,6 @@ import { Routes, Route, useNavigate, useSearchParams, useLocation, Navigate } fr
 import { ScreenType, Course, User } from '../types';
 import { CourseCatalogScreen } from '../features/courses/components/CourseCatalogScreen';
 import { CourseDetailScreen } from '../features/courses/components/CourseDetailScreen';
-import { LoginScreen } from '../features/auth/components/LoginScreen';
-import { RegisterScreen } from '../features/auth/components/RegisterScreen';
-import { ForgotPasswordScreen } from '../features/auth/components/ForgotPasswordScreen';
-import { ResetPasswordScreen } from '../features/auth/components/ResetPasswordScreen';
 import { ProfileScreen } from '../features/profile/components/ProfileScreen';
 import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage';
 // FE:03 Course Management imports
@@ -40,6 +36,7 @@ import { renderProfileRoutes } from '../features/profile/routes';
 import { renderAdminRoutes } from '../features/admin/routes';
 import { renderPaymentRoutes } from '../features/payment/routes';
 import { renderForumRoutes } from '../features/forum/routes';
+import { MySupportRequestsPage } from '../features/support/MySupportRequestsPage';
 
 interface AppRouterProps {
   selectedCourse: Course | null;
@@ -289,6 +286,8 @@ export const AppRouter: React.FC<AppRouterProps> = ({
         onToast,
       })}
 
+      <Route path="/my-support" element={<ProtectedRoute user={user}>{withMainLayout(<MySupportRequestsPage />)}</ProtectedRoute>} />
+
       <Route path="/learning-history" element={<ProtectedRoute user={user}>{withMainLayout(<LearningHistoryPage />)}</ProtectedRoute>} />
 
       {/* ── FE:03 Instructor Course Management Routes ────────────────────── */}
@@ -332,6 +331,10 @@ export const AppRouter: React.FC<AppRouterProps> = ({
         path="/courses/:courseId/lessons/:lessonId/ai-practice"
         element={<ProtectedRoute user={user}><AIPracticePage /></ProtectedRoute>}
       />
+      <Route
+        path="/courses/:courseId/scripts/:scriptId/ai-practice"
+        element={<ProtectedRoute user={user}><AIPracticePage /></ProtectedRoute>}
+      />
 <Route
         path="/courses/:id/learn"
         element={
@@ -359,57 +362,6 @@ export const AppRouter: React.FC<AppRouterProps> = ({
       <Route
         path="/verify-certificate"
         element={<CertificateVerifyScreen />}
-      />
-      <Route
-        path="/login"
-        element={
-          <LoginScreen
-            onNavigate={handleNavigate}
-            onLoginSuccess={(userObj, token) => {
-              onLoginSuccess(userObj, token);
-              if (userObj.roleName === 'Admin' || userObj.role === 'admin') {
-                navigate('/admin');
-              } else if (userObj.roleName === 'Instructor' || userObj.role === 'instructor') {
-                // Instructors go directly to their instructor dashboard
-                navigate('/instructor');
-              } else {
-                navigate('/courses');
-              }
-            }}
-            onToast={onToast}
-          />
-        }
-      />
-      <Route
-        path="/register"
-        element={
-          <RegisterScreen
-            onNavigate={handleNavigate}
-            onRegisterSuccess={(userObj) => {
-              onRegisterSuccess(userObj);
-              navigate('/login');
-            }}
-            onToast={onToast}
-          />
-        }
-      />
-      <Route
-        path="/forgot-password"
-        element={
-          <ForgotPasswordScreen
-            onNavigate={handleNavigate}
-            onToast={onToast}
-          />
-        }
-      />
-      <Route
-        path="/reset-password"
-        element={
-          <ResetPasswordScreen
-            onNavigate={handleNavigate}
-            onToast={onToast}
-          />
-        }
       />
       <Route
         path="/ai-voice-coach"

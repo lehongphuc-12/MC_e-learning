@@ -35,15 +35,20 @@ public sealed class AIPracticeController : ControllerBase
 
     [HttpPost("free"), RequestSizeLimit(MaxBytes + 65536)]
     public Task<IActionResult> Free([FromForm] AIPracticeUploadRequest request, CancellationToken ct)
-        => Create(request, null, null, ct);
+        => Create(request, null, null, null, ct);
 
     [HttpPost("courses/{courseId:int}/lessons/{lessonId:int}"), RequestSizeLimit(MaxBytes + 65536)]
     public Task<IActionResult> Course(int courseId, int lessonId,
         [FromForm] AIPracticeUploadRequest request, CancellationToken ct)
-        => Create(request, courseId, lessonId, ct);
+        => Create(request, courseId, lessonId, null, ct);
+
+    [HttpPost("courses/{courseId:int}/scripts/{scriptId:int}"), RequestSizeLimit(MaxBytes + 65536)]
+    public Task<IActionResult> CourseScript(int courseId, int scriptId,
+        [FromForm] AIPracticeUploadRequest request, CancellationToken ct)
+        => Create(request, courseId, null, scriptId, ct);
 
     private async Task<IActionResult> Create(AIPracticeUploadRequest request,
-        int? courseId, int? lessonId, CancellationToken ct)
+        int? courseId, int? lessonId, int? scriptId, CancellationToken ct)
     {
         if (UserId <= 0) return Unauthorized();
         // Free practice belongs to AI Voice Journey and requires at least one active AI entitlement.
@@ -57,12 +62,23 @@ public sealed class AIPracticeController : ControllerBase
             return BadRequest(new { message = "Chỉ hỗ trợ WAV/FLAC. Âm thanh phải phù hợp định dạng V4-B." });
         if (courseId.HasValue)
         {
-            var lesson = await _db.Lessons.AsNoTracking().FirstOrDefaultAsync(
-                x => x.LessonId == lessonId && x.CourseId == courseId, ct);
-            if (lesson == null || !string.Equals(lesson.LessonType.ToString(), "ASSIGNMENT", StringComparison.OrdinalIgnoreCase))
-                return NotFound(new { message = "Không tìm thấy bài tập phù hợp." });
-            if (!string.Equals(lesson.Status.ToString(), "ACTIVE", StringComparison.OrdinalIgnoreCase))
-                return NotFound(new { message = "Bài học chưa được kích hoạt." });
+            if (scriptId.HasValue)
+            {
+                var script = await _db.SpeakingScripts.AsNoTracking().FirstOrDefaultAsync(
+                    x => x.ScriptId == scriptId && x.CourseId == courseId, ct);
+                if (script == null)
+                    return NotFound(new { message = "Không tìm thấy bài tập nói phù hợp." });
+                lessonId ??= script.LessonId;
+            }
+            else
+            {
+                var lesson = await _db.Lessons.AsNoTracking().FirstOrDefaultAsync(
+                    x => x.LessonId == lessonId && x.CourseId == courseId, ct);
+                if (lesson == null || !string.Equals(lesson.LessonType.ToString(), "ASSIGNMENT", StringComparison.OrdinalIgnoreCase))
+                    return NotFound(new { message = "Không tìm thấy bài tập phù hợp." });
+                if (!string.Equals(lesson.Status.ToString(), "ACTIVE", StringComparison.OrdinalIgnoreCase))
+                    return NotFound(new { message = "Bài học chưa được kích hoạt." });
+            }
             var enrolled = await _db.Enrollments.AsNoTracking().AnyAsync(
                 x => x.LearnerId == UserId && x.CourseId == courseId &&
                      x.Status == "ACTIVE" &&

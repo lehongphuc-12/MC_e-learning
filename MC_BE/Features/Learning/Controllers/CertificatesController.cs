@@ -41,21 +41,22 @@ public class CertificatesController : ControllerBase
 
     [HttpGet("course/{courseId:int}")]
     [Authorize]
-    public async Task<ActionResult<ApiResponse<CertificateDto>>> GetCertificateByCourse(int courseId)
+    public async Task<ActionResult<ApiResponse<CertificateDto?>>> GetCertificateByCourse(int courseId)
     {
         var learnerId = GetCurrentUserId();
         if (learnerId == null)
         {
-            return Unauthorized(ApiResponse<CertificateDto>.FailureResponse("Unauthorized."));
+            return Unauthorized(ApiResponse<CertificateDto?>.FailureResponse("Unauthorized."));
         }
 
         var cert = await _certificateService.GetCertificateByCourseAsync(learnerId.Value, courseId);
         if (cert == null)
         {
-            return NotFound(ApiResponse<CertificateDto>.FailureResponse("Certificate not found for this course."));
+            // Trả về 200 OK với Data = null khi học viên chưa đủ điều kiện / chưa có chứng chỉ để tránh spam lỗi 404 trên trình duyệt
+            return Ok(ApiResponse<CertificateDto?>.SuccessResponse(null, "Chưa có chứng chỉ cho khóa học này."));
         }
 
-        return Ok(ApiResponse<CertificateDto>.SuccessResponse(cert, "Certificate retrieved successfully."));
+        return Ok(ApiResponse<CertificateDto?>.SuccessResponse(cert, "Certificate retrieved successfully."));
     }
 
     [HttpGet("{certificateId:int}")]

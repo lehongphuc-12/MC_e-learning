@@ -215,4 +215,83 @@ public class CourseRecommendationServiceTests
         Assert.True(course.SkillGapScore >= 0.5);
         Assert.Contains("Giúp cải thiện kỹ năng", course.RecommendationReason);
     }
+
+    [Fact]
+    public async Task GetRecommendations_ExcludesAllEnrolledCourses_RegardlessOfStatus()
+    {
+        // Arrange
+        int userId = 400;
+        var instructor = new User
+        {
+            UserId = 4,
+            FullName = "HLV Nam",
+            Email = "nam@test.com",
+            Status = "ACTIVE",
+            RoleId = 2
+        };
+        _context.Users.Add(instructor);
+
+        var cat = new Category { CategoryId = 4, CategoryName = "MC Hoạt Náo" };
+        _context.Categories.Add(cat);
+
+        var courses = new[]
+        {
+            new Course { CourseId = 401, CategoryId = 4, Category = cat, InstructorId = 4, Instructor = instructor, Title = "Khóa Đang Học", Slug = "khoa-dang-hoc", Level = CourseLevel.BEGINNER, Status = CourseStatus.PUBLISHED },
+            new Course { CourseId = 402, CategoryId = 4, Category = cat, InstructorId = 4, Instructor = instructor, Title = "Khóa Hoàn Thành", Slug = "khoa-hoan-thanh", Level = CourseLevel.INTERMEDIATE, Status = CourseStatus.PUBLISHED },
+            new Course { CourseId = 403, CategoryId = 4, Category = cat, InstructorId = 4, Instructor = instructor, Title = "Khóa Hết Hạn", Slug = "khoa-het-han", Level = CourseLevel.ADVANCED, Status = CourseStatus.PUBLISHED },
+            new Course { CourseId = 404, CategoryId = 4, Category = cat, InstructorId = 4, Instructor = instructor, Title = "Khóa Chưa Mua", Slug = "khoa-chua-mua", Level = CourseLevel.BEGINNER, Status = CourseStatus.PUBLISHED }
+        };
+        _context.Courses.AddRange(courses);
+
+        _context.Enrollments.AddRange(
+            new Enrollment { LearnerId = userId, CourseId = 401, Status = "ACTIVE", CompletionPercentage = 30m },
+            new Enrollment { LearnerId = userId, CourseId = 402, Status = "COMPLETED", CompletionPercentage = 100m },
+            new Enrollment { LearnerId = userId, CourseId = 403, Status = "EXPIRED", CompletionPercentage = 50m }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetTopRecommendationsAsync(userId, top: 10);
+
+        // Assert: Chỉ trả về khóa 404 chưa sở hữu
+        Assert.Single(result);
+        Assert.Equal(404, result[0].CourseId);
+    }
+
+    [Fact]
+    public async Task GetRecommendations_WhenUserOwnsAllCourses_ReturnsEmptyListWithoutFallback()
+    {
+        // Arrange
+        int userId = 500;
+        var instructor = new User
+        {
+            UserId = 5,
+            FullName = "HLV Lan",
+            Email = "lan@test.com",
+            Status = "ACTIVE",
+            RoleId = 2
+        };
+        _context.Users.Add(instructor);
+
+        var cat = new Category { CategoryId = 5, CategoryName = "MC Sự Kiện" };
+        _context.Categories.Add(cat);
+
+        _context.Courses.AddRange(
+            new Course { CourseId = 501, CategoryId = 5, Category = cat, InstructorId = 5, Instructor = instructor, Title = "Khóa 1", Slug = "khoa-1", Status = CourseStatus.PUBLISHED },
+            new Course { CourseId = 502, CategoryId = 5, Category = cat, InstructorId = 5, Instructor = instructor, Title = "Khóa 2", Slug = "khoa-2", Status = CourseStatus.PUBLISHED }
+        );
+
+        _context.Enrollments.AddRange(
+            new Enrollment { LearnerId = userId, CourseId = 501, Status = "ACTIVE", CompletionPercentage = 40m },
+            new Enrollment { LearnerId = userId, CourseId = 502, Status = "COMPLETED", CompletionPercentage = 100m }
+        );
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetRecommendationsAsync(userId, limit: 10);
+
+        // Assert: Trả về danh sách rỗng, tuyệt đối không fallback về khóa đã mua
+        Assert.NotNull(result);
+        Assert.Empty(result.Courses);
+    }
 }

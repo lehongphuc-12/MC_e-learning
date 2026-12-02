@@ -18,11 +18,17 @@ import {
   Mic2,
   MessageSquare,
   Clock3,
+  Activity,
+  Headset,
+  Server,
 } from 'lucide-react';
 
 import { AdminTabType } from '../types/adminTypes';
 import { User } from '../../../types';
 import VoiceCoachAdminPage from '../../voiceJourney/voiceCoachAdminPage';
+import { AdminThemeProvider } from '../theme/AdminThemeContext';
+import { AdminThemeToggle } from '../theme/AdminThemeToggle';
+import { useAdminTheme } from '../theme/useAdminTheme';
 
 interface AdminLayoutProps {
   activeTab: AdminTabType;
@@ -36,7 +42,13 @@ interface AdminLayoutProps {
 
 type CourseSubTab = 'mc' | 'ai-voice';
 
-export const AdminLayout: React.FC<AdminLayoutProps> = ({
+export const AdminLayout: React.FC<AdminLayoutProps> = (props) => (
+  <AdminThemeProvider>
+    <AdminLayoutInner {...props} />
+  </AdminThemeProvider>
+);
+
+const AdminLayoutInner: React.FC<AdminLayoutProps> = ({
   activeTab,
   onTabChange,
   currentUser,
@@ -45,6 +57,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   pendingApprovalsCount = 0,
   children,
 }) => {
+  const { theme } = useAdminTheme();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [courseSubTab, setCourseSubTab] = useState<CourseSubTab>('mc');
 
@@ -104,10 +117,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       icon: Clock3,
       badge: null,
     },
+    { id: 'support-requests' as AdminTabType, label: 'Yêu cầu hỗ trợ', icon: Headset, badge: null },
+    { id: 'activity-logs' as AdminTabType, label: 'Nhật ký hoạt động', icon: Activity, badge: null },
+    { id: 'monitoring' as AdminTabType, label: 'Giám Sát Hệ Thống', icon: Server, badge: null },
   ];
 
   return (
-    <div className="h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white overflow-hidden">
+    <div
+      data-admin-theme={theme}
+      className="admin-hub-root h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white overflow-hidden"
+    >
       {/* Top Header Navigation */}
       <header className="h-16 shrink-0 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 lg:px-6">
         {/* Brand & Toggle Sidebar */}
@@ -161,6 +180,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
         {/* Header Right Actions */}
         <div className="flex items-center space-x-3">
+          <AdminThemeToggle />
+
           <button
             type="button"
             onClick={onNavigateHome}
@@ -212,7 +233,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         <aside
           className={`${
             sidebarCollapsed ? 'w-16' : 'w-64'
-          } border-r border-slate-800 bg-slate-900/50 backdrop-blur-md flex flex-col justify-between transition-all duration-200 shrink-0`}
+          } border-r border-slate-800 bg-slate-900/50 backdrop-blur-md flex flex-col justify-between overflow-y-auto transition-all duration-200 shrink-0`}
         >
           <div className="p-3 space-y-1">
             <div className="px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -260,7 +281,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
           {/* Sidebar Footer Badge */}
           {!sidebarCollapsed && (
-            <div className="p-4 m-3 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-800 text-xs text-slate-400 space-y-2">
+            <div className="p-4 m-3 shrink-0 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-slate-800 text-xs text-slate-400 space-y-2">
               <div className="flex items-center space-x-2 text-blue-400 font-semibold">
                 <ShieldAlert className="w-4 h-4" />
                 <span>Quyền Hạn Cao Nhất</span>

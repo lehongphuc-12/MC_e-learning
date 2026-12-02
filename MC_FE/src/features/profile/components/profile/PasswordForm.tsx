@@ -1,4 +1,4 @@
-import { Check, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { Check, Eye, EyeOff, KeyRound, Loader2, Lock } from 'lucide-react';
 import React, { useState } from 'react';
 import { useChangePasswordMutation } from '../../hooks/useProfileQueries';
 
@@ -8,7 +8,11 @@ interface PasswordFormProps {
   onSaveError: (message: string) => void;
 }
 
-export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSaveSuccess, onSaveError }) => {
+export const PasswordForm: React.FC<PasswordFormProps> = ({
+  isGoogleLogin,
+  onSaveSuccess,
+  onSaveError,
+}) => {
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -19,19 +23,23 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSav
 
   const changePasswordMutation = useChangePasswordMutation();
 
-  const getPasswordScore = () => {
-    if (!newPassword) return 0;
-    let score = 0;
-    if (newPassword.length >= 8) score += 25;
-    if (/[A-Z]/.test(newPassword)) score += 25;
-    if (/[0-9]/.test(newPassword)) score += 25;
-    if (/[^A-Za-z0-9]/.test(newPassword)) score += 25;
-    return score;
+  const checks = {
+    minLength: newPassword.length >= 8,
+    hasUpper: /[A-Z]/.test(newPassword),
+    hasNumber: /[0-9]/.test(newPassword),
+    hasSpecial: /[^A-Za-z0-9]/.test(newPassword),
   };
 
-  const score = getPasswordScore();
+  const score =
+    (checks.minLength ? 25 : 0) +
+    (checks.hasUpper ? 25 : 0) +
+    (checks.hasNumber ? 25 : 0) +
+    (checks.hasSpecial ? 25 : 0);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const confirmMismatch =
+    confirmPassword.length > 0 && newPassword !== confirmPassword;
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!isGoogleLogin && !oldPassword) {
@@ -63,13 +71,15 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSav
             setNewPassword('');
             setConfirmPassword('');
           } else {
-            const msg = res.message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại.';
-            onSaveError(msg);
+            onSaveError(
+              res.message || 'Đổi mật khẩu thất bại. Vui lòng kiểm tra lại.'
+            );
           }
         },
         onError: (err: any) => {
-          const msg = err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại sau.';
-          onSaveError(msg);
+          onSaveError(
+            err.message || 'Lỗi kết nối máy chủ. Vui lòng thử lại sau.'
+          );
         },
       }
     );
@@ -78,46 +88,48 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSav
   const isLoading = changePasswordMutation.isPending;
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 sm:p-8 space-y-6">
-      <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-blue-600" />
-            Đổi mật khẩu & Bảo mật
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">Cập nhật mật khẩu để bảo vệ tài khoản MSEEK của bạn.</p>
-        </div>
-        <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-xs font-semibold flex items-center gap-1.5 border border-emerald-100">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          SSL Encrypted
-        </span>
+    <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 space-y-6">
+      <div className="border-b border-slate-100 pb-5">
+        <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2.5">
+          <KeyRound className="w-5 h-5 text-blue-600" />
+          <span>Mật khẩu & Bảo mật</span>
+        </h2>
+        <p className="text-sm text-slate-500 mt-1">
+          Cập nhật mật khẩu định kỳ để bảo vệ tài khoản MSEEK của bạn.
+        </p>
       </div>
 
       {isGoogleLogin && (
-        <div className="p-4 bg-blue-50 border border-blue-100 text-blue-800 rounded-2xl text-xs space-y-1">
-          <p className="font-bold">Tài khoản Google Login</p>
-          <p>Tài khoản này được tạo qua Google. Bạn không cần nhập mật khẩu cũ để tạo mật khẩu mới.</p>
+        <div className="p-4 bg-blue-50 border border-blue-200/80 text-blue-900 rounded-xl text-xs space-y-1">
+          <p className="font-semibold">Tài khoản liên kết Google</p>
+          <p className="text-blue-800">
+            Tài khoản này được tạo qua Google. Bạn có thể tạo mật khẩu mới mà không cần nhập mật khẩu cũ.
+          </p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5 max-w-xl">
         {!isGoogleLogin && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700">Mật khẩu hiện tại</label>
+            <label htmlFor="old-password" className="block text-xs font-semibold text-slate-700">
+              Mật khẩu hiện tại
+            </label>
             <div className="relative">
               <input
+                id="old-password"
                 type={showOld ? 'text' : 'password'}
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Nhập mật khẩu hiện tại"
                 required
-                className="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all"
+                className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors"
               />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <button
                 type="button"
-                onClick={() => setShowOld(!showOld)}
-                className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                onClick={() => setShowOld((prev) => !prev)}
+                aria-label={showOld ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'}
+                className="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 {showOld ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -126,41 +138,62 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSav
         )}
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700">Mật khẩu mới</label>
+          <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700">
+            Mật khẩu mới
+          </label>
           <div className="relative">
             <input
+              id="new-password"
               type={showNew ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Nhập ít nhất 6 ký tự"
+              placeholder="Nhập tối thiểu 6 ký tự"
               required
               minLength={6}
-              className="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all"
+              className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors"
             />
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             <button
               type="button"
-              onClick={() => setShowNew(!showNew)}
-              className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+              onClick={() => setShowNew((prev) => !prev)}
+              aria-label={showNew ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'}
+              className="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
 
           {newPassword && (
-            <div className="pt-2 space-y-1.5">
-              <div className="flex gap-1 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className="pt-2 space-y-2">
+              <div className="flex gap-1.5 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    score <= 25 ? 'bg-rose-500' : score <= 50 ? 'bg-amber-500' : score <= 75 ? 'bg-blue-500' : 'bg-emerald-500'
+                    score <= 25
+                      ? 'bg-rose-500'
+                      : score <= 50
+                      ? 'bg-amber-500'
+                      : score <= 75
+                      ? 'bg-blue-500'
+                      : 'bg-emerald-500'
                   }`}
                   style={{ width: `${score}%` }}
                 />
               </div>
-              <div className="flex justify-between items-center text-[10px] text-slate-400">
-                <span>Độ mạnh mật khẩu</span>
-                <span className="font-bold text-slate-700">
-                  {score <= 25 ? 'Yếu' : score <= 50 ? 'Trung bình' : score <= 75 ? 'Khá' : 'Cực mạnh'}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span>
+                  Độ mạnh:{' '}
+                  <strong className="text-slate-800">
+                    {score <= 25
+                      ? 'Yếu'
+                      : score <= 50
+                      ? 'Trung bình'
+                      : score <= 75
+                      ? 'Khá'
+                      : 'Mạnh'}
+                  </strong>
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  Nên gồm ≥8 ký tự, chữ hoa, số và ký tự đặc biệt
                 </span>
               </div>
             </div>
@@ -168,36 +201,53 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSav
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700">Xác nhận mật khẩu mới</label>
+          <label htmlFor="confirm-password" className="block text-xs font-semibold text-slate-700">
+            Xác nhận mật khẩu mới
+          </label>
           <div className="relative">
             <input
+              id="confirm-password"
               type={showConfirm ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Nhập lại mật khẩu mới"
               required
               minLength={6}
-              className="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all"
+              aria-invalid={confirmMismatch}
+              className={`w-full pl-10 pr-10 py-2.5 bg-white border rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors ${
+                confirmMismatch
+                  ? 'border-rose-400 focus:ring-rose-500/20 focus:border-rose-500'
+                  : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-600'
+              }`}
             />
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             <button
               type="button"
-              onClick={() => setShowConfirm(!showConfirm)}
-              className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+              onClick={() => setShowConfirm((prev) => !prev)}
+              aria-label={showConfirm ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'}
+              className="absolute right-3 top-2.5 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
+          {confirmMismatch && (
+            <p className="text-xs text-rose-600 font-medium">
+              Mật khẩu xác nhận chưa khớp với mật khẩu mới.
+            </p>
+          )}
         </div>
 
         <div className="pt-2">
           <button
             type="submit"
-            disabled={isLoading}
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            disabled={isLoading || confirmMismatch}
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl shadow-xs transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {isLoading ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Đang cập nhật...</span>
+              </>
             ) : (
               <>
                 <Check className="w-4 h-4" />
@@ -207,6 +257,6 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({ isGoogleLogin, onSav
           </button>
         </div>
       </form>
-    </div>
+    </section>
   );
 };

@@ -53,6 +53,11 @@ public class SpeakingScript
     [Column("ScriptType")]
     public SpeakingScriptType ScriptType { get; set; } = SpeakingScriptType.Scripted;
 
+    [Required]
+    [MaxLength(20)]
+    [Column("SubmissionFormat")]
+    public string SubmissionFormat { get; set; } = "Audio";
+
     [Column("PromptContent")]
     public string? PromptContent { get; set; }
 

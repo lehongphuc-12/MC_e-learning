@@ -2,6 +2,20 @@ export type SpeakingLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
 export type SpeakingScriptType = 'Scripted' | 'OpenPrompt' | 1 | 2;
 
+export type SpeakingSubmissionFormat = 'Audio' | 'Video' | 'Both';
+
+export function isVideoMediaUrl(url?: string | null, submissionFormat?: string | null): boolean {
+  if (!url) return false;
+  const cleanUrl = url.split('?')[0].toLowerCase();
+  if (/\.(mp4|mov|avi|mkv|m4v)$/.test(cleanUrl)) {
+    return true;
+  }
+  if (/\.webm$/.test(cleanUrl) && submissionFormat === 'Video') {
+    return true;
+  }
+  return false;
+}
+
 export type SpeakingScriptStatus = 'DRAFT' | 'PUBLISHED';
 
 export type SpeakingScope = 'LESSON' | 'CHAPTER' | 'FINAL';
@@ -47,6 +61,7 @@ export interface SaveLevelDto {
 export interface SaveScriptRequest {
   title: string;
   scriptType?: SpeakingScriptType;
+  submissionFormat?: SpeakingSubmissionFormat;
   promptContent?: string | null;
   structureHints?: string | null;
   targetDurationSeconds?: number | null;
@@ -68,6 +83,7 @@ export interface SaveScriptRequest {
 export interface CreateSpeakingScriptRequest {
   courseId: number;
   scriptType?: SpeakingScriptType;
+  submissionFormat?: SpeakingSubmissionFormat;
   promptContent?: string | null;
   structureHints?: string | null;
   targetDurationSeconds?: number | null;
@@ -90,6 +106,7 @@ export interface CreateSpeakingScriptRequest {
 export interface UpdateSpeakingScriptRequest {
   courseId?: number;
   scriptType?: SpeakingScriptType;
+  submissionFormat?: SpeakingSubmissionFormat;
   promptContent?: string | null;
   structureHints?: string | null;
   targetDurationSeconds?: number | null;
@@ -130,6 +147,7 @@ export interface SpeakingScriptDto {
   courseTitle: string;
   scope: SpeakingScope;
   scriptType?: SpeakingScriptType;
+  submissionFormat?: SpeakingSubmissionFormat;
   promptContent?: string | null;
   structureHints?: string | null;
   targetDurationSeconds?: number | null;

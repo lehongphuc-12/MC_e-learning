@@ -1,0 +1,85 @@
+erDiagram
+    ADMIN["<<actor>> ADMIN"]
+    INSTRUCTOR["<<actor>> INSTRUCTOR"]
+    LEARNER["<<actor>> LEARNER"]
+    VNPAY["<<external system>> VNPAY"]
+    AI_VOICE_COACH["<<external system>> AI_VOICE_COACH"]
+
+    %% 1. He thong & Nguoi dung
+    USER ||--o| ROLE : "belongs_to"
+    USER ||--|| ADMIN : "is_a"
+    USER ||--|| INSTRUCTOR : "is_a"
+    USER ||--|| LEARNER : "is_a"
+    USER ||--o| USER_LEARNING_PREFERENCES : "has"
+
+    %% 2. Vai tro Instructor (teach & create)
+    INSTRUCTOR ||--o{ COURSE : "teaches"
+    INSTRUCTOR ||--o{ MODULE : "creates"
+    INSTRUCTOR ||--o{ LESSON : "creates"
+    INSTRUCTOR ||--o{ COURSE_MATERIAL : "uploads"
+    INSTRUCTOR ||--o{ QUIZ : "creates"
+    INSTRUCTOR ||--o{ SPEAKING_SCRIPT : "creates"
+    INSTRUCTOR ||--o{ REMEDIAL_ASSIGNMENT : "assigns"
+
+    %% 3. Cau truc Khoa hoc & Hoc tap
+    CATEGORY ||--o{ COURSE : "categorizes"
+    ADMIN ||--o{ COURSE : "approves"
+    COURSE ||--o{ MODULE : "contains"
+    MODULE ||--o{ LESSON : "contains"
+    COURSE ||--o{ COURSE_MATERIAL : "includes"
+    LESSON ||--o{ COURSE_MATERIAL : "includes"
+    LEARNER ||--o{ ENROLLMENT : "enrolls_in"
+    COURSE ||--o{ ENROLLMENT : "has_enrollments"
+    ENROLLMENT ||--o{ LESSON_PROGRESS : "tracks"
+    LESSON ||--o{ LESSON_PROGRESS : "applies_to"
+    ENROLLMENT ||--o| CERTIFICATE : "earns"
+
+    %% 4. Luyen noi MC & Bai tap bo tro
+    COURSE ||--o{ SPEAKING_SCRIPT : "has"
+    MODULE ||--o{ SPEAKING_SCRIPT : "has"
+    LESSON ||--o{ SPEAKING_SCRIPT : "has"
+    SPEAKING_SCRIPT ||--o{ SPEAKING_RUBRIC_CRITERION : "has_criteria"
+    LEARNER ||--o{ SPEAKING_SUBMISSION : "submits"
+    SPEAKING_SCRIPT ||--o{ SPEAKING_SUBMISSION : "receives"
+    INSTRUCTOR ||--o{ SPEAKING_SUBMISSION : "grades"
+    COURSE ||--o{ REMEDIAL_ASSIGNMENT : "has"
+    REMEDIAL_ASSIGNMENT ||--o{ REMEDIAL_ASSIGNMENT_RECIPIENT : "targets"
+    LEARNER ||--o{ REMEDIAL_ASSIGNMENT_RECIPIENT : "receives"
+
+    %% 5. Thanh toan
+    ENROLLMENT ||--o{ PAYMENT : "generates"
+    PAYMENT ||--o{ PAYMENT_TRANSACTION : "has_details"
+    VNPAY ||--o{ PAYMENT_TRANSACTION : "processes"
+
+    %% 6. Quiz & Danh gia
+    COURSE ||--o{ QUIZ : "has_quiz"
+    LESSON ||--o{ QUIZ : "has_quiz"
+    QUIZ ||--o{ QUESTION : "contains"
+    QUESTION ||--o{ CHOICE : "has_options"
+    LEARNER ||--o{ QUIZ_ATTEMPT : "attempts"
+    QUIZ ||--o{ QUIZ_ATTEMPT : "has_attempts"
+    QUIZ_ATTEMPT ||--o{ QUIZ_ANSWER : "records"
+    QUESTION ||--o{ QUIZ_ANSWER : "is_answered"
+    CHOICE ||--o{ QUIZ_ANSWER : "is_selected"
+
+    %% 7. AI Voice Coach & Lo trinh luyen giong
+    LEARNER ||--o{ AI_PRACTICE_SESSION : "practices"
+    AI_PRACTICE_SESSION ||--o{ AI_PRACTICE_FEEDBACK : "receives"
+    AI_VOICE_COACH ||--o{ AI_PRACTICE_FEEDBACK : "evaluates"
+    LEARNER ||--o{ VOICE_ROADMAP : "follows"
+    AI_VOICE_COACH ||--o{ VOICE_ROADMAP : "generates"
+    VOICE_ROADMAP ||--o{ VOICE_ROADMAP_ITEM : "contains"
+    LESSON ||--o{ VOICE_ROADMAP_ITEM : "recommended_in"
+
+    %% 8. Chat & Dien dan
+    USER ||--o{ CONVERSATION : "participates_in"
+    CONVERSATION ||--o{ CHAT_MESSAGE : "contains"
+    USER ||--o{ CHAT_MESSAGE : "sends"
+    FORUM_TOPIC ||--o{ FORUM_POST : "categorizes"
+    USER ||--o{ FORUM_POST : "creates"
+    FORUM_POST ||--o{ FORUM_COMMENT : "has"
+    USER ||--o{ FORUM_COMMENT : "posts"
+    FORUM_COMMENT ||--o{ FORUM_COMMENT : "replies_to"
+    USER ||--o{ FORUM_REACTION : "reacts"
+    FORUM_POST ||--o{ FORUM_REACTION : "receives"
+    FORUM_COMMENT ||--o{ FORUM_REACTION : "receives"

@@ -19,7 +19,12 @@ using MC_BE.Features.Users.Services.Interfaces;
 using MC_BE.Features.Learning.Repositories;
 using MC_BE.Features.Learning.Repositories.Interfaces;
 using MC_BE.Features.Learning.Services;
+using MC_BE.Features.Learning.Services.Certificate;
 using MC_BE.Features.Learning.Services.Interfaces;
+using MC_BE.Features.Learning.Services.Progress;
+using MC_BE.Features.Learning.Services.Speaking.Rubrics;
+using MC_BE.Features.Learning.Services.Speaking.Scripts;
+using MC_BE.Features.Learning.Services.Speaking.Submissions;
 using MC_BE.Features.Learning.Hubs;
 using MC_BE.Features.Chat.Hubs;
 using MC_BE.Features.Chat.Services;
@@ -157,6 +162,8 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IUserPreferenceService, UserPreferenceService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
+builder.Services.AddScoped<MC_BE.Features.Admin.Services.AdminOperationsService>();
+builder.Services.AddScoped<MC_BE.Features.Admin.Services.AdminActivityLogger>();
 
 // ============================================================
 // COURSE MANAGEMENT
@@ -199,10 +206,25 @@ builder.Services.AddScoped<IAdminForumService, AdminForumService>();
 // ============================================================
 // LEARNING / CERTIFICATION
 // ============================================================
+builder.Services.AddScoped<ICourseCompletionValidator, CourseCompletionValidator>();
+builder.Services.AddScoped<CheckCertificateEligibilityService>();
+builder.Services.AddScoped<GetCertificateService>();
+builder.Services.AddScoped<IssueCertificateService>();
 builder.Services.AddScoped<ICertificateService, CertificateService>();
+builder.Services.AddScoped<CalculateCourseProgressService>();
+builder.Services.AddScoped<UpdateLessonProgressService>();
+builder.Services.AddScoped<ICourseCompletionSummaryService, CourseCompletionSummaryService>();
+builder.Services.AddScoped<CourseCompletionSummaryService>();
 builder.Services.AddScoped<ILearningProgressService, LearningProgressService>();
 builder.Services.AddScoped<ILearningAccessService, LearningAccessService>();
 builder.Services.AddScoped<ISpeakingSubmissionRepository, SpeakingSubmissionRepository>();
+builder.Services.AddScoped<ManageGradingRubricService>();
+builder.Services.AddScoped<CreateSpeakingScriptService>();
+builder.Services.AddScoped<UpdateSpeakingScriptService>();
+builder.Services.AddScoped<GetSpeakingScriptService>();
+builder.Services.AddScoped<SubmitSpeakingAssignmentService>();
+builder.Services.AddScoped<GetSpeakingSubmissionsService>();
+builder.Services.AddScoped<GradeSpeakingSubmissionService>();
 builder.Services.AddScoped<ISpeakingSubmissionService, SpeakingSubmissionService>();
 builder.Services.AddScoped<IRemedialAssignmentService, RemedialAssignmentService>();
 builder.Services.AddScoped<ISpeakingScriptRepository, SpeakingScriptRepository>();
@@ -470,6 +492,7 @@ using (var scope = app.Services.CreateScope())
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""CourseID"" integer NOT NULL DEFAULT 0;
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""ModuleID"" integer;
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""Scope"" character varying(20) NOT NULL DEFAULT 'FINAL';
+            ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""SubmissionFormat"" character varying(20) NOT NULL DEFAULT 'Audio';
             ALTER TABLE IF EXISTS speaking_scripts ADD COLUMN IF NOT EXISTS ""PassingScore"" numeric(5,2) NOT NULL DEFAULT 80.00;
             ALTER TABLE IF EXISTS speaking_scripts ALTER COLUMN ""LessonID"" DROP NOT NULL;
             ALTER TABLE IF EXISTS speaking_submissions ADD COLUMN IF NOT EXISTS ""ScriptID"" integer;
