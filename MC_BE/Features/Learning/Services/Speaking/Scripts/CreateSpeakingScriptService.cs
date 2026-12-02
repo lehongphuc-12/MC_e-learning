@@ -72,6 +72,30 @@ public class CreateSpeakingScriptService
     {
         await SpeakingScriptSharedHelper.VerifyCourseOwnershipAsync(_context, request.CourseId, instructorId);
 
+        var targetModuleId = request.Scope is SpeakingScope.CHAPTER or SpeakingScope.LESSON
+            ? (request.ModuleId ?? request.ChapterId)
+            : null;
+
+        if (targetModuleId.HasValue)
+        {
+            var moduleBelongsToCourse = await _context.Modules
+                .AnyAsync(m => m.ModuleId == targetModuleId.Value && m.CourseId == request.CourseId);
+            if (!moduleBelongsToCourse)
+            {
+                throw new ArgumentException("Chương học không thuộc khóa học đã chọn.");
+            }
+        }
+
+        if (request.Scope == SpeakingScope.LESSON && request.LessonId.HasValue)
+        {
+            var lessonBelongsToCourse = await _context.Lessons
+                .AnyAsync(l => l.LessonId == request.LessonId.Value && l.CourseId == request.CourseId);
+            if (!lessonBelongsToCourse)
+            {
+                throw new ArgumentException("Bài học không thuộc khóa học đã chọn.");
+            }
+        }
+
         if (!request.IsRemedial && request.Scope == SpeakingScope.LESSON && request.LessonId.HasValue &&
             await _context.SpeakingScripts.AnyAsync(x => x.LessonId == request.LessonId && !x.IsRemedial))
         {
@@ -79,10 +103,6 @@ public class CreateSpeakingScriptService
         }
 
         SpeakingScriptSharedHelper.ValidateScriptContent(request.ScriptType, request.PromptContent, request.Levels?.Count ?? 0);
-
-        var targetModuleId = request.Scope is SpeakingScope.CHAPTER or SpeakingScope.LESSON
-            ? (request.ModuleId ?? request.ChapterId)
-            : null;
 
         var script = new SpeakingScript
         {

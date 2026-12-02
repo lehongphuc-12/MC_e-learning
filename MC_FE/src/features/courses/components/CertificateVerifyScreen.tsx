@@ -85,6 +85,12 @@ export const CertificateVerifyScreen: React.FC = () => {
                     <span className="text-slate-400">Khóa học:</span>
                     <span className="font-bold text-indigo-300">{verification.courseTitle}</span>
                   </div>
+                  {verification.instructorName && (
+                    <div className="flex justify-between py-1 border-b border-emerald-500/10">
+                      <span className="text-slate-400">Giảng viên hướng dẫn:</span>
+                      <span className="font-semibold text-amber-300">{verification.instructorName}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between py-1 border-b border-emerald-500/10">
                     <span className="text-slate-400">Mã chứng chỉ:</span>
                     <span className="font-mono font-bold text-amber-400">{verification.certificateCode}</span>

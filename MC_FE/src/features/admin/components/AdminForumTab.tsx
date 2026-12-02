@@ -1,4 +1,3 @@
-import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -18,8 +17,20 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { ForumPost, ForumReport, ForumTopic } from '../../forum/types/forumTypes';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { forumApi } from '../../forum/services/forumApi';
+import { ForumPost, ForumPostModeration, ForumReport, ForumTopic } from '../../forum/types/forumTypes';
+import { ForumAppealList } from './ForumAppealList';
+import { ForumAppealReviewModal } from './modals/ForumAppealReviewModal';
+import { ModerationActionModal, ModerationModalAction } from './modals/ModerationActionModal';
+
+type ModerationTarget =
+  | { kind: 'POST_STATUS'; postId: number; postTitle: string; action: 'HIDE' | 'DELETE' }
+  | { kind: 'REPORT_RESOLVE'; reportId: number; targetTitle: string; targetLabel: string; action: 'HIDE' | 'DELETE' }
+  | { kind: 'RESTORE_POST'; postId: number; postTitle: string; action: 'RESTORE' }
+  | { kind: 'RESTORE_COMMENT'; commentId: number; commentSnippet: string; action: 'RESTORE' }
+  | { kind: 'REJECT_APPEAL'; moderationId: number; postTitle: string; action: 'REJECT_APPEAL' };
 
 interface AdminForumTabProps {
   onToast?: (
@@ -30,7 +41,10 @@ interface AdminForumTabProps {
 }
 
 export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'reports' | 'posts'>('reports');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeSubTab, setActiveSubTab] = useState<'reports' | 'posts' | 'appeals'>(() =>
+    searchParams.get('filter') === 'appeals' ? 'appeals' : 'reports'
+  );
 
   // --- REPORT TAB STATES ---
   const [reports, setReports] = useState<ForumReport[]>([]);
@@ -51,14 +65,56 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
   const [postStatusFilter, setPostStatusFilter] = useState<string>('');
   const [postSearchQuery, setPostSearchQuery] = useState<string>('');
 
+  // --- APPEALS TAB STATES ---
+  const [appeals, setAppeals] = useState<ForumPostModeration[]>([]);
+  const [loadingAppeals, setLoadingAppeals] = useState<boolean>(false);
+  const [appealStatusFilter, setAppealStatusFilter] = useState<string>('PENDING');
+  const [appealPage, setAppealPage] = useState<number>(1);
+  const [appealTotalItems, setAppealTotalItems] = useState<number>(0);
+  const [appealTotalPages, setAppealTotalPages] = useState<number>(1);
+  const [pendingAppealsCount, setPendingAppealsCount] = useState<number>(0);
+
   // --- MODAL STATES ---
   const [detailReport, setDetailReport] = useState<ForumReport | null>(null);
   const [detailPost, setDetailPost] = useState<ForumPost | null>(null);
+  const [selectedAppeal, setSelectedAppeal] = useState<ForumPostModeration | null>(null);
+  const [isAppealSubmitting, setIsAppealSubmitting] = useState<boolean>(false);
+  const [moderationTarget, setModerationTarget] = useState<ModerationTarget | null>(null);
+  const [isModerationSubmitting, setIsModerationSubmitting] = useState<boolean>(false);
 
+  // Load Topics & Pending Appeals Count once
   useEffect(() => {
     forumApi.getTopics().then(setTopics);
+    forumApi.getPendingAppealsCount().then(setPendingAppealsCount);
   }, []);
 
+  // Sync URL query params (e.g. from notification bell: /admin?tab=forum&filter=appeals&violationId=123)
+  useEffect(() => {
+    const filterParam = searchParams.get('filter');
+    const violationIdParam = searchParams.get('violationId');
+
+    if (filterParam === 'appeals') {
+      setActiveSubTab('appeals');
+    }
+
+    if (violationIdParam) {
+      const moderationId = Number(violationIdParam);
+      if (moderationId && !Number.isNaN(moderationId)) {
+        forumApi.getModerationDetail(moderationId).then((res) => {
+          if (res.success && res.data) {
+            setSelectedAppeal(res.data);
+          } else {
+            onToast?.('Không tìm thấy', res.message || 'Không thể mở chi tiết giải trình.', 'error');
+          }
+        });
+      }
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('violationId');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams]);
+
+  // Fetch Reports
   const fetchReports = async () => {
     setLoadingReports(true);
     try {
@@ -100,15 +156,72 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
     }
   }, [postPage, postTopicFilter, postStatusFilter, activeSubTab]);
 
-  const handleResolveReport = async (
-    reportId: number,
-    action: 'DISMISS' | 'HIDE' | 'DELETE'
-  ) => {
+  // Fetch Appeals
+  const fetchAppeals = async () => {
+    setLoadingAppeals(true);
+    try {
+      const [res, count] = await Promise.all([
+        forumApi.getAppeals(appealPage, 10, appealStatusFilter),
+        forumApi.getPendingAppealsCount(),
+      ]);
+      setAppeals(res.items);
+      setAppealTotalItems(res.totalItems);
+      setAppealTotalPages(res.totalPages);
+      setPendingAppealsCount(count);
+    } finally {
+      setLoadingAppeals(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeSubTab === 'appeals') {
+      fetchAppeals();
+    }
+  }, [appealPage, appealStatusFilter, activeSubTab]);
+
+  const handleApproveAppeal = async (moderationId: number) => {
+    setIsAppealSubmitting(true);
+    try {
+      const success = await forumApi.approvePostAppeal(moderationId);
+      if (success) {
+        onToast?.('Thành công', 'Đã chấp nhận giải trình và khôi phục bài viết.', 'success');
+        setSelectedAppeal(null);
+        fetchAppeals();
+        if (activeSubTab === 'posts') fetchPosts();
+        if (activeSubTab === 'reports') fetchReports();
+      } else {
+        onToast?.('Lỗi', 'Không thể chấp nhận giải trình.', 'error');
+      }
+    } finally {
+      setIsAppealSubmitting(false);
+    }
+  };
+
+  const handleRejectAppeal = async (moderationId: number, reviewNote?: string) => {
+    setIsAppealSubmitting(true);
+    try {
+      const success = await forumApi.rejectPostAppeal(moderationId, reviewNote);
+      if (success) {
+        onToast?.('Đã từ chối', 'Đã từ chối giải trình và giữ nguyên trạng thái bài viết.', 'info');
+        setSelectedAppeal(null);
+        fetchAppeals();
+        if (activeSubTab === 'posts') fetchPosts();
+        if (activeSubTab === 'reports') fetchReports();
+      } else {
+        onToast?.('Lỗi', 'Không thể từ chối giải trình.', 'error');
+      }
+    } finally {
+      setIsAppealSubmitting(false);
+    }
+  };
+
+  // --- REPORT ACTIONS ---
+  const handleDismissReport = async (reportId: number) => {
     setActionId(reportId);
     try {
-      const success = await forumApi.resolveReport(reportId, action);
+      const success = await forumApi.resolveReport(reportId, 'DISMISS');
       if (success) {
-        onToast?.('Thành công', `Đã xử lý báo cáo #${reportId}`, 'success');
+        if (onToast) onToast('Thành công', `Đã bỏ qua báo cáo #${reportId}`, 'success');
         fetchReports();
         if (detailReport?.reportId === reportId) setDetailReport(null);
       } else {
@@ -119,58 +232,68 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
     }
   };
 
-  const handleRestorePost = async (postId: number) => {
-    if (
-      !window.confirm(
-        'Khôi phục bài viết này? Bài viết sẽ hiển thị công khai trở lại và các báo cáo cũ sẽ được giải quyết.'
-      )
-    )
-      return;
+  const handleConfirmModerationAction = async (reason?: string) => {
+    if (!moderationTarget) return;
+    setIsModerationSubmitting(true);
     try {
-      const success = await forumApi.restorePost(postId);
-      if (success) {
-        onToast?.('Thành công', 'Đã khôi phục bài viết thành công.', 'success');
-        if (activeSubTab === 'reports') fetchReports();
-        if (activeSubTab === 'posts') fetchPosts();
-        setDetailReport(null);
-        setDetailPost(null);
-      }
-    } catch (_) {}
-  };
+      let success = false;
 
-  const handleRestoreComment = async (commentId: number) => {
-    if (!window.confirm('Khôi phục bình luận này? Báo cáo cũ sẽ được dọn dẹp.'))
-      return;
-    try {
-      const success = await forumApi.restoreComment(commentId);
-      if (success) {
-        onToast?.('Thành công', 'Đã khôi phục bình luận thành công.', 'success');
-        if (activeSubTab === 'reports') fetchReports();
-        setDetailReport(null);
+      if (moderationTarget.kind === 'POST_STATUS') {
+        const newStatus = moderationTarget.action === 'DELETE' ? 'DELETED' : 'HIDDEN_BY_ADMIN';
+        success = await forumApi.updatePostStatus(moderationTarget.postId, newStatus, reason);
+        if (success) {
+          onToast?.(
+            'Thành công',
+            moderationTarget.action === 'DELETE'
+              ? `Đã xóa vĩnh viễn bài viết #${moderationTarget.postId}`
+              : `Đã ẩn bài viết #${moderationTarget.postId} và gửi thông báo cho tác giả`,
+            'success'
+          );
+          fetchPosts();
+          setDetailPost(null);
+        }
+      } else if (moderationTarget.kind === 'REPORT_RESOLVE') {
+        success = await forumApi.resolveReport(moderationTarget.reportId, moderationTarget.action, reason);
+        if (success) {
+          onToast?.('Thành công', `Đã xử lý báo cáo #${moderationTarget.reportId}`, 'success');
+          fetchReports();
+          setDetailReport(null);
+        }
+      } else if (moderationTarget.kind === 'RESTORE_POST') {
+        success = await forumApi.restorePost(moderationTarget.postId);
+        if (success) {
+          onToast?.('Thành công', 'Đã khôi phục bài viết thành công.', 'success');
+          if (activeSubTab === 'reports') fetchReports();
+          if (activeSubTab === 'posts') fetchPosts();
+          setDetailReport(null);
+          setDetailPost(null);
+        }
+      } else if (moderationTarget.kind === 'RESTORE_COMMENT') {
+        success = await forumApi.restoreComment(moderationTarget.commentId);
+        if (success) {
+          onToast?.('Thành công', 'Đã khôi phục bình luận thành công.', 'success');
+          if (activeSubTab === 'reports') fetchReports();
+          setDetailReport(null);
+        }
+      } else if (moderationTarget.kind === 'REJECT_APPEAL') {
+        success = await forumApi.rejectPostAppeal(moderationTarget.moderationId);
+        if (success) {
+          onToast?.('Đã cập nhật', 'Đã từ chối giải trình và giữ nguyên trạng thái ẩn bài viết.', 'info');
+          if (activeSubTab === 'reports') fetchReports();
+          if (activeSubTab === 'posts') fetchPosts();
+          setDetailReport(null);
+          setDetailPost(null);
+        }
       }
-    } catch (_) {}
-  };
 
-  const handleUpdatePostStatus = async (
-    postId: number,
-    newStatus: string,
-    actionLabel: string
-  ) => {
-    if (!window.confirm(`Xác nhận ${actionLabel} bài viết #${postId}?`)) return;
-    try {
-      const success = await forumApi.updatePostStatus(postId, newStatus);
       if (success) {
-        onToast?.(
-          'Thành công',
-          `Đã ${actionLabel.toLowerCase()} bài viết #${postId}`,
-          'success'
-        );
-        fetchPosts();
-        setDetailPost(null);
+        setModerationTarget(null);
       } else {
-        onToast?.('Lỗi', 'Không thể cập nhật trạng thái bài viết.', 'error');
+        onToast?.('Lỗi', 'Không thể thực hiện thao tác kiểm duyệt.', 'error');
       }
-    } catch (_) {}
+    } finally {
+      setIsModerationSubmitting(false);
+    }
   };
 
   const renderStatusBadge = (status?: string) => {
@@ -225,12 +348,102 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
           </span>
         );
       default:
-        return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--admin-bg-control)] text-[var(--admin-text-secondary)] border border-[var(--admin-border)]">
-            {status || 'N/A'}
-          </span>
-        );
+        return <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">{status || 'N/A'}</span>;
     }
+  };
+
+  const renderModerationBox = (mod?: ForumPostModeration | null) => {
+    if (!mod) return null;
+    return (
+      <div className="rounded-2xl bg-slate-950/90 border border-amber-500/30 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+            <ShieldAlert className="h-4 w-4" />
+            <span>
+              Lịch sử xử lý ({mod.actionType === 'DELETED' ? 'Đã xóa vĩnh viễn' : 'Đã ẩn bài viết'})
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-400">
+            {new Date(mod.actionAt).toLocaleString('vi-VN')} • bởi {mod.adminName}
+          </span>
+        </div>
+
+        <div className="text-xs text-slate-300 bg-slate-900/80 rounded-xl p-3 border border-slate-800">
+          <span className="font-semibold text-slate-400">Lý do xử lý: </span>
+          <span className="text-slate-100">{mod.reason}</span>
+        </div>
+
+        {mod.appealMessage && (
+          <div className="rounded-xl bg-indigo-500/10 border border-indigo-500/30 p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
+                <MessageSquare className="h-3.5 w-3.5" />
+                Giải trình từ tác giả
+              </span>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  mod.appealStatus === 'PENDING'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                    : mod.appealStatus === 'APPROVED'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                }`}
+              >
+                {mod.appealStatus === 'PENDING'
+                  ? 'Chờ xem xét'
+                  : mod.appealStatus === 'APPROVED'
+                  ? 'Đã chấp nhận khôi phục'
+                  : 'Đã từ chối (Giữ nguyên ẩn)'}
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+              "{mod.appealMessage}"
+            </p>
+
+            {mod.appealedAt && (
+              <div className="text-[11px] text-slate-400">
+                Gửi lúc: {new Date(mod.appealedAt).toLocaleString('vi-VN')}
+              </div>
+            )}
+
+            {mod.appealStatus === 'PENDING' && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModerationTarget({
+                      kind: 'RESTORE_POST',
+                      postId: mod.postId,
+                      postTitle: mod.postTitle,
+                      action: 'RESTORE',
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition-all flex items-center gap-1.5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Khôi phục bài viết</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModerationTarget({
+                      kind: 'REJECT_APPEAL',
+                      moderationId: mod.moderationId,
+                      postTitle: mod.postTitle,
+                      action: 'REJECT_APPEAL',
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition-all"
+                >
+                  Giữ nguyên trạng thái ẩn
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -290,6 +503,24 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
             >
               <FileText className="h-4 w-4 shrink-0" />
               <span>Tất cả bài viết</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('appeals')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all  max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2 max-md:gap-1 max-md:text-center${
+                activeSubTab === 'appeals'
+                  ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-300 border border-indigo-500/30 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <MessageSquare className="h-4 w-4 text-indigo-400" />
+              <span>Chờ giải trình</span>
+              {pendingAppealsCount > 0 && (
+                <span className="ml-0.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                  {pendingAppealsCount > 99 ? '99+' : pendingAppealsCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -375,6 +606,11 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                       </div>
 
                       <div className="flex items-center gap-2 max-md:min-w-0 max-md:flex-wrap max-md:gap-1.5">
+                        {r.latestModeration?.appealStatus === 'PENDING' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            Có giải trình mới
+                          </span>
+                        )}
                         {renderStatusBadge(r.targetStatus)}
                         <span
                           style={
@@ -475,47 +711,48 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                         <span>Xem chi tiết</span>
                       </button>
 
-                      {isTargetHiddenOrDeleted &&
-                        r.targetType === 'POST' &&
-                        r.postId && (
-                          <button
-                            type="button"
-                            onClick={() => handleRestorePost(r.postId!)}
-                            style={{
-                              backgroundColor: 'var(--admin-accent-emerald-bg)',
-                              color: 'var(--admin-accent-emerald)',
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/30 transition-opacity hover:opacity-85 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>Khôi phục bài viết</span>
-                          </button>
-                        )}
+                      {/* Khôi phục button ONLY shown if target is currently hidden or deleted! */}
+                      {isTargetHiddenOrDeleted && r.targetType === 'POST' && r.postId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModerationTarget({
+                              kind: 'RESTORE_POST',
+                              postId: r.postId!,
+                              postTitle: r.postTitle || `Bài viết #${r.postId}`,
+                              action: 'RESTORE',
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition-all max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Khôi phục Bài viết</span>
+                        </button>
+                      )}
 
-                      {isTargetHiddenOrDeleted &&
-                        r.targetType === 'COMMENT' &&
-                        r.commentId && (
-                          <button
-                            type="button"
-                            onClick={() => handleRestoreComment(r.commentId!)}
-                            style={{
-                              backgroundColor: 'var(--admin-accent-emerald-bg)',
-                              color: 'var(--admin-accent-emerald)',
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/30 transition-opacity hover:opacity-85 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>Khôi phục bình luận</span>
-                          </button>
-                        )}
+                      {isTargetHiddenOrDeleted && r.targetType === 'COMMENT' && r.commentId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModerationTarget({
+                              kind: 'RESTORE_COMMENT',
+                              commentId: r.commentId!,
+                              commentSnippet: r.commentSnippet || `Bình luận #${r.commentId}`,
+                              action: 'RESTORE',
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition-all max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>Khôi phục Bình luận</span>
+                        </button>
+                      )}
 
                       {r.status === 'PENDING' && (
                         <>
                           <button
                             type="button"
-                            onClick={() =>
-                              handleResolveReport(r.reportId, 'DISMISS')
-                            }
+                            onClick={() => handleDismissReport(r.reportId)}
                             disabled={actionId === r.reportId}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[var(--admin-bg-control)] hover:bg-[var(--admin-bg-control-hover)] text-[var(--admin-text-primary)] border border-[var(--admin-border)] transition-colors cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                           >
@@ -527,7 +764,13 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                             <button
                               type="button"
                               onClick={() =>
-                                handleResolveReport(r.reportId, 'HIDE')
+                                setModerationTarget({
+                                  kind: 'REPORT_RESOLVE',
+                                  reportId: r.reportId,
+                                  targetTitle: (r.targetType === 'POST' ? r.postTitle : r.commentSnippet) || `Báo cáo #${r.reportId}`,
+                                  targetLabel: r.targetType === 'POST' ? 'bài viết' : 'bình luận',
+                                  action: 'HIDE',
+                                })
                               }
                               disabled={actionId === r.reportId}
                               style={{
@@ -544,7 +787,13 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                           <button
                             type="button"
                             onClick={() =>
-                              handleResolveReport(r.reportId, 'DELETE')
+                              setModerationTarget({
+                                kind: 'REPORT_RESOLVE',
+                                reportId: r.reportId,
+                                targetTitle: (r.targetType === 'POST' ? r.postTitle : r.commentSnippet) || `Báo cáo #${r.reportId}`,
+                                targetLabel: r.targetType === 'POST' ? 'bài viết' : 'bình luận',
+                                action: 'DELETE',
+                              })
                             }
                             disabled={actionId === r.reportId}
                             style={{
@@ -674,6 +923,11 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                     </div>
 
                     <div className="flex items-center gap-2 max-md:min-w-0 max-md:flex-wrap max-md:gap-1.5">
+                      {p.latestModeration?.appealStatus === 'PENDING' && (
+                        <span className="text-[10px] font-bold text-indigo-300 bg-indigo-500/20 px-2.5 py-0.5 rounded-full border border-indigo-500/30">
+                          Có giải trình mới
+                        </span>
+                      )}
                       {p.reportsCount > 0 && (
                         <span
                           style={{
@@ -753,17 +1007,14 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                           <button
                             type="button"
                             onClick={() =>
-                              handleUpdatePostStatus(
-                                p.postId,
-                                'HIDDEN_BY_ADMIN',
-                                'Ẩn'
-                              )
+                              setModerationTarget({
+                                kind: 'POST_STATUS',
+                                postId: p.postId,
+                                postTitle: p.title,
+                                action: 'HIDE',
+                              })
                             }
-                            style={{
-                              backgroundColor: 'var(--admin-accent-amber-bg)',
-                              color: 'var(--admin-accent-amber)',
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg border border-amber-500/30 transition-opacity hover:opacity-85 text-xs font-semibold flex items-center gap-1 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                            className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition-all text-xs font-semibold flex items-center gap-1 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                           >
                             <AlertTriangle className="h-3.5 w-3.5" />
                             <span>Ẩn</span>
@@ -771,12 +1022,15 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handleRestorePost(p.postId)}
-                            style={{
-                              backgroundColor: 'var(--admin-accent-emerald-bg)',
-                              color: 'var(--admin-accent-emerald)',
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg border border-emerald-500/30 transition-opacity hover:opacity-85 text-xs font-semibold flex items-center gap-1 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                            onClick={() =>
+                              setModerationTarget({
+                                kind: 'RESTORE_POST',
+                                postId: p.postId,
+                                postTitle: p.title,
+                                action: 'RESTORE',
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition-all text-xs font-semibold flex items-center gap-1 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             <span>Khôi phục</span>
@@ -787,17 +1041,14 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                           <button
                             type="button"
                             onClick={() =>
-                              handleUpdatePostStatus(
-                                p.postId,
-                                'DELETED',
-                                'Xóa vĩnh viễn'
-                              )
+                              setModerationTarget({
+                                kind: 'POST_STATUS',
+                                postId: p.postId,
+                                postTitle: p.title,
+                                action: 'DELETE',
+                              })
                             }
-                            style={{
-                              backgroundColor: 'var(--admin-accent-rose-bg)',
-                              color: 'var(--admin-accent-rose)',
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg border border-rose-500/30 transition-opacity hover:opacity-85 text-xs font-semibold flex items-center gap-1 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                            className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 border border-rose-500/30 transition-all text-xs font-semibold flex items-center gap-1 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Xóa</span>
@@ -842,7 +1093,30 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
         </div>
       )}
 
-      {/* MODAL 1: REPORT DETAIL MODAL */}
+      {/* ========================================================================= */}
+      {/* SUB-TAB 3: CHỜ GIẢI TRÌNH (APPEALS MANAGEMENT)                           */}
+      {/* ========================================================================= */}
+      {activeSubTab === 'appeals' && (
+        <ForumAppealList
+          appeals={appeals}
+          loading={loadingAppeals}
+          statusFilter={appealStatusFilter}
+          page={appealPage}
+          totalPages={appealTotalPages}
+          totalItems={appealTotalItems}
+          onStatusFilterChange={(status) => {
+            setAppealStatusFilter(status);
+            setAppealPage(1);
+          }}
+          onPageChange={setAppealPage}
+          onRefresh={fetchAppeals}
+          onSelectAppeal={(appeal) => setSelectedAppeal(appeal)}
+        />
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL 1: REPORT DETAIL MODAL                                             */}
+      {/* ========================================================================= */}
       {detailReport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs max-md:p-2">
           <div
@@ -990,6 +1264,8 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                   </>
                 )}
               </div>
+
+              {renderModerationBox(detailReport.latestModeration)}
             </div>
 
             <div className="p-5 border-t border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-3 max-md:p-3 max-md:shrink-0 max-md:gap-2 max-md:pb-[max(12px,env(safe-area-inset-bottom))]">
@@ -1008,66 +1284,67 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2 max-md:w-full">
-                {(detailReport.targetStatus === 'HIDDEN_BY_ADMIN' ||
-                  detailReport.targetStatus === 'HIDDEN_BY_REPORTS' ||
-                  detailReport.targetStatus === 'DELETED') &&
-                  detailReport.postId && (
-                    <button
-                      type="button"
-                      onClick={() => handleRestorePost(detailReport.postId!)}
-                      style={{
-                        backgroundColor: 'var(--admin-accent-emerald-bg)',
-                        color: 'var(--admin-accent-emerald)',
-                      }}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-emerald-500/30 transition-opacity hover:opacity-85 flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
-                    >
-                      <RotateCcw className="h-4 w-4" />
-                      <span>Khôi phục bài viết</span>
-                    </button>
-                  )}
+              <div className="flex flex-wrap items-center gap-2 max-md:min-w-0 max-md:flex-wrap max-md:max-w-full max-md:grid max-md:grid-cols-2 max-md:w-full">
+                {(detailReport.targetStatus === 'HIDDEN_BY_ADMIN' || detailReport.targetStatus === 'HIDDEN_BY_REPORTS' || detailReport.targetStatus === 'DELETED') && detailReport.postId && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModerationTarget({
+                        kind: 'RESTORE_POST',
+                        postId: detailReport.postId!,
+                        postTitle: detailReport.postTitle || `Bài viết #${detailReport.postId}`,
+                        action: 'RESTORE',
+                      })
+                    }
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>Khôi phục Bài viết</span>
+                  </button>
+                )}
 
                 {detailReport.status === 'PENDING' && (
                   <>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleResolveReport(detailReport.reportId, 'DISMISS')
-                      }
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-[var(--admin-bg-control)] hover:bg-[var(--admin-bg-control-hover)] text-[var(--admin-text-primary)] border border-[var(--admin-border)] transition-colors flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                      onClick={() => handleDismissReport(detailReport.reportId)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                     >
                       <CheckCircle className="h-4 w-4" />
                       <span>Bỏ qua báo cáo</span>
                     </button>
 
-                    {detailReport.targetStatus !== 'HIDDEN_BY_ADMIN' &&
-                      detailReport.targetStatus !== 'HIDDEN_BY_REPORTS' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleResolveReport(detailReport.reportId, 'HIDE')
-                          }
-                          style={{
-                            backgroundColor: 'var(--admin-accent-amber-bg)',
-                            color: 'var(--admin-accent-amber)',
-                          }}
-                          className="px-4 py-2 rounded-xl text-xs font-bold border border-amber-500/30 transition-opacity hover:opacity-85 flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
-                        >
-                          <AlertTriangle className="h-4 w-4" />
-                          <span>Ẩn nội dung</span>
-                        </button>
-                      )}
+                    {detailReport.targetStatus !== 'HIDDEN_BY_ADMIN' && detailReport.targetStatus !== 'HIDDEN_BY_REPORTS' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModerationTarget({
+                            kind: 'REPORT_RESOLVE',
+                            reportId: detailReport.reportId,
+                            targetTitle: (detailReport.targetType === 'POST' ? detailReport.postTitle : detailReport.commentSnippet) || `Báo cáo #${detailReport.reportId}`,
+                            targetLabel: detailReport.targetType === 'POST' ? 'bài viết' : 'bình luận',
+                            action: 'HIDE',
+                          })
+                        }
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                      >
+                        <AlertTriangle className="h-4 w-4" />
+                        <span>Ẩn nội dung</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
                       onClick={() =>
-                        handleResolveReport(detailReport.reportId, 'DELETE')
+                        setModerationTarget({
+                          kind: 'REPORT_RESOLVE',
+                          reportId: detailReport.reportId,
+                          targetTitle: (detailReport.targetType === 'POST' ? detailReport.postTitle : detailReport.commentSnippet) || `Báo cáo #${detailReport.reportId}`,
+                          targetLabel: detailReport.targetType === 'POST' ? 'bài viết' : 'bình luận',
+                          action: 'DELETE',
+                        })
                       }
-                      style={{
-                        backgroundColor: 'var(--admin-accent-rose-bg)',
-                        color: 'var(--admin-accent-rose)',
-                      }}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-rose-500/30 transition-opacity hover:opacity-85 flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px] max-md:justify-center max-md:px-2"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 border border-rose-500/30 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                     >
                       <Trash2 className="h-4 w-4" />
                       <span>Xóa vĩnh viễn</span>
@@ -1198,6 +1475,8 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                   </span>
                 )}
               </div>
+
+              {renderModerationBox(detailPost.latestModeration)}
             </div>
 
             <div className="p-5 border-t border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-3 max-md:p-3 max-md:shrink-0 max-md:gap-2 max-md:pb-[max(12px,env(safe-area-inset-bottom))]">
@@ -1217,17 +1496,14 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                   <button
                     type="button"
                     onClick={() =>
-                      handleUpdatePostStatus(
-                        detailPost.postId,
-                        'HIDDEN_BY_ADMIN',
-                        'Ẩn'
-                      )
+                      setModerationTarget({
+                        kind: 'POST_STATUS',
+                        postId: detailPost.postId,
+                        postTitle: detailPost.title,
+                        action: 'HIDE',
+                      })
                     }
-                    style={{
-                      backgroundColor: 'var(--admin-accent-amber-bg)',
-                      color: 'var(--admin-accent-amber)',
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold border border-amber-500/30 transition-opacity hover:opacity-85 flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px]"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/30 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                   >
                     <AlertTriangle className="h-4 w-4" />
                     <span>Ẩn bài viết</span>
@@ -1235,12 +1511,15 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => handleRestorePost(detailPost.postId)}
-                    style={{
-                      backgroundColor: 'var(--admin-accent-emerald-bg)',
-                      color: 'var(--admin-accent-emerald)',
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold border border-emerald-500/30 transition-opacity hover:opacity-85 flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px]"
+                    onClick={() =>
+                      setModerationTarget({
+                        kind: 'RESTORE_POST',
+                        postId: detailPost.postId,
+                        postTitle: detailPost.title,
+                        action: 'RESTORE',
+                      })
+                    }
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                   >
                     <RotateCcw className="h-4 w-4" />
                     <span>Khôi phục bài viết</span>
@@ -1251,17 +1530,14 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
                   <button
                     type="button"
                     onClick={() =>
-                      handleUpdatePostStatus(
-                        detailPost.postId,
-                        'DELETED',
-                        'Xóa vĩnh viễn'
-                      )
+                      setModerationTarget({
+                        kind: 'POST_STATUS',
+                        postId: detailPost.postId,
+                        postTitle: detailPost.title,
+                        action: 'DELETE',
+                      })
                     }
-                    style={{
-                      backgroundColor: 'var(--admin-accent-rose-bg)',
-                      color: 'var(--admin-accent-rose)',
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold border border-rose-500/30 transition-opacity hover:opacity-85 flex items-center gap-1.5 cursor-pointer max-md:min-h-[44px]"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 border border-rose-500/30 transition-all flex items-center gap-1.5 max-md:min-w-0 max-md:flex-wrap max-md:min-h-[44px] max-md:justify-center max-md:px-2"
                   >
                     <Trash2 className="h-4 w-4" />
                     <span>Xóa vĩnh viễn</span>
@@ -1272,6 +1548,49 @@ export const AdminForumTab: React.FC<AdminForumTabProps> = ({ onToast }) => {
           </div>
         </div>
       )}
+
+      {/* ========================================================================= */}
+      {/* MODAL 3: CUSTOM MODERATION CONFIRMATION & REASON MODAL                    */}
+      {/* ========================================================================= */}
+      <ModerationActionModal
+        isOpen={Boolean(moderationTarget)}
+        action={(moderationTarget?.action || 'HIDE') as ModerationModalAction}
+        targetTitle={
+          moderationTarget
+            ? moderationTarget.kind === 'REPORT_RESOLVE'
+              ? moderationTarget.targetTitle
+              : moderationTarget.kind === 'RESTORE_COMMENT'
+              ? moderationTarget.commentSnippet
+              : moderationTarget.postTitle
+            : undefined
+        }
+        targetLabel={
+          moderationTarget?.kind === 'REPORT_RESOLVE'
+            ? moderationTarget.targetLabel
+            : moderationTarget?.kind === 'RESTORE_COMMENT'
+            ? 'bình luận'
+            : 'bài viết'
+        }
+        isLoading={isModerationSubmitting}
+        onConfirm={handleConfirmModerationAction}
+        onClose={() => {
+          if (!isModerationSubmitting) setModerationTarget(null);
+        }}
+      />
+
+      {/* ========================================================================= */}
+      {/* MODAL 4: APPEAL REVIEW MODAL (XÉT DUYỆT GIẢI TRÌNH)                      */}
+      {/* ========================================================================= */}
+      <ForumAppealReviewModal
+        isOpen={Boolean(selectedAppeal)}
+        appeal={selectedAppeal}
+        isSubmitting={isAppealSubmitting}
+        onApprove={handleApproveAppeal}
+        onReject={handleRejectAppeal}
+        onClose={() => {
+          if (!isAppealSubmitting) setSelectedAppeal(null);
+        }}
+      />
     </div>
   );
 };

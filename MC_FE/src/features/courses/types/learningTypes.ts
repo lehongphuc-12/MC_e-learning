@@ -47,6 +47,7 @@ export interface CertificateVerification {
   certificateCode: string;
   learnerName: string;
   courseTitle: string;
+  instructorName?: string;
   issuedAt: string;
   isValid: boolean;
   status: string;

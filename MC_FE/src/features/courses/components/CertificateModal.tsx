@@ -23,8 +23,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
 
   if (!isOpen) return null;
 
-  const displayTitle = certificate?.courseTitle || courseTitle || 'Khóa học MC Chuyên Nghiệp';
-  const displayName = certificate?.learnerName || learnerName || 'Học Viên MSEEK';
+  const displayTitle = certificate?.courseTitle || courseTitle || 'Khóa học';
+  const displayName = certificate?.learnerName || learnerName || 'Học viên';
+  const rawInstructor = certificate?.instructorName?.trim();
+  const displayInstructor =
+    rawInstructor && rawInstructor !== 'Instructor' ? rawInstructor : 'Giảng viên phụ trách khóa học';
   const displayCode = certificate?.certificateCode || 'CERT-2026-DEMO888';
   const displayDate = certificate?.issuedAt
     ? new Date(certificate.issuedAt).toLocaleDateString('vi-VN', {
@@ -95,7 +98,11 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             <h4 className="text-base font-bold text-indigo-300 mt-0.5">{displayTitle}</h4>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+            <div>
+              <span className="block text-[10px] text-slate-500">Giảng viên hướng dẫn</span>
+              <span className="font-semibold text-amber-300">{displayInstructor}</span>
+            </div>
             <div>
               <span className="block text-[10px] text-slate-500">Mã chứng chỉ</span>
               <span className="font-mono font-bold text-amber-400">{displayCode}</span>

@@ -3,6 +3,7 @@ import { Route } from 'react-router-dom';
 import { User } from '../../types';
 import { ForumListPage } from './pages/ForumListPage';
 import { ForumDetailPage } from './pages/ForumDetailPage';
+import { ForumViolationDetailPage } from './pages/ForumViolationDetailPage';
 import { ToastType } from '../../components/common/Toast';
 
 interface ForumRoutesProps {
@@ -25,6 +26,14 @@ export const renderForumRoutes = ({
       <Route
         path="/forum/posts/:id"
         element={withMainLayout(<ForumDetailPage user={user} onToast={onToast} />)}
+      />
+      <Route
+        path="/forum/violation/:id"
+        element={withMainLayout(<ForumViolationDetailPage user={user} onToast={onToast} />)}
+      />
+      <Route
+        path="/notifications/forum-moderation/:id"
+        element={withMainLayout(<ForumViolationDetailPage user={user} onToast={onToast} />)}
       />
     </>
   );

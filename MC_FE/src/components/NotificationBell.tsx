@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, CheckCircle2, MessageSquareWarning, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { API_BASE_URL } from '../services/api';
@@ -227,14 +227,23 @@ export function NotificationBell() {
 
     setOpen(false);
 
+    const normalizedType = (n.type || '').toLowerCase();
+    const isAppealNotice =
+      normalizedType === 'forum_appeal' ||
+      normalizedType === 'forum_moderation_appeal';
+
     if (
       n.url?.startsWith('/') &&
       !n.url.startsWith('//')
     ) {
       let targetUrl = n.url;
 
+      if (isAppealNotice && targetUrl === '/admin?tab=forum') {
+        targetUrl = '/admin?tab=forum&filter=appeals';
+      }
+
       const isLessonDiscussion =
-        n.type === 'lesson_comment' ||
+        normalizedType === 'lesson_comment' ||
         (
           targetUrl.includes('/learn') &&
           targetUrl.includes('lessonId=')
@@ -488,6 +497,24 @@ export function NotificationBell() {
                   }
                 `}
               >
+                {/* Icon phân loại thông báo kiểm duyệt kiểu Facebook */}
+                {n.type === 'forum_moderation' && (
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                    <ShieldAlert size={18} />
+                  </span>
+                )}
+                {n.type === 'forum_moderation_restored' && (
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                    <CheckCircle2 size={18} />
+                  </span>
+                )}
+                {(n.type?.toLowerCase() === 'forum_appeal' ||
+                  n.type?.toLowerCase() === 'forum_moderation_appeal') && (
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+                    <MessageSquareWarning size={18} />
+                  </span>
+                )}
+
                 {/* Nội dung thông báo */}
                 <div className="min-w-0 flex-1">
                   <div

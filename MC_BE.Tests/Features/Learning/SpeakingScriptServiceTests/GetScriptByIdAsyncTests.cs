@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using FluentAssertions;
 using MC_BE.Core.Enums;
@@ -43,5 +44,31 @@ public class GetScriptByIdAsyncTests : SpeakingScriptServiceTestBase
 
         // Assert
         result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetScriptByIdAsync_WhenInstructorDoesNotOwnCourse_ThrowsUnauthorizedAccessException()
+    {
+        // Arrange
+        var course = CreateCourse(100, instructorId: 10);
+        var script = CreateSpeakingScript(1, course.CourseId, title: "Owner Only Script");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service.GetScriptByIdAsync(script.ScriptId, instructorId: 20));
+    }
+
+    [Fact]
+    public async Task GetScriptByIdAsync_WhenInstructorOwnsCourse_ReturnsDto()
+    {
+        // Arrange
+        var course = CreateCourse(100, instructorId: 10);
+        var script = CreateSpeakingScript(1, course.CourseId, title: "Owner Script");
+
+        // Act
+        var result = await Service.GetScriptByIdAsync(script.ScriptId, instructorId: 10);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.ScriptId.Should().Be(1);
     }
 }

@@ -1,3 +1,4 @@
+using MC_BE.Core.Entities;
 using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Features.Learning.DTOs;
 using MC_BE.Shared.Repositories.Interfaces;
@@ -13,6 +14,7 @@ public class IssueCertificateService
 {
     private readonly IGenericRepository<CertificateEntity> _certificateRepository;
     private readonly IGenericRepository<EnrollmentEntity> _enrollmentRepository;
+    private readonly IGenericRepository<User> _userRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICourseGiftAccessService _courseGiftAccess;
     private readonly CheckCertificateEligibilityService _eligibilityService;
@@ -20,12 +22,14 @@ public class IssueCertificateService
     public IssueCertificateService(
         IGenericRepository<CertificateEntity> certificateRepository,
         IGenericRepository<EnrollmentEntity> enrollmentRepository,
+        IGenericRepository<User> userRepository,
         IUnitOfWork unitOfWork,
         ICourseGiftAccessService courseGiftAccess,
         CheckCertificateEligibilityService eligibilityService)
     {
         _certificateRepository = certificateRepository;
         _enrollmentRepository = enrollmentRepository;
+        _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _courseGiftAccess = courseGiftAccess;
         _eligibilityService = eligibilityService;
@@ -42,6 +46,8 @@ public class IssueCertificateService
         {
             throw new ArgumentException("Learner is not enrolled in this course.");
         }
+
+        await GetCertificateService.AttachInstructorsAsync(_userRepository, new[] { enrollment });
 
         var existingCert = (await _certificateRepository.FindAsync(
             c => c.EnrollmentId == enrollment.EnrollmentId)).FirstOrDefault();

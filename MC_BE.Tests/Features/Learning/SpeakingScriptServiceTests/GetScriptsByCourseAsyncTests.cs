@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Xunit;
@@ -46,5 +47,16 @@ public class GetScriptsByCourseAsyncTests : SpeakingScriptServiceTestBase
 
         // Assert
         result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetScriptsByCourseAsync_WhenInstructorDoesNotOwnCourse_ThrowsUnauthorizedAccessException()
+    {
+        // Arrange
+        var course = CreateCourse(100, instructorId: 10);
+        CreateSpeakingScript(1, course.CourseId, title: "Secret Script");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Service.GetScriptsByCourseAsync(course.CourseId, instructorId: 20));
     }
 }
