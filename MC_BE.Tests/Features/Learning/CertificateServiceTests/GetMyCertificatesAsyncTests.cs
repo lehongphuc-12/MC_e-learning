@@ -85,4 +85,25 @@ public class GetMyCertificatesAsyncTests : CertificateServiceTestBase
         result.Should().NotBeNull();
         result.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task GetMyCertificatesAsync_WhenCourseInstructorNavigationIsNull_ResolvesInstructorNameFromUserRepository()
+    {
+        // Arrange
+        var learner = CreateUser(1, "Alice Learner", "alice@example.com");
+        var instructor = CreateUser(22, "Hoàng Bánh Bao", "hoang@example.com", "Instructor");
+
+        var course = CreateCourse(101, instructor.UserId, "Khóa học MC nâng cao");
+        course.Instructor = null!; // Simulate EF Core 1-level Include(e => e.Course) without ThenInclude(c => c.Instructor)
+
+        var enr = CreateEnrollment(1, learner.UserId, course.CourseId, course: course, learner: learner);
+        CreateCertificate(1, enr.EnrollmentId, "CERT-2026-999", status: "ACTIVE", enrollment: enr);
+
+        // Act
+        var result = await Service.GetMyCertificatesAsync(learner.UserId);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result[0].InstructorName.Should().Be("Hoàng Bánh Bao");
+    }
 }

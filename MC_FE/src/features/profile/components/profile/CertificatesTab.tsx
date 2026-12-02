@@ -86,6 +86,11 @@ export const CertificatesTab: React.FC = () => {
                   <p>
                     Học viên: <strong className="text-slate-900 font-semibold">{cert.learnerName}</strong>
                   </p>
+                  {cert.instructorName && (
+                    <p>
+                      Giảng viên: <strong className="text-slate-800 font-semibold">{cert.instructorName}</strong>
+                    </p>
+                  )}
                   <p className="flex items-center gap-1.5 text-slate-500">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
                     <span>Ngày cấp: {new Date(cert.issuedAt).toLocaleDateString('vi-VN')}</span>

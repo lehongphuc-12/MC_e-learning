@@ -52,8 +52,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WaveformVisualizer } from '@/components/ui/waveform-visualizer';
-import { useBackgroundMusic } from '../hooks/useBackgroundMusic';
-import { BackgroundMusicControl } from './BackgroundMusicControl';
 import { toWav16k } from '../../voiceAI/components/audioToWav';
 
 import { useCourseDetail } from '../hooks/useInstructorCourses';

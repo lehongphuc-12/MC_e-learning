@@ -1,6 +1,6 @@
 import React from 'react';
 import type { SpeakingSubmissionDto } from '../../courses/api/speakingApi';
-import type { useBackgroundMusic } from '../../courses/hooks/useBackgroundMusic';
+import type { useBackgroundMusic } from '../music/useBackgroundMusic';
 import { TeleprompterControls } from './TeleprompterControls';
 import { formatRecordingTime } from './useSpeakingMediaRecorder';
 

@@ -2293,6 +2293,114 @@ namespace MC_BE.Migrations
                     b.ToTable("forum_posts", (string)null);
                 });
 
+            modelBuilder.Entity("MC_BE.Core.Entities.ForumPostModeration", b =>
+                {
+                    b.Property<int>("ModerationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("ModerationID");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ModerationId"));
+
+                    b.Property<DateTime>("ActionAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ActionAt")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("ActionType");
+
+                    b.Property<int>("AdminId")
+                        .HasColumnType("integer")
+                        .HasColumnName("AdminID");
+
+                    b.Property<string>("AppealMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("AppealMessage");
+
+                    b.Property<string>("AppealReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("AppealReviewNote");
+
+                    b.Property<DateTime?>("AppealReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("AppealReviewedAt");
+
+                    b.Property<int?>("AppealReviewedByAdminId")
+                        .HasColumnType("integer")
+                        .HasColumnName("AppealReviewedByAdminID");
+
+                    b.Property<string>("AppealStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("AppealStatus");
+
+                    b.Property<DateTime?>("AppealedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("AppealedAt");
+
+                    b.Property<int>("AuthorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("AuthorID");
+
+                    b.Property<string>("PostContentSnapshot")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("PostContentSnapshot");
+
+                    b.Property<DateTime>("PostCreatedAtSnapshot")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("PostCreatedAtSnapshot");
+
+                    b.Property<int>("PostId")
+                        .HasColumnType("integer")
+                        .HasColumnName("PostID");
+
+                    b.Property<string>("PostImageUrlSnapshot")
+                        .HasColumnType("text")
+                        .HasColumnName("PostImageUrlSnapshot");
+
+                    b.Property<string>("PostTitle")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("PostTitle");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("Reason");
+
+                    b.Property<int?>("ReportId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ReportID");
+
+                    b.HasKey("ModerationId");
+
+                    b.HasIndex("ActionAt");
+
+                    b.HasIndex("AdminId");
+
+                    b.HasIndex("AppealReviewedByAdminId");
+
+                    b.HasIndex("AppealStatus");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("PostId");
+
+                    b.HasIndex("ReportId");
+
+                    b.ToTable("forum_post_moderations", (string)null);
+                });
+
             modelBuilder.Entity("MC_BE.Core.Entities.ForumReaction", b =>
                 {
                     b.Property<int>("ReactionId")
@@ -6058,6 +6166,47 @@ namespace MC_BE.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("MC_BE.Core.Entities.ForumPostModeration", b =>
+                {
+                    b.HasOne("MC_BE.Core.Entities.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MC_BE.Core.Entities.User", "AppealReviewedByAdmin")
+                        .WithMany()
+                        .HasForeignKey("AppealReviewedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MC_BE.Core.Entities.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MC_BE.Core.Entities.ForumPost", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MC_BE.Core.Entities.ForumReport", "Report")
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("AppealReviewedByAdmin");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Post");
+
+                    b.Navigation("Report");
                 });
 
             modelBuilder.Entity("MC_BE.Core.Entities.ForumReaction", b =>

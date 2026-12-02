@@ -317,4 +317,71 @@ public class ForumPostsController : ControllerBase
             return StatusCode(500, ApiResponse<ForumUserProfileDto>.FailureResponse(ex.Message));
         }
     }
+
+    [HttpGet("moderations/{moderationId:int}")]
+    [Authorize]
+    public async Task<ActionResult<ApiResponse<ForumPostModerationDto>>> GetModerationDetail(int moderationId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized(ApiResponse<ForumPostModerationDto>.FailureResponse("Unauthorized."));
+
+        try
+        {
+            var detail = await _postService.GetModerationDetailAsync(moderationId, userId.Value, IsAdmin());
+            if (detail is null)
+            {
+                return NotFound(ApiResponse<ForumPostModerationDto>.FailureResponse("Không tìm thấy thông tin xử lý vi phạm."));
+            }
+
+            return Ok(ApiResponse<ForumPostModerationDto>.SuccessResponse(detail, "Lấy chi tiết xử lý vi phạm thành công."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<ForumPostModerationDto>.FailureResponse(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ApiResponse<ForumPostModerationDto>.FailureResponse(ex.Message));
+        }
+    }
+
+    [HttpPost("moderations/{moderationId:int}/appeal")]
+    [Authorize]
+    public async Task<ActionResult<ApiResponse<ForumPostModerationDto>>> SubmitModerationAppeal(
+        int moderationId,
+        [FromBody] SubmitModerationAppealRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized(ApiResponse<ForumPostModerationDto>.FailureResponse("Unauthorized."));
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ApiResponse<ForumPostModerationDto>.FailureResponse("Nội dung giải trình không hợp lệ."));
+        }
+
+        try
+        {
+            var updated = await _postService.SubmitModerationAppealAsync(moderationId, userId.Value, request.AppealMessage);
+            if (updated is null)
+            {
+                return NotFound(ApiResponse<ForumPostModerationDto>.FailureResponse("Không tìm thấy thông tin xử lý vi phạm."));
+            }
+
+            return Ok(ApiResponse<ForumPostModerationDto>.SuccessResponse(updated, "Đã gửi giải trình thành công. Quản trị viên sẽ xem xét và phản hồi."));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, ApiResponse<ForumPostModerationDto>.FailureResponse(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<ForumPostModerationDto>.FailureResponse(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ApiResponse<ForumPostModerationDto>.FailureResponse(ex.Message));
+        }
+    }
 }

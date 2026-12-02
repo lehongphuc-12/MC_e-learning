@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useBackgroundMusic } from '../../courses/hooks/useBackgroundMusic';
-import type { SpeakingSubmissionFormat } from '../../courses/types/speakingTypes';
+import type { BackgroundMusicDto, SpeakingSubmissionFormat } from '../../courses/types/speakingTypes';
+import { useBackgroundMusic } from '../music/useBackgroundMusic';
 import { speakingDraftStore } from './speakingDraftStore';
 
 interface UseSpeakingMediaRecorderOptions {
   lessonId?: number;
   scriptId?: number;
+  defaultBackgroundMusicId?: number | null;
+  fallbackBackgroundMusic?: BackgroundMusicDto | null;
   allowedSubmissionFormat: SpeakingSubmissionFormat;
   currentDraftKey: string | null;
   autoScrollOnRecord: boolean;
@@ -28,6 +30,8 @@ export const formatRecordingTime = (secs: number): string => {
 export const useSpeakingMediaRecorder = ({
   lessonId,
   scriptId,
+  defaultBackgroundMusicId,
+  fallbackBackgroundMusic,
   allowedSubmissionFormat,
   currentDraftKey,
   autoScrollOnRecord,
@@ -40,7 +44,12 @@ export const useSpeakingMediaRecorder = ({
   instructorSampleAudioRef,
   teleprompterRef,
 }: UseSpeakingMediaRecorderOptions) => {
-  const bgMusic = useBackgroundMusic(lessonId ?? 0);
+  const bgMusic = useBackgroundMusic({
+    scriptId,
+    lessonId,
+    defaultMusicId: defaultBackgroundMusicId,
+    fallbackMusic: fallbackBackgroundMusic,
+  });
 
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState<boolean>(false);
