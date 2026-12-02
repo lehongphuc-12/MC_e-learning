@@ -54,24 +54,17 @@ public sealed class LearningAccessService : ILearningAccessService
     private static bool IsRequiredAssessment(QuizNode quiz, DateTime now) =>
         quiz.Status == QuizStatus.ACTIVE ||
         (quiz.Status == QuizStatus.INACTIVE && quiz.AvailableUntil.HasValue && quiz.AvailableUntil.Value <= now);
-    // Each published learner Quiz has an individual seven-day deadline.
-    // For chapter/final assessments the anchor is the last video in the scope.
-    private static bool IsSevenDayQuiz(QuizPurpose purpose, int? lessonId) =>
-        purpose == QuizPurpose.PRACTICE ||
-        purpose == QuizPurpose.DAILY_PRACTICE ||
-        purpose == QuizPurpose.CHAPTER_ASSESSMENT;
-
     private async Task<(bool Allowed, string? Reason)> CheckSevenDayWindowAsync(
         int learnerId, int courseId, QuizPurpose purpose, int? lessonId, int? moduleId, DateTime now)
     {
-        if (!IsSevenDayQuiz(purpose, lessonId)) return (true, null);
+        if (!QuizDeadlinePolicy.UsesLearnerSpecificDeadline(purpose)) return (true, null);
+
+        if (purpose == QuizPurpose.CHAPTER_ASSESSMENT && !moduleId.HasValue)
+            return (false, "Bài đánh giá chương chưa được gắn với chương học.");
 
         int? anchorLessonId = lessonId;
         if (purpose == QuizPurpose.CHAPTER_ASSESSMENT)
         {
-            if (purpose == QuizPurpose.CHAPTER_ASSESSMENT && !moduleId.HasValue)
-                return (false, "Bài đánh giá chương chưa được gắn với chương học.");
-
             var moduleIds = await _db.Modules.AsNoTracking()
                 .Where(m => m.CourseId == courseId)
                 .OrderBy(m => m.OrderIndex).ThenBy(m => m.ModuleId)
@@ -84,15 +77,11 @@ public sealed class LearningAccessService : ILearningAccessService
                         ((m.ObjectKey != null && m.ObjectKey != "") ||
                          (m.FileUrl != null && m.FileUrl != ""))))
                 .Select(l => new { l.LessonId, l.ModuleId, l.OrderIndex }).ToListAsync();
-
-            if (purpose == QuizPurpose.CHAPTER_ASSESSMENT)
-                videoLessons = videoLessons.Where(l => l.ModuleId == moduleId).ToList();
-
-            anchorLessonId = videoLessons
-                .OrderBy(l => l.ModuleId.HasValue && moduleIds.Contains(l.ModuleId.Value)
-                    ? moduleIds.IndexOf(l.ModuleId.Value) : int.MaxValue)
-                .ThenBy(l => l.OrderIndex).ThenBy(l => l.LessonId)
-                .Select(l => (int?)l.LessonId).LastOrDefault();
+            var anchors = videoLessons
+                .Select(lesson => new QuizDeadlinePolicy.VideoLesson(lesson.LessonId, lesson.ModuleId, lesson.OrderIndex))
+                .ToList();
+            anchorLessonId = QuizDeadlinePolicy.ResolveAnchorLessonId(
+                purpose, lessonId, moduleId, moduleIds, anchors);
         }
 
         if (!anchorLessonId.HasValue)
@@ -111,7 +100,8 @@ public sealed class LearningAccessService : ILearningAccessService
 
         if (!completedAt.HasValue)
             return (false, "Vui lòng hoàn thành video trước khi mở Quiz.");
-        if (now >= completedAt.Value.AddDays(7))
+        var dueAt = QuizDeadlinePolicy.ResolveDueAt(purpose, completedAt, configuredAvailableUntil: null);
+        if (dueAt.HasValue && now >= dueAt.Value)
             return (false, "Quiz đã hết hạn 7 ngày kể từ khi hoàn thành video.");
         return (true, null);
     }
