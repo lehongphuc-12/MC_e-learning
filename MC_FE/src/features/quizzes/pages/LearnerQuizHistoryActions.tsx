@@ -96,6 +96,8 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
         max-md:max-w-full
         max-md:space-y-3
         max-md:[overflow-wrap:anywhere]
+        max-md:box-border
+        max-md:text-[13px]
       "
     >
       <div
@@ -103,6 +105,8 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
           flex flex-wrap items-center gap-2
           max-md:gap-1.5
           max-md:min-w-0
+          max-md:w-full
+          max-md:items-stretch
         "
       >
         {canTake && (
@@ -119,6 +123,13 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
               max-md:justify-center
               max-md:px-2.5
               max-md:touch-manipulation
+              max-md:min-w-0
+              max-md:max-w-full
+              max-md:basis-full
+              max-md:whitespace-normal
+              max-md:text-center
+              max-md:leading-5
+              max-md:py-2.5
             "
           >
             <ClipboardList
@@ -147,6 +158,10 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
               max-md:text-center
               max-md:leading-4
               max-md:touch-manipulation
+              max-md:max-w-full
+              max-md:whitespace-normal
+              max-md:py-2.5
+              max-md:[overflow-wrap:anywhere]
             "
           >
             <Eye
@@ -173,6 +188,10 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
             max-md:items-center
             max-md:justify-center
             max-md:touch-manipulation
+            max-md:border
+            max-md:border-violet-100
+            max-md:bg-white
+            max-md:self-stretch
           "
         >
           <RefreshCw
@@ -197,6 +216,8 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
             max-md:leading-5
             max-md:whitespace-normal
             max-md:[overflow-wrap:anywhere]
+            max-md:min-w-0
+            max-md:max-w-full
           "
         >
           {hasRetakeGrant
@@ -229,6 +250,8 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
             max-md:min-w-0
             max-md:max-w-full
             max-md:p-2.5
+            max-md:w-full
+            max-md:box-border
           "
         >
           <summary
@@ -239,6 +262,9 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
               max-md:py-3
               max-md:leading-5
               max-md:touch-manipulation
+              max-md:whitespace-normal
+              max-md:[overflow-wrap:anywhere]
+              max-md:select-none
             "
           >
             Lịch sử điểm ({history.length} lượt)
@@ -249,6 +275,8 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
               mt-2 space-y-1
               max-md:mt-1
               max-md:min-w-0
+              max-md:w-full
+              max-md:space-y-2
             "
           >
             {history.map(a => (
@@ -270,6 +298,11 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
                   max-md:px-2
                   max-md:py-2.5
                   max-md:touch-manipulation
+                  max-md:max-w-full
+                  max-md:border
+                  max-md:border-violet-100
+                  max-md:bg-violet-50/30
+                  max-md:items-start
                 "
               >
                 <span
@@ -278,6 +311,9 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
                     max-md:flex-1
                     max-md:leading-5
                     max-md:[overflow-wrap:anywhere]
+                    max-md:whitespace-normal
+                    max-md:max-w-full
+                    max-[360px]:basis-full
                   "
                 >
                   Lần {a.attemptNumber} ·{' '}
@@ -291,6 +327,9 @@ export const LearnerQuizHistoryActions: React.FC<Props> = ({
                     max-md:max-w-full
                     max-md:text-right
                     max-md:leading-5
+                    max-md:whitespace-normal
+                    max-md:[overflow-wrap:anywhere]
+                    max-[360px]:ml-auto
                   "
                 >
                   {a.score == null

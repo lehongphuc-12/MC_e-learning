@@ -278,7 +278,8 @@ public sealed class CourseGiftAccessService : ICourseGiftAccessService
 
     private async Task EnsureLearningEnrollmentAsync(int learnerId, int courseId, DateTime? expiresAt, DateTime now, CancellationToken cancellationToken)
     {
-        var enrollment = await _db.Enrollments
+        var enrollment = _db.Enrollments.Local.FirstOrDefault(e => e.LearnerId == learnerId && e.CourseId == courseId)
+            ?? await _db.Enrollments
             .Where(e => e.LearnerId == learnerId && e.CourseId == courseId)
             .OrderByDescending(e => e.EnrollmentId)
             .FirstOrDefaultAsync(cancellationToken);

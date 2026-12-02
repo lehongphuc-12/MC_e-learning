@@ -7,9 +7,7 @@ import {
 } from "@microsoft/signalr";
 import { useAuthStore } from "../../../store/useAuthStore";
 
-const BACKEND_URL = (
-  import.meta.env.VITE_BACKEND_URL || "http://localhost:5239"
-).replace(/\/+$/, "");
+import { BACKEND_URL } from "../../../services/backURL";
 
 let connection: HubConnection | null = null;
 let startPromise: Promise<HubConnection> | null = null;

@@ -77,8 +77,14 @@ services:
       OpenAI__ApiKey: ${OPENAI_API_KEY}
       OpenAI__TimeoutSeconds: ${OPENAI_TIMEOUT:-90}
       VoiceAssessmentAI__BaseUrl: ${VOICE_ASSESSMENT_BASE_URL:-https://nozero23061311-mseek-v4b-pronunciation-api.hf.space}
+
+      # ===================================================
+      # TURN SERVER - WebRTC Voice & Video Call
+      # ===================================================
+      Turn__SharedSecret: ${TURN_SHARED_SECRET:-}
+      Turn__Urls: "${TURN_URLS:-turn:turn.mseekedu.ap.vn:3478?transport=udp,turn:turn.mseekedu.ap.vn:3478?transport=tcp}"
+
     ports:
-      # Expose port backend neu muon truy cap truc tiep (tuy chon)
       - "${BACKEND_PORT:-5239}:8080"
     depends_on:
       - mentorchat
@@ -114,14 +120,13 @@ services:
       CHUNK_OVERLAP: ${CHUNK_OVERLAP:-180}
       MIN_RELEVANCE_SCORE: ${MIN_RELEVANCE_SCORE:-0.48}
     ports:
-      # Expose port mentorchat neu muon goi truc tiep (tuy chon)
       - "${MENTORCHAT_PORT:-8000}:8000"
     networks:
       - mc-network
 
   # =======================================================
-  # 4. OPTIONAL: LOCAL POSTGRESQL (Dung neu khong dung Supabase Cloud)
-  # Khoi dong bang: docker compose --profile local-db up -d
+  # 4. OPTIONAL: LOCAL POSTGRESQL
+  # docker compose --profile local-db up -d
   # =======================================================
   postgres:
     image: postgres:16-alpine
@@ -141,8 +146,8 @@ services:
       - mc-network
 
   # =======================================================
-  # 5. OPTIONAL: LOCAL QDRANT (Dung neu khong dung Qdrant Cloud)
-  # Khoi dong bang: docker compose --profile local-qdrant up -d
+  # 5. OPTIONAL: LOCAL QDRANT
+  # docker compose --profile local-qdrant up -d
   # =======================================================
   qdrant:
     image: qdrant/qdrant:latest

@@ -8,7 +8,6 @@ export type AdminTabType =
   | 'settings'
   | 'forum'
   | 'reviews'
-  | 'access-extensions'
   | 'activity-logs'
   | 'support-requests'
   | 'reports'

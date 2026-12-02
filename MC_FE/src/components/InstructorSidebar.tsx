@@ -20,13 +20,6 @@ interface InstructorSidebarProps {
 
 const NAV_ITEMS = [
   {
-    label: 'Đánh giá luyện tập AI',
-    icon: BrainCircuit,
-    path: '/instructor/ai-practice',
-    exact: false,
-    color: 'text-purple-400',
-  },
-  {
     label: 'Tổng quan',
     icon: LayoutDashboard,
     path: '/instructor',

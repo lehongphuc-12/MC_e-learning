@@ -130,12 +130,7 @@ const AdminLayoutInner: React.FC<AdminLayoutProps> = ({
       icon: ShieldAlert,
       badge: null,
     },
-    {
-      id: 'access-extensions' as AdminTabType,
-      label: 'Gia hạn quyền học',
-      icon: Clock3,
-      badge: null,
-    },
+    
     { id: 'support-requests' as AdminTabType, label: 'Yêu cầu hỗ trợ', icon: Headset, badge: null },
     { id: 'activity-logs' as AdminTabType, label: 'Nhật ký hoạt động', icon: Activity, badge: null },
     { id: 'monitoring' as AdminTabType, label: 'Giám Sát Hệ Thống', icon: Server, badge: null },

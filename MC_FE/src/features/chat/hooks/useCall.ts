@@ -1,3 +1,4 @@
+import { request } from "../../../services/api";
 import {
   useCallback,
   useEffect,
@@ -224,21 +225,9 @@ export function useCall() {
           return peerRef.current;
         }
 
-        const peer =
-          new RTCPeerConnection(
-            {
-              iceServers: [
-                {
-                  urls:
-                    "stun:stun.l.google.com:19302",
-                },
-                {
-                  urls:
-                    "stun:stun1.l.google.com:19302",
-                },
-              ],
-            }
-          );
+        const iceServers = await request<RTCIceServer[]>("/v1/chat/ice-servers");
+        if (peerRef.current) return peerRef.current;
+        const peer = new RTCPeerConnection({ iceServers });
 
         const remoteStream =
           new MediaStream();

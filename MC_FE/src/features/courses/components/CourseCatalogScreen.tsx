@@ -190,53 +190,113 @@ export const CourseCatalogScreen: React.FC<CourseCatalogScreenProps> = ({
 
   return (
     <div id="course-catalog-screen" className="mx-auto max-w-[1440px] space-y-7 px-4 py-6 sm:px-6 lg:px-10 lg:py-8 animate-fadeIn">
-      <header className="grid overflow-hidden rounded-[30px] bg-[#071b49] text-white lg:grid-cols-[1fr_0.92fr]">
-        <div className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-11 lg:px-12">
-          <p className="mb-3 flex items-center gap-2 text-xs font-extrabold tracking-wide text-[#8fc5ff]"><Mic2 size={16}/> MSEEK ACADEMY · HỌC MC THỰC CHIẾN</p>
-          <h1 className="catalog-title-sparkle max-w-[620px] text-4xl font-black leading-[1.02] tracking-[-0.04em] sm:text-5xl">Chọn sân khấu<br className="hidden sm:block"/> tiếp theo của bạn.</h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">Từ lời dẫn đầu tiên đến lúc làm chủ khán phòng — chọn lộ trình hợp với chất riêng của bạn.</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={scrollToCatalog} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1764ff] px-5 text-sm font-extrabold text-white transition hover:bg-[#3478ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Khám phá {filteredCourses.length} khóa học <ArrowRight size={16}/></button>
-            <span className="text-xs font-semibold text-blue-200">Giọng nói · Sự kiện · Tiệc cưới · Thuyết trình</span>
+
+      <style>{`
+        .catalog-compact-hero::before {
+          content: ''; position: absolute; inset: -15%; z-index: -1; pointer-events: none;
+          background: radial-gradient(ellipse at 76% 18%, rgba(59,130,246,.62), transparent 58%),
+                      radial-gradient(ellipse at 12% 85%, rgba(29,78,216,.48), transparent 60%),
+                      radial-gradient(ellipse at 96% 90%, rgba(56,189,248,.30), transparent 55%);
+          animation: catalogHeroGlow 12s ease-in-out infinite alternate;
+        }
+        .catalog-hero-copy { animation: catalogHeroEnter .65s ease-out both; }
+        .catalog-hero-art { animation: catalogHeroEnter .55s ease-out both; }
+        .catalog-hero-cta { transition: transform .25s, box-shadow .25s, background-color .25s; }
+        .catalog-hero-cta:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(23,100,255,.5); }
+        .catalog-hero-cta svg { transition: transform .25s; }
+        .catalog-hero-cta:hover svg { transform: translateX(4px); }
+        .catalog-hero-chip { transition: background-color .2s, border-color .2s, transform .2s; }
+        .catalog-hero-chip:hover { transform: translateY(-2px); border-color: rgba(125,211,252,.8); }
+        @keyframes catalogHeroGlow { from { opacity: .45; transform: translate(-12%, -5%) scale(1); } to { opacity: 1; transform: translate(10%, 5%) scale(1.12); } }
+        @keyframes catalogHeroEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 767.98px) {
+          #course-catalog-screen { padding: 12px 10px 24px; }
+          #course-catalog-screen > :not([hidden]) ~ :not([hidden]) { margin-top: 16px; }
+          #course-catalog-screen .catalog-compact-hero { border-radius: 18px; grid-template-columns: minmax(0, 1fr); }
+          #course-catalog-screen .catalog-hero-copy { padding: 18px 14px 14px; }
+          #course-catalog-screen .catalog-hero-copy > p:first-child { font-size: 11px; line-height: 1.5; }
+          #course-catalog-screen .catalog-hero-copy > p:first-child svg { flex-shrink: 0; }
+          #course-catalog-screen .catalog-title-sparkle { font-size: clamp(23px, 6vw, 30px); overflow-wrap: anywhere; }
+          #course-catalog-screen .catalog-hero-cta { width: 100%; justify-content: center; min-height: 44px; }
+          #course-catalog-screen .catalog-compact-hero > div:nth-child(2) { padding: 0 12px 12px; }
+          #course-catalog-screen .catalog-compact-hero > div:nth-child(2) > .grid { height: 190px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+          #course-catalog-screen .catalog-hero-art { min-width: 0; border-radius: 14px; }
+          #course-catalog-screen .catalog-hero-art > div { padding: 8px; }
+          #course-catalog-screen .catalog-hero-art > div > span:first-child { font-size: 9px; }
+          #course-catalog-screen .catalog-hero-art > span:last-child { overflow-wrap: anywhere; }
+          #course-catalog-screen .catalog-compact-hero > div:nth-child(2) > .grid > div:last-child > button { min-width: 44px; min-height: 44px; }
+          #course-catalog-screen section[aria-labelledby="course-pathways-title"] { padding: 12px; }
+          #course-catalog-screen .catalog-hero-chip { min-height: 44px; font-size: 13px; }
+          #course-catalog-screen section[aria-labelledby="course-pathways-title"] > div:last-child { overscroll-behavior-x: contain; }
+          #course-catalog-screen > .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+          #catalog-filters-sidebar, #catalog-course-list { min-width: 0; max-width: 100%; }
+          #catalog-filters-sidebar { padding: 14px; }
+          #catalog-filters-sidebar label { font-size: 13px; }
+          #catalog-filters-sidebar button { min-height: 44px; font-size: 13px; }
+          #catalog-filters-sidebar input { min-height: 46px; font-size: 16px; padding-right: 44px; }
+          #catalog-filters-sidebar input + svg { top: 50%; transform: translateY(-50%); }
+          #catalog-filters-sidebar input ~ button { top: 0; right: 0; width: 44px; display: grid; place-items: center; }
+          #catalog-course-list > div:first-child { padding: 12px; }
+          #catalog-course-list > div:nth-child(2) > span { max-width: 100%; overflow-wrap: anywhere; }
+          #catalog-course-list > div:nth-child(2) button { min-width: 32px; min-height: 36px; display: inline-grid; place-items: center; flex-shrink: 0; }
+          #catalog-course-list > .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+          #catalog-course-list > .grid > * { min-width: 0; max-width: 100%; }
+          #catalog-course-list > .flex.justify-center { flex-wrap: wrap; }
+          #catalog-course-list > .flex.justify-center > button { min-width: 44px; min-height: 44px; }
+          #catalog-course-list > .text-center { padding: 24px 14px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .catalog-compact-hero::before, .catalog-hero-copy, .catalog-hero-art { animation: none !important; }
+          .catalog-compact-hero *, .catalog-compact-hero *::before { transition: none !important; }
+          .catalog-hero-cta:hover, .catalog-hero-chip:hover, .catalog-hero-cta:hover svg { transform: none; }
+        }
+      `}</style>
+      <header className="catalog-compact-hero relative isolate grid min-w-0 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#030b20] via-[#102b60] to-[#2463c5] text-white lg:grid-cols-[1fr_0.92fr]">
+        <div className="flex min-w-0 flex-col justify-center catalog-hero-copy px-4 py-4 sm:px-6 lg:py-4">
+          <p className="mb-2 flex items-center gap-2 text-xs font-extrabold tracking-wide text-[#8fc5ff]"><Mic2 size={16}/> MSEEK ACADEMY · HỌC MC THỰC CHIẾN</p>
+          <h1 className="catalog-title-sparkle max-w-[620px] text-2xl font-black leading-[1.1] tracking-[-0.04em] sm:text-3xl">Chọn <span className="text-sky-400">sân khấu</span> tiếp theo của bạn.</h1>
+          <p className="mt-2 max-w-xl text-sm leading-5 text-blue-100">Từ lời dẫn đầu tiên đến lúc làm chủ khán phòng — chọn lộ trình hợp với chất riêng của bạn.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={scrollToCatalog} className="catalog-hero-cta inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1764ff] px-5 text-sm font-extrabold text-white transition hover:bg-[#3478ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Khám phá {filteredCourses.length} khóa học <ArrowRight size={16}/></button>
           </div>
         </div>
-        <div className="relative min-h-[260px] overflow-hidden bg-[#0b2a68] p-5 sm:min-h-[330px] sm:p-7 lg:min-h-[390px]" onMouseEnter={() => setIsHeroCarouselPaused(true)} onMouseLeave={() => setIsHeroCarouselPaused(false)} onFocusCapture={() => setIsHeroCarouselPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsHeroCarouselPaused(false); }}>
+        <div className="relative min-w-0 overflow-hidden px-4 pb-3 lg:p-3" onMouseEnter={() => setIsHeroCarouselPaused(true)} onMouseLeave={() => setIsHeroCarouselPaused(false)} onFocusCapture={() => setIsHeroCarouselPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsHeroCarouselPaused(false); }}>
           {allCourses.length > 0 ? (
-            <div className="grid h-full min-h-[220px] grid-cols-[1.15fr_0.85fr] gap-3 sm:min-h-[280px]">
-              <button key={activeCourse?.id} type="button" onClick={() => activeCourse && onSelectCourse(activeCourse)} className="catalog-carousel-slide group relative min-h-0 overflow-hidden rounded-[22px] bg-blue-950 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <div className="grid h-[150px] grid-cols-[1.6fr_1fr] gap-2 sm:h-[165px] lg:h-[175px]">
+              <button key={activeCourse?.id} type="button" onClick={() => activeCourse && onSelectCourse(activeCourse)} className="catalog-carousel-slide catalog-hero-art group relative min-h-0 overflow-hidden rounded-[22px] bg-blue-950 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 <img src={activeCourse?.thumbnail} alt={activeCourse?.title ?? 'Khóa học MC tại MSEEK'} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
-                <div className="absolute inset-x-0 bottom-0 bg-slate-950/75 p-4 text-white sm:p-5">
+                <div className="absolute inset-x-0 bottom-0 bg-slate-950/75 p-3 text-white">
                   <span className="mb-1 block text-[11px] font-bold text-blue-200">ĐANG CÓ TẠI HỌC VIỆN</span>
                   <span className="line-clamp-2 block text-sm font-extrabold leading-5 sm:text-base">{activeCourse?.title}</span>
                 </div>
                 <span className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#1764ff] text-white"><Play size={16} fill="currentColor"/></span>
               </button>
-              <div className="grid min-h-0 grid-rows-2 gap-3">
-                {courseArtwork.map((course, index) => <button key={course.id} type="button" onClick={() => onSelectCourse(course)} className="catalog-carousel-slide group relative min-h-0 overflow-hidden rounded-[20px] bg-blue-950 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" style={{ animationDelay: `${index * 90}ms` }}><img src={course.thumbnail} alt={course.title} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]"/><span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-slate-950/70 px-3 py-2 text-xs font-bold leading-4 text-white">{course.category}</span></button>)}
+              <div className="grid min-h-0 grid-rows-2 gap-2">
+                {courseArtwork.map((course, index) => <button key={course.id} type="button" onClick={() => onSelectCourse(course)} className="catalog-carousel-slide catalog-hero-art group relative min-h-0 overflow-hidden rounded-[20px] bg-blue-950 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" style={{ animationDelay: `${index * 90}ms` }}><img src={course.thumbnail} alt={course.title} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]"/><span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-slate-950/70 px-3 py-2 text-xs font-bold leading-4 text-white">{course.category}</span></button>)}
                 {courseArtwork.length < 2 && <div className="flex flex-col items-center justify-center gap-2 rounded-[20px] bg-blue-800/70 p-3 text-center text-blue-100"><Sparkles size={25}/><span className="text-xs font-bold leading-4">Luyện giọng, làm chủ sân khấu</span></div>}
               </div>
-              {allCourses.length > 1 && <div className="absolute right-7 top-7 z-10 flex items-center gap-1.5 rounded-full bg-slate-950/55 p-1 backdrop-blur-sm"><button type="button" aria-label="Khóa học trước" onClick={() => moveHeroCarousel(-1)} className="flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><ChevronLeft size={17}/></button><span className="min-w-10 text-center text-[11px] font-bold tabular-nums text-white">{activeArtworkIndex + 1}/{allCourses.length}</span><button type="button" aria-label="Khóa học tiếp theo" onClick={() => moveHeroCarousel(1)} className="flex h-8 w-8 items-center justify-center rounded-full text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><ChevronRight size={17}/></button></div>}
+              {allCourses.length > 1 && <div className="absolute right-4 top-1 lg:top-4 z-10 flex items-center gap-1.5 rounded-full bg-slate-950/55 p-1 backdrop-blur-sm"><button type="button" aria-label="Khóa học trước" onClick={() => moveHeroCarousel(-1)} className="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><ChevronLeft size={17}/></button><span className="min-w-10 text-center text-[11px] font-bold tabular-nums text-white">{activeArtworkIndex + 1}/{allCourses.length}</span><button type="button" aria-label="Khóa học tiếp theo" onClick={() => moveHeroCarousel(1)} className="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"><ChevronRight size={17}/></button></div>}
             </div>
           ) : (
-            <div className="flex h-full min-h-[220px] items-center justify-center rounded-[22px] bg-blue-900/50 text-blue-100"><Mic2 size={54}/></div>
+            <div className="flex h-[150px] sm:h-[165px] lg:h-[175px] items-center justify-center rounded-[22px] bg-blue-900/50 text-blue-100"><Mic2 size={54}/></div>
           )}
         </div>
-      </header>
 
-      <section aria-labelledby="course-pathways-title" className="rounded-[24px] bg-[#eaf2ff] px-5 py-5 sm:px-7">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div><h2 id="course-pathways-title" className="text-lg font-black tracking-tight text-[#0a245c] sm:text-xl">Bạn muốn cầm mic ở đâu?</h2><p className="mt-1 text-sm text-[#52709f]">Chọn một hướng để tìm đúng chất MC của mình.</p></div>
-          <span className="text-xs font-semibold text-[#52709f]">{categoryOptions.length - 1} hướng đào tạo</span>
+      <section aria-labelledby="course-pathways-title" className="min-w-0 border-t border-white/15 px-4 py-2 sm:px-6 lg:col-span-2 lg:flex lg:items-center lg:gap-5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 lg:mb-0 lg:shrink-0">
+          <div><h2 id="course-pathways-title" className="text-sm font-black tracking-tight text-white">Bạn muốn cầm mic ở đâu?</h2><p className="mt-0.5 text-xs text-blue-200">Chọn một hướng để tìm đúng chất MC của mình.</p></div>
+          <span className="hidden text-xs font-semibold text-blue-200">{categoryOptions.length - 1} hướng đào tạo</span>
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1">
           {categoryOptions.slice(1).map((category) => {
             const active = selectedCategory === category;
-            return <button key={category} type="button" aria-pressed={active} onClick={() => chooseCategory(category)} className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${active ? 'bg-[#0754ef] text-white' : 'bg-white text-[#173c81] hover:bg-blue-100'}`}>
-              {category}<span className={`ml-2 text-xs ${active ? 'text-blue-100' : 'text-blue-500'}`}>{categoryCount(category)}</span>
+            return <button key={category} type="button" aria-pressed={active} onClick={() => chooseCategory(category)} className={`catalog-hero-chip shrink-0 whitespace-nowrap rounded-full border border-white/20 px-3 py-2 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${active ? 'bg-[#0754ef] text-white' : 'bg-white/10 text-white hover:bg-white/20'}`}>
+              {category}<span className={`ml-2 text-xs ${active ? 'text-blue-100' : 'text-sky-300'}`}>{categoryCount(category)}</span>
             </button>;
           })}
         </div>
       </section>
+      </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Filter Sidebar */}
@@ -367,7 +427,7 @@ export const CourseCatalogScreen: React.FC<CourseCatalogScreenProps> = ({
         </aside>
 
         {/* Right Catalog Grid */}
-        <main className="lg:col-span-9 space-y-5">
+        <main id="catalog-course-list" className="lg:col-span-9 space-y-5 scroll-mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
             <div><p className="text-sm font-extrabold text-slate-900">Thư viện khóa học</p><p className="mt-1 text-xs text-slate-500">Hiển thị {displayedCourses.length} trong {filteredCourses.length} khóa học</p></div>
             <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">Trang {currentPage} / {totalPages}</span>
