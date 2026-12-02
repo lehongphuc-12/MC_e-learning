@@ -12,9 +12,6 @@ import {
   Eye,
   Save,
   Trash2,
-  Music,
-  Play,
-  Pause,
   Plus,
   Loader2,
   BookOpen,
@@ -32,12 +29,13 @@ import {
   SpeakingScriptType,
   ParsePreviewDto,
   SpeakingScriptDto,
-  BackgroundMusicDto,
   getSpeakingScopeInfo,
 } from '../../types/speakingTypes';
 import { ToastType } from '../../../../components/common/Toast';
 import type { CourseModule } from '../../types/moduleTypes';
 import type { Lesson } from '../../types/lessonTypes';
+import { useInstructorBackgroundMusic } from '../../../speaking/music/useInstructorBackgroundMusic';
+import { InstructorBackgroundMusicSection } from '../../../speaking/music/InstructorBackgroundMusicSection';
 
 interface SpeakingScriptUploadModalProps {
   isOpen: boolean;
@@ -152,15 +150,13 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Background Music States
-  const [musics, setMusics] = useState<BackgroundMusicDto[]>([]);
-  const [isLoadingMusics, setIsLoadingMusics] = useState<boolean>(false);
-  const [previewPlayingId, setPreviewPlayingId] = useState<number | null>(null);
-  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [uploadMusicTitle, setUploadMusicTitle] = useState<string>('');
-  const [uploadMusicFile, setUploadMusicFile] = useState<File | null>(null);
-  const [isUploadingMusic, setIsUploadingMusic] = useState<boolean>(false);
-  const musicFileInputRef = useRef<HTMLInputElement | null>(null);
+  const bgMusic = useInstructorBackgroundMusic({
+    scriptId: scriptToEdit?.scriptId ?? null,
+    lessonId: scope === 'LESSON' ? selectedLessonId : null,
+    enabled: isOpen,
+    onToast,
+  });
+  const { setSelectedBackgroundMusicId } = bgMusic;
 
   // Initialize or reset when opened
   useEffect(() => {
@@ -177,6 +173,7 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
       setTargetDurationSeconds(scriptToEdit.targetDurationSeconds ?? null);
       setScriptTitle(scriptToEdit.title || '');
       setOriginalContent(scriptToEdit.originalContent || '');
+      setSelectedBackgroundMusicId(scriptToEdit.backgroundMusicId ?? null);
 
       const newContents: Record<SpeakingLevel, string> = {
         BEGINNER: '',
@@ -193,6 +190,7 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
       setPromptContent('');
       setStructureHints('');
       setTargetDurationSeconds(null);
+      setSelectedBackgroundMusicId(null);
       if (courseId) setSelectedCourseId(courseId);
       if (lessonId) setSelectedLessonId(lessonId);
       if (lessonTitle) setScriptTitle(lessonTitle);
@@ -230,95 +228,6 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
       setIsLoadingHierarchy(false);
     });
   }, [selectedCourseId, isOpen]);
-
-  // Load musics
-  useEffect(() => {
-    if (!isOpen) return;
-    loadMusics();
-  }, [isOpen, selectedLessonId]);
-
-  const loadMusics = async () => {
-    setIsLoadingMusics(true);
-    try {
-      if (selectedLessonId) {
-        const res = await speakingApi.getMusicsForLesson(selectedLessonId);
-        if (res.success && res.data) {
-          setMusics(res.data);
-          return;
-        }
-      }
-      const defaultRes = await speakingApi.getDefaultMusics();
-      if (defaultRes.success && defaultRes.data) {
-        setMusics(defaultRes.data);
-      }
-    } catch (err) {
-      console.error('Error fetching musics:', err);
-    } finally {
-      setIsLoadingMusics(false);
-    }
-  };
-
-  const handleTogglePreview = (music: BackgroundMusicDto) => {
-    if (previewPlayingId === music.musicId) {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current = null;
-      }
-      setPreviewPlayingId(null);
-    } else {
-      if (previewAudioRef.current) {
-        previewAudioRef.current.pause();
-        previewAudioRef.current = null;
-      }
-      const audio = new Audio(music.audioUrl);
-      audio.volume = 0.5;
-      previewAudioRef.current = audio;
-      setPreviewPlayingId(music.musicId);
-      audio.onended = () => {
-        setPreviewPlayingId(null);
-      };
-      audio.play().catch((err) => {
-        console.warn('Audio preview error:', err);
-        setPreviewPlayingId(null);
-      });
-    }
-  };
-
-  const handleUploadMusic = async () => {
-    if (!uploadMusicFile) {
-      onToast?.('Thiếu tập tin', 'Vui lòng chọn file âm thanh (.mp3, .wav, .ogg)', 'warning');
-      return;
-    }
-    const title = uploadMusicTitle.trim() || uploadMusicFile.name.replace(/\.[^/.]+$/, '');
-
-    setIsUploadingMusic(true);
-    try {
-      if (selectedLessonId) {
-        const res = await speakingApi.uploadMusicForLesson(selectedLessonId, uploadMusicFile, title);
-        if (res.success) {
-          onToast?.('Tải lên thành công!', `Nhạc nền "${title}" đã được thêm vào bài tập.`, 'success');
-          setUploadMusicTitle('');
-          setUploadMusicFile(null);
-          if (musicFileInputRef.current) musicFileInputRef.current.value = '';
-          loadMusics();
-        } else {
-          onToast?.('Tải lên thất bại', res.message || 'Không thể tải nhạc nền.', 'error');
-        }
-      } else {
-        const res = await speakingApi.preUploadMusic(uploadMusicFile, title);
-        if (res.success) {
-          onToast?.('Tải lên thành công!', `Nhạc nền "${title}" đã sẵn sàng.`, 'success');
-          setUploadMusicTitle('');
-          setUploadMusicFile(null);
-          if (musicFileInputRef.current) musicFileInputRef.current.value = '';
-        }
-      }
-    } catch (err: any) {
-      onToast?.('Lỗi tải lên nhạc nền', err.message || 'Đã xảy ra lỗi.', 'error');
-    } finally {
-      setIsUploadingMusic(false);
-    }
-  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -448,6 +357,7 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
           targetDurationSeconds: scriptType === 'OpenPrompt' && Number(targetDurationSeconds) > 0 ? Number(targetDurationSeconds) : null,
           moduleId: scope === 'CHAPTER' ? selectedModuleId : (scope === 'LESSON' ? selectedModuleId : null),
           lessonId: scope === 'LESSON' ? selectedLessonId : null,
+          backgroundMusicId: bgMusic.selectedBackgroundMusicId,
           title: scriptTitle.trim(),
           originalContent: scriptType === 'Scripted' ? originalContent : undefined,
           levels: finalLevels,
@@ -473,6 +383,7 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
           targetDurationSeconds: scriptType === 'OpenPrompt' && Number(targetDurationSeconds) > 0 ? Number(targetDurationSeconds) : null,
           moduleId: scope === 'CHAPTER' ? selectedModuleId : (scope === 'LESSON' ? selectedModuleId : null),
           lessonId: scope === 'LESSON' ? selectedLessonId : null,
+          backgroundMusicId: bgMusic.selectedBackgroundMusicId,
           title: scriptTitle.trim(),
           originalContent: scriptType === 'Scripted' ? originalContent : undefined,
           levels: finalLevels,
@@ -975,51 +886,22 @@ export const SpeakingScriptUploadModal: React.FC<SpeakingScriptUploadModalProps>
           )}
 
           {/* 4. Background Music Section */}
-          <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Music className="w-4 h-4 text-purple-600" />
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Nhạc nền luyện nói Studio ({musics.length})
-                </h4>
-              </div>
-              <span className="text-[11px] text-slate-500">
-                Học viên có thể chọn nhạc nền khi luyện nói
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {musics.map((m) => {
-                const isPlaying = previewPlayingId === m.musicId;
-                return (
-                  <div
-                    key={m.musicId}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200 shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePreview(m)}
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition-colors ${
-                          isPlaying
-                            ? 'bg-purple-600 text-white'
-                            : 'bg-purple-50 text-purple-600 hover:bg-purple-100'
-                        }`}
-                      >
-                        {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
-                      </button>
-                      <span className="text-xs font-bold text-slate-700 truncate">{m.title}</span>
-                    </div>
-                    {m.isSystemDefault && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                        Hệ thống
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <InstructorBackgroundMusicSection
+            className="p-5 rounded-2xl border border-slate-200 bg-slate-50"
+            musics={bgMusic.musics}
+            isLoadingMusics={bgMusic.isLoadingMusics}
+            selectedBackgroundMusicId={bgMusic.selectedBackgroundMusicId}
+            onSelectMusic={bgMusic.setSelectedBackgroundMusicId}
+            previewPlayingId={bgMusic.previewPlayingId}
+            onTogglePreview={bgMusic.handleTogglePreview}
+            uploadMusicTitle={bgMusic.uploadMusicTitle}
+            onUploadMusicTitleChange={bgMusic.setUploadMusicTitle}
+            uploadMusicFile={bgMusic.uploadMusicFile}
+            onUploadMusicFileChange={bgMusic.setUploadMusicFile}
+            isUploadingMusic={bgMusic.isUploadingMusic}
+            musicFileInputRef={bgMusic.musicFileInputRef}
+            onUploadMusic={bgMusic.handleUploadMusic}
+          />
         </div>
 
         {/* Footer */}

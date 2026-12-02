@@ -10,9 +10,11 @@ export const CertificateScreen: React.FC = () => {
   const id = certificateId ? Number(certificateId) : 0;
   const { data: cert, isLoading } = useCertificateDetail(id);
 
-  const displayTitle = cert?.courseTitle || 'Khóa Học Đào Tạo MC & Dẫn Chương Trình Chuyên Nghiệp';
-  const displayName = cert?.learnerName || 'Học Viên MSEEK';
-  const displayInstructor = cert?.instructorName || 'Giảng Viên Chuyên Nghiệp MSEEK Academy';
+  const displayTitle = cert?.courseTitle || 'Khóa học';
+  const displayName = cert?.learnerName || 'Học viên';
+  const rawInstructor = cert?.instructorName?.trim();
+  const displayInstructor =
+    rawInstructor && rawInstructor !== 'Instructor' ? rawInstructor : 'Giảng viên phụ trách khóa học';
   const displayCode = cert?.certificateCode || `CERT-2026-${id ? String(id).padStart(6, '0') : '888888'}`;
   const displayDate = cert?.issuedAt
     ? new Date(cert.issuedAt).toLocaleDateString('vi-VN', {
@@ -118,7 +120,7 @@ export const CertificateScreen: React.FC = () => {
               <p className="text-[10px] uppercase text-slate-500 tracking-wider">Giảng viên hướng dẫn</p>
               <p className="text-sm font-bold text-amber-300 print:text-slate-900 mt-1">{displayInstructor}</p>
               <div className="h-0.5 w-32 bg-amber-500/40 my-1 mx-auto md:mx-0" />
-              <p className="text-[10px] text-slate-400">MSEEK Senior Instructor</p>
+              <p className="text-[10px] text-slate-400">Giảng viên phụ trách khóa học</p>
             </div>
 
             {/* Middle Seal Badge */}

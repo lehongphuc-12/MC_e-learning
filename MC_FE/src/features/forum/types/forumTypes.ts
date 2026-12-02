@@ -34,6 +34,7 @@ export interface ForumPost {
   userReaction?: 'LIKE' | 'LOVE' | 'HELPFUL';
   userHasReported: boolean;
   isAuthor: boolean;
+  latestModeration?: ForumPostModeration | null;
 }
 
 export interface CreatePostPayload {
@@ -122,6 +123,32 @@ export interface ForumReport {
   createdAt: string;
   resolvedAt?: string;
   resolvedByName?: string;
+  latestModeration?: ForumPostModeration | null;
+}
+
+export interface ForumPostModeration {
+  moderationId: number;
+  postId: number;
+  authorId: number;
+  authorName: string;
+  authorEmail?: string;
+  adminId: number;
+  adminName: string;
+  reportId?: number | null;
+  actionType: 'HIDDEN' | 'DELETED' | 'RESTORED' | string;
+  reason: string;
+  postTitle: string;
+  postContentSnapshot: string;
+  postImageUrlSnapshot?: string | null;
+  postCreatedAtSnapshot: string;
+  actionAt: string;
+  currentPostStatus: string;
+  appealMessage?: string | null;
+  appealedAt?: string | null;
+  appealStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
+  appealReviewNote?: string | null;
+  appealReviewedAt?: string | null;
+  appealReviewedByAdminName?: string | null;
 }
 
 export interface ForumPostQuery {

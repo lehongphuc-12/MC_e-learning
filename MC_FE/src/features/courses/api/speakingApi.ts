@@ -330,6 +330,33 @@ export const speakingApi = {
   },
 
   /**
+   * GET /api/speaking-scripts/{scriptId}/musics
+   * Get all available musics for a speaking script (supports LESSON, CHAPTER, and FINAL scopes)
+   */
+  async getMusicsForScript(scriptId: number): Promise<ApiResponse<BackgroundMusicDto[]>> {
+    return request(`/speaking-scripts/${scriptId}/musics`, {
+      method: 'GET',
+    });
+  },
+
+  /**
+   * POST /api/speaking-scripts/musics/upload
+   * Instructor uploads standalone custom background music (e.g. for CHAPTER/FINAL scripts)
+   */
+  async uploadMusic(
+    file: File,
+    title: string
+  ): Promise<ApiResponse<BackgroundMusicDto>> {
+    const formData = new FormData();
+    formData.append('File', file);
+    formData.append('Title', title);
+    return request('/speaking-scripts/musics/upload', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  /**
    * POST /api/speaking-scripts/lessons/{lessonId}/musics/upload
    * Instructor uploads custom background music for a lesson
    */

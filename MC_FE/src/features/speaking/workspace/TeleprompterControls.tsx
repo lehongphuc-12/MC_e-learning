@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { WaveformVisualizer } from '@/components/ui/waveform-visualizer';
-import { BackgroundMusicControl } from '../../../features/courses/components/BackgroundMusicControl';
+import { BackgroundMusicControl } from '../music/BackgroundMusicControl';
 import { SpeakingSubmissionDto } from '../../../features/courses/api/speakingApi';
 import { getSpeakingGradeInfo } from '../../../features/courses/types/speakingTypes';
 
