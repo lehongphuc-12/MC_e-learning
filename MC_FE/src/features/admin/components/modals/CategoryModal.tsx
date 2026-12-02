@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Tag, FileText, LayoutGrid } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { FileText, LayoutGrid, Tag, X } from 'lucide-react';
 import { AdminCategory } from '../../types/adminTypes';
 
 interface CategoryModalProps {
@@ -8,6 +8,9 @@ interface CategoryModalProps {
   category: AdminCategory | null;
   onSave: (categoryData: Partial<AdminCategory>) => void;
 }
+
+const fieldClass =
+  'w-full bg-[var(--admin-bg-canvas)] border border-[var(--admin-border-strong)] rounded-xl px-4 py-2.5 text-sm text-[var(--admin-text-primary)] placeholder:text-[var(--admin-text-muted)] focus:outline-hidden focus:border-purple-500 transition-colors';
 
 export const CategoryModal: React.FC<CategoryModalProps> = ({
   isOpen,
@@ -52,20 +55,33 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden text-slate-100">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/50">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-purple-500/10 text-purple-400 rounded-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="category-modal-title"
+        className="bg-[var(--admin-bg-surface)] border border-[var(--admin-border)] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden text-[var(--admin-text-primary)]"
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--admin-border)]">
+          <div className="flex items-center gap-3">
+            <div
+              style={{
+                backgroundColor: 'var(--admin-accent-purple-bg)',
+                color: 'var(--admin-accent-purple)',
+              }}
+              className="p-2 rounded-lg"
+            >
               <LayoutGrid className="w-5 h-5" />
             </div>
-            <h3 className="font-semibold text-lg text-white">
-              {category ? 'Sửa Danh Mục' : 'Thêm Danh Mục Mới'}
+            <h3 id="category-modal-title" className="font-semibold text-lg text-[var(--admin-text-primary)]">
+              {category ? 'Sửa danh mục' : 'Thêm danh mục mới'}
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            aria-label="Đóng hộp thoại"
+            className="p-1.5 rounded-lg text-[var(--admin-text-secondary)] hover:text-[var(--admin-text-primary)] hover:bg-[var(--admin-bg-hover)] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -73,30 +89,38 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label
+              htmlFor="category-modal-name"
+              className="block text-xs font-semibold text-[var(--admin-text-secondary)] uppercase tracking-wider mb-1.5"
+            >
               Tên danh mục
             </label>
             <div className="relative">
-              <Tag className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+              <Tag className="w-4 h-4 absolute left-3 top-3 text-[var(--admin-text-muted)]" />
               <input
+                id="category-modal-name"
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ví dụ: Dẫn Chương Trình Sự Kiện & Gala"
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-hidden focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
+                placeholder="Ví dụ: Dẫn chương trình sự kiện & Gala"
+                className={`${fieldClass} pl-9`}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-              Biểu tượng (Icon)
+            <label
+              htmlFor="category-modal-icon"
+              className="block text-xs font-semibold text-[var(--admin-text-secondary)] uppercase tracking-wider mb-1.5"
+            >
+              Biểu tượng
             </label>
             <select
+              id="category-modal-icon"
               value={iconName}
               onChange={(e) => setIconName(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-purple-500 cursor-pointer"
+              className={`${fieldClass} cursor-pointer`}
             >
               <option value="Mic">Mic (Dẫn MC / Sự kiện)</option>
               <option value="Volume2">Volume (Luyện giọng & Phát âm)</option>
@@ -111,48 +135,56 @@ export const CategoryModal: React.FC<CategoryModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label
+              htmlFor="category-modal-status"
+              className="block text-xs font-semibold text-[var(--admin-text-secondary)] uppercase tracking-wider mb-1.5"
+            >
               Trạng thái
             </label>
             <select
+              id="category-modal-status"
               value={status}
               onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-purple-500 cursor-pointer"
+              className={`${fieldClass} cursor-pointer`}
             >
-              <option value="active">Hoạt động (Active)</option>
-              <option value="inactive">Ngưng hoạt động (Inactive)</option>
+              <option value="active">Hoạt động</option>
+              <option value="inactive">Ngưng hoạt động</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+            <label
+              htmlFor="category-modal-desc"
+              className="block text-xs font-semibold text-[var(--admin-text-secondary)] uppercase tracking-wider mb-1.5"
+            >
               Mô tả danh mục
             </label>
             <div className="relative">
-              <FileText className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+              <FileText className="w-4 h-4 absolute left-3 top-3 text-[var(--admin-text-muted)]" />
               <textarea
+                id="category-modal-desc"
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Tóm tắt ngắn gọn chủ đề của danh mục này..."
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-hidden focus:border-purple-500"
+                className={`${fieldClass} pl-9`}
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end space-x-3 pt-4 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--admin-border)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white bg-slate-800 rounded-xl transition cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[var(--admin-text-primary)] bg-[var(--admin-bg-control)] hover:bg-[var(--admin-bg-control-hover)] border border-[var(--admin-border)] rounded-xl transition-colors cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-500 rounded-xl shadow-lg shadow-purple-600/20 transition cursor-pointer"
+              className="px-5 py-2 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-xl transition-colors cursor-pointer"
             >
-              {category ? 'Cập Nhật' : 'Tạo Danh Mục'}
+              {category ? 'Cập nhật' : 'Tạo danh mục'}
             </button>
           </div>
         </form>

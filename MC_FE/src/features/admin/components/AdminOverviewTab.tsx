@@ -53,102 +53,116 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-[var(--admin-text-primary)] tracking-tight">
             Tổng quan hệ thống
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[var(--admin-text-secondary)] mt-1">
             Theo dõi doanh thu nền tảng, tăng trưởng học viên và các khóa học chờ duyệt.
           </p>
         </div>
 
-        <span className="inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 mr-2" />
+        <span
+          style={{
+            backgroundColor: 'var(--admin-accent-emerald-bg)',
+            color: 'var(--admin-accent-emerald)',
+          }}
+          className="inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/20"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-500 mr-2" />
           Hệ thống ổn định
         </span>
       </div>
 
-      {/* KPI Strip: flat 1px grid, typographic hierarchy, accessible actions */}
+      {/* KPI Strip: flat 1px grid using CSS variables */}
       <section
         aria-label="Chỉ số tổng quan"
-        className="admin-kpi-strip rounded-2xl border border-slate-800 bg-slate-800 overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px"
+        className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-border)] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px"
       >
-        {/* Total Revenue */}
         <button
           type="button"
           onClick={() => onNavigateTab('financials')}
-          className="bg-slate-900 p-5 text-left hover:bg-slate-800/40 transition-colors cursor-pointer group"
+          className="bg-[var(--admin-bg-surface)] p-5 text-left hover:bg-[var(--admin-bg-hover)] transition-colors cursor-pointer group"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--admin-text-secondary)]">
             <span>Tổng doanh thu</span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400" />
+            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-white tracking-tight tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[var(--admin-text-primary)] tracking-tight tabular-nums">
             {(stats.totalRevenue ?? 0).toLocaleString('vi-VN')}{' '}
-            <span className="text-xs font-medium text-slate-400">VNĐ</span>
+            <span className="text-xs font-medium text-[var(--admin-text-secondary)]">VNĐ</span>
           </div>
-          <div className="mt-2 flex items-center gap-1 text-xs text-emerald-400 font-medium tabular-nums">
+          <div
+            style={{ color: 'var(--admin-accent-emerald)' }}
+            className="mt-2 flex items-center gap-1 text-xs font-medium tabular-nums"
+          >
             <ArrowUpRight className="w-3.5 h-3.5" />
             <span>+{stats.revenueGrowth ?? 0}%</span>
-            <span className="text-slate-500 font-normal">so với tháng trước</span>
+            <span className="text-[var(--admin-text-muted)] font-normal">so với tháng trước</span>
           </div>
         </button>
 
-        {/* Active Users */}
         <button
           type="button"
           onClick={() => onNavigateTab('users')}
-          className="bg-slate-900 p-5 text-left hover:bg-slate-800/40 transition-colors cursor-pointer group"
+          className="bg-[var(--admin-bg-surface)] p-5 text-left hover:bg-[var(--admin-bg-hover)] transition-colors cursor-pointer group"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--admin-text-secondary)]">
             <span>Người dùng hoạt động</span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400" />
+            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-white tracking-tight tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[var(--admin-text-primary)] tracking-tight tabular-nums">
             {(stats.totalUsers ?? 0).toLocaleString('vi-VN')}
           </div>
-          <div className="mt-2 flex items-center gap-1 text-xs text-emerald-400 font-medium tabular-nums">
+          <div
+            style={{ color: 'var(--admin-accent-emerald)' }}
+            className="mt-2 flex items-center gap-1 text-xs font-medium tabular-nums"
+          >
             <ArrowUpRight className="w-3.5 h-3.5" />
             <span>+{stats.usersGrowth ?? 0}%</span>
-            <span className="text-slate-500 font-normal">tài khoản mới</span>
+            <span className="text-[var(--admin-text-muted)] font-normal">tài khoản mới</span>
           </div>
         </button>
 
-        {/* Total Courses */}
         <button
           type="button"
           onClick={() => onNavigateTab('courses')}
-          className="bg-slate-900 p-5 text-left hover:bg-slate-800/40 transition-colors cursor-pointer group"
+          className="bg-[var(--admin-bg-surface)] p-5 text-left hover:bg-[var(--admin-bg-hover)] transition-colors cursor-pointer group"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+          <div className="flex items-center justify-between text-xs font-medium text-[var(--admin-text-secondary)]">
             <span>Tổng khóa học</span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400" />
+            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-white tracking-tight tabular-nums">
+          <div className="mt-2 text-2xl font-bold text-[var(--admin-text-primary)] tracking-tight tabular-nums">
             {(stats.totalCourses ?? 0).toLocaleString('vi-VN')}
           </div>
-          <div className="mt-2 text-xs text-slate-400 tabular-nums">
-            <span className="font-semibold text-slate-300">
+          <div className="mt-2 text-xs text-[var(--admin-text-secondary)] tabular-nums">
+            <span className="font-semibold text-[var(--admin-text-primary)]">
               {stats.totalInstructors ?? 0} giảng viên
             </span>{' '}
             đang giảng dạy
           </div>
         </button>
 
-        {/* Pending Approvals */}
         <button
           type="button"
           onClick={() => onNavigateTab('courses')}
-          className="bg-slate-900 p-5 text-left hover:bg-slate-800/40 transition-colors cursor-pointer group"
+          className="bg-[var(--admin-bg-surface)] p-5 text-left hover:bg-[var(--admin-bg-hover)] transition-colors cursor-pointer group"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-amber-400">
+          <div
+            style={{ color: 'var(--admin-accent-amber)' }}
+            className="flex items-center justify-between text-xs font-medium"
+          >
             <span>Khóa học chờ duyệt</span>
-            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-amber-400" />
+            <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="mt-2 text-2xl font-bold text-amber-400 tracking-tight tabular-nums">
+          <div
+            style={{ color: 'var(--admin-accent-amber)' }}
+            className="mt-2 text-2xl font-bold tracking-tight tabular-nums"
+          >
             {stats.pendingCourseApprovals ?? 0}{' '}
-            <span className="text-xs font-medium text-slate-400">khóa</span>
+            <span className="text-xs font-medium text-[var(--admin-text-secondary)]">khóa</span>
           </div>
-          <div className="mt-2 text-xs text-slate-400">
+          <div className="mt-2 text-xs text-[var(--admin-text-secondary)]">
             Cần quản trị viên xem xét xuất bản
           </div>
         </button>
@@ -156,44 +170,42 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
       {/* Main Analytics & Recent Logs Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Revenue & Enrollment Chart */}
-        <section className="lg:col-span-2 p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-5">
+        <section className="lg:col-span-2 p-6 rounded-2xl bg-[var(--admin-bg-surface)] border border-[var(--admin-border)] space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-blue-400" />
+              <h2 className="text-base font-bold text-[var(--admin-text-primary)] flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-blue-500" />
                 <span>Doanh thu & Lượt đăng ký theo tháng</span>
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-[var(--admin-text-secondary)] mt-1">
                 So sánh doanh thu (cột xanh dương) và lượt đăng ký mới (đường xanh ngọc) theo từng năm.
               </p>
             </div>
 
-            <div className="flex items-center gap-4 text-xs text-slate-400">
+            <div className="flex items-center gap-4 text-xs text-[var(--admin-text-secondary)]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-xs bg-blue-500 inline-block" />
                 Doanh thu (VNĐ)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
                 Lượt đăng ký
               </span>
             </div>
           </div>
 
-          {/* Year Switcher & Annual Totals */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/50 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-bg-canvas)] px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 aria-label="Xem năm trước"
                 onClick={() => onRevenueYearChange(revenueYear - 1)}
                 disabled={revenueLoading || revenueYear <= 2000}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40 cursor-pointer text-sm"
+                className="px-2.5 py-1 rounded-lg bg-[var(--admin-bg-control)] text-[var(--admin-text-primary)] hover:bg-[var(--admin-bg-control-hover)] disabled:opacity-40 cursor-pointer text-sm transition-colors"
               >
                 ‹
               </button>
-              <span className="text-sm font-semibold text-white min-w-[84px] text-center tabular-nums">
+              <span className="text-sm font-semibold text-[var(--admin-text-primary)] min-w-[84px] text-center tabular-nums">
                 Năm {revenueYear}
               </span>
               <button
@@ -201,26 +213,29 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 aria-label="Xem năm sau"
                 onClick={() => onRevenueYearChange(revenueYear + 1)}
                 disabled={revenueLoading || revenueYear >= new Date().getFullYear()}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40 cursor-pointer text-sm"
+                className="px-2.5 py-1 rounded-lg bg-[var(--admin-bg-control)] text-[var(--admin-text-primary)] hover:bg-[var(--admin-bg-control-hover)] disabled:opacity-40 cursor-pointer text-sm transition-colors"
               >
                 ›
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--admin-text-secondary)] tabular-nums">
               {revenueLoading ? (
                 <span>Đang tải dữ liệu...</span>
               ) : (
                 <>
                   <span>
                     Tổng doanh thu:{' '}
-                    <strong className="text-white font-semibold">
+                    <strong className="text-[var(--admin-text-primary)] font-semibold">
                       {totalYearRevenue.toLocaleString('vi-VN')} VNĐ
                     </strong>
                   </span>
                   <span>
                     Tổng đăng ký:{' '}
-                    <strong className="text-emerald-400 font-semibold">
+                    <strong
+                      style={{ color: 'var(--admin-accent-emerald)' }}
+                      className="font-semibold"
+                    >
                       {totalYearEnrollments.toLocaleString('vi-VN')} lượt
                     </strong>
                   </span>
@@ -232,28 +247,30 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           {revenueError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-sm text-rose-300"
+              style={{
+                backgroundColor: 'var(--admin-accent-rose-bg)',
+                color: 'var(--admin-accent-rose)',
+              }}
+              className="rounded-xl border border-rose-500/30 px-4 py-3 text-sm"
             >
               Không thể tải doanh thu năm {revenueYear}: {revenueError}
             </div>
           )}
 
-          {/* Dual-axis SVG Chart */}
           <div className="w-full overflow-x-auto">
             {chartData.length === 0 ? (
-              <div className="h-64 flex flex-col items-center justify-center text-slate-500 text-xs border border-dashed border-slate-800 rounded-xl">
-                <TrendingUp className="w-7 h-7 text-slate-500 mb-2 opacity-60" />
+              <div className="h-64 flex flex-col items-center justify-center text-[var(--admin-text-muted)] text-xs border border-dashed border-[var(--admin-border)] rounded-xl">
+                <TrendingUp className="w-7 h-7 mb-2 opacity-60" />
                 <span>Chưa có dữ liệu doanh thu trong năm này</span>
               </div>
             ) : (
-              <div className="min-w-[640px] text-slate-400">
+              <div className="min-w-[640px] text-[var(--admin-text-secondary)]">
                 <svg
                   viewBox="0 0 740 290"
                   className="w-full h-auto"
                   role="img"
                   aria-label={`Biểu đồ doanh thu và lượt đăng ký năm ${revenueYear}`}
                 >
-                  {/* Gridlines + Left Y-axis (Revenue) + Right Y-axis (Enrollments) */}
                   {Array.from({ length: 5 }, (_, i) => {
                     const y = 24 + i * 54;
                     const revValue = Math.round((maxRevenue * (4 - i)) / 4);
@@ -282,7 +299,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                           x="660"
                           y={y + 4}
                           textAnchor="start"
-                          fill="#10b981"
+                          fill="var(--admin-accent-emerald)"
                           fontSize="11"
                         >
                           {enrollValue}
@@ -291,7 +308,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                     );
                   })}
 
-                  {/* Revenue Bars */}
                   {chartData.map((item, idx) => {
                     const slot = 564 / chartData.length;
                     const x = 88 + slot * idx + slot / 2;
@@ -323,7 +339,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                     );
                   })}
 
-                  {/* Enrollments Line */}
                   <polyline
                     fill="none"
                     stroke="#10b981"
@@ -374,42 +389,44 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         </section>
 
         {/* Recent Audit Logs */}
-        <section className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+        <section className="p-6 rounded-2xl bg-[var(--admin-bg-surface)] border border-[var(--admin-border)] space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-400" />
+            <h2 className="text-base font-bold text-[var(--admin-text-primary)] flex items-center gap-2">
+              <Clock className="w-4 h-4 text-indigo-500" />
               <span>Nhật ký hoạt động gần đây</span>
             </h2>
           </div>
 
-          <div className="divide-y divide-slate-800">
+          <div className="divide-y divide-[var(--admin-border)]">
             {recentLogs.length === 0 ? (
-              <div className="py-10 text-center text-slate-500 text-xs">
+              <div className="py-10 text-center text-[var(--admin-text-muted)] text-xs">
                 Chưa có nhật ký hoạt động nào gần đây.
               </div>
             ) : (
               recentLogs.slice(0, 6).map((log) => {
                 const icon =
                   log.type === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                   ) : log.type === 'warning' ? (
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                   ) : (
-                    <Clock className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                    <Clock className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
                   );
 
                 return (
                   <div key={log.id} className="py-3 first:pt-0 last:pb-0 text-xs space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2 font-semibold text-slate-200">
+                      <div className="flex items-start gap-2 font-semibold text-[var(--admin-text-primary)]">
                         {icon}
                         <span>{log.action}</span>
                       </div>
-                      <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
+                      <span className="text-[11px] text-[var(--admin-text-muted)] tabular-nums shrink-0">
                         {log.timestamp.split(' ')[1] || log.timestamp}
                       </span>
                     </div>
-                    <p className="text-slate-400 leading-relaxed pl-6">{log.details}</p>
+                    <p className="text-[var(--admin-text-secondary)] leading-relaxed pl-6">
+                      {log.details}
+                    </p>
                   </div>
                 );
               })

@@ -6,27 +6,63 @@
   --admin-bg-subtle: #F1F5F9;
   --admin-bg-surface: #FFFFFF;
   --admin-bg-hover: #F1F5F9;
+  --admin-bg-control: #F1F5F9;
+  --admin-bg-control-hover: #E2E8F0;
   --admin-border: #E2E8F0;
   --admin-border-strong: #CBD5E1;
   --admin-text-primary: #0F172A;
   --admin-text-secondary: #475569;
   --admin-text-muted: #64748B;
+  --admin-nav-active-bg: #EFF6FF;
+  --admin-nav-active-text: #1D4ED8;
+  --admin-nav-active-border: #BFDBFE;
+  --admin-accent-blue: #1D4ED8;
+  --admin-accent-blue-bg: #EFF6FF;
+  --admin-accent-emerald: #047857;
+  --admin-accent-emerald-bg: #ECFDF5;
+  --admin-accent-amber: #B45309;
+  --admin-accent-amber-bg: #FFFBEB;
+  --admin-accent-rose: #BE123C;
+  --admin-accent-rose-bg: #FFF1F2;
+  --admin-accent-purple: #7E22CE;
+  --admin-accent-purple-bg: #FAF5FF;
+  --admin-skel-from: #F1F5F9;
+  --admin-skel-mid: #E2E8F0;
   color-scheme: light;
   background-color: var(--admin-bg-canvas);
   color: var(--admin-text-primary);
 }
 
 .admin-hub-root[data-admin-theme='dark'] {
-  --admin-bg-canvas: #0B1120;
-  --admin-bg-subtle: #020617;
-  --admin-bg-surface: #111827;
+  --admin-bg-canvas: #020617;
+  --admin-bg-subtle: #0F172A;
+  --admin-bg-surface: #0F172A;
   --admin-bg-hover: #1E293B;
+  --admin-bg-control: #1E293B;
+  --admin-bg-control-hover: #334155;
   --admin-border: #1E293B;
   --admin-border-strong: #334155;
   --admin-text-primary: #F8FAFC;
   --admin-text-secondary: #94A3B8;
   --admin-text-muted: #64748B;
+  --admin-nav-active-bg: rgba(37, 99, 235, 0.15);
+  --admin-nav-active-text: #60A5FA;
+  --admin-nav-active-border: rgba(59, 130, 246, 0.25);
+  --admin-accent-blue: #60A5FA;
+  --admin-accent-blue-bg: rgba(59, 130, 246, 0.12);
+  --admin-accent-emerald: #34D399;
+  --admin-accent-emerald-bg: rgba(16, 185, 129, 0.12);
+  --admin-accent-amber: #FBBF24;
+  --admin-accent-amber-bg: rgba(245, 158, 11, 0.12);
+  --admin-accent-rose: #FB7185;
+  --admin-accent-rose-bg: rgba(244, 63, 94, 0.12);
+  --admin-accent-purple: #C084FC;
+  --admin-accent-purple-bg: rgba(168, 85, 247, 0.12);
+  --admin-skel-from: #1E293B;
+  --admin-skel-mid: #334155;
   color-scheme: dark;
+  background-color: var(--admin-bg-canvas);
+  color: var(--admin-text-primary);
 }
 
 /* ==========================================================================

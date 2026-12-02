@@ -7,18 +7,24 @@ const StatusBadge: React.FC<{ status?: string }> = ({ status }) => {
   const isOnline = status === 'Online';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${
-        isOnline
-          ? 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/30'
-          : 'bg-rose-400/10 text-rose-300 ring-rose-400/30'
+      style={{
+        backgroundColor: isOnline
+          ? 'var(--admin-accent-emerald-bg)'
+          : 'var(--admin-accent-rose-bg)',
+        color: isOnline
+          ? 'var(--admin-accent-emerald)'
+          : 'var(--admin-accent-rose)',
+      }}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border ${
+        isOnline ? 'border-emerald-500/25' : 'border-rose-500/25'
       }`}
     >
       <span
         className={`h-2 w-2 rounded-full ${
-          isOnline ? 'bg-emerald-400' : 'bg-rose-400'
+          isOnline ? 'bg-emerald-500' : 'bg-rose-500'
         }`}
       />
-      {isOnline ? 'Online' : 'Offline'}
+      {isOnline ? 'Hoạt động' : 'Ngoại tuyến'}
     </span>
   );
 };
@@ -37,7 +43,8 @@ export const AdminMonitoringTab: React.FC = () => {
       setData(result);
       setLastUpdated(new Date().toLocaleTimeString('vi-VN'));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Không thể tải trạng thái hệ thống.';
+      const message =
+        err instanceof Error ? err.message : 'Không thể tải trạng thái hệ thống.';
       setError(message);
     } finally {
       setLoading(false);
@@ -49,67 +56,89 @@ export const AdminMonitoringTab: React.FC = () => {
   }, [fetchMonitoring]);
 
   return (
-    <section className="p-4 md:p-7 space-y-6">
+    <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Giám Sát Hệ Thống</h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--admin-text-primary)] tracking-tight">
+            Giám sát hệ thống
+          </h1>
+          <p className="text-sm text-[var(--admin-text-secondary)] mt-1">
             Theo dõi trạng thái hoạt động và độ trễ của Backend API, Database và AI Service.
-            {lastUpdated && <span className="ml-2 text-slate-500">Cập nhật lúc {lastUpdated}</span>}
+            {lastUpdated && (
+              <span className="ml-2 text-[var(--admin-text-muted)] tabular-nums">
+                Cập nhật lúc {lastUpdated}
+              </span>
+            )}
           </p>
         </div>
         <button
           type="button"
           onClick={fetchMonitoring}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-800 disabled:opacity-50 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-bg-control)] hover:bg-[var(--admin-bg-control-hover)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--admin-text-primary)] disabled:opacity-50 transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          Làm mới
+          <span>Làm mới</span>
         </button>
       </div>
 
       {data?.hasCriticalIssue && (
-        <div className="flex items-center gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3.5 text-rose-200">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-rose-400" />
+        <div
+          role="alert"
+          style={{
+            backgroundColor: 'var(--admin-accent-rose-bg)',
+            color: 'var(--admin-accent-rose)',
+          }}
+          className="flex items-center gap-3 rounded-xl border border-rose-500/30 px-4 py-3.5"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0" />
           <span className="text-sm font-semibold">
-            Critical system issue detected. Immediate attention is required.
+            Phát hiện sự cố nghiêm trọng trên hệ thống. Cần kiểm tra ngay.
           </span>
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+        <div
+          role="alert"
+          style={{
+            backgroundColor: 'var(--admin-accent-rose-bg)',
+            color: 'var(--admin-accent-rose)',
+          }}
+          className="rounded-xl border border-rose-500/30 px-4 py-3 text-sm"
+        >
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Backend API Card */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-blue-500/10 p-2.5 text-blue-400 ring-1 ring-blue-500/20">
-                <Server className="h-5 w-5" />
-              </div>
+              <Server className="h-5 w-5 text-blue-500 shrink-0" />
               <div>
-                <h3 className="text-sm font-semibold text-white">Backend API</h3>
-                <p className="text-xs text-slate-400">ASP.NET Core Runtime</p>
+                <h2 className="text-sm font-semibold text-[var(--admin-text-primary)]">
+                  Backend API
+                </h2>
+                <p className="text-xs text-[var(--admin-text-secondary)]">
+                  ASP.NET Core Runtime
+                </p>
               </div>
             </div>
             <StatusBadge status={data?.backend.status} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
+          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[var(--admin-border)]">
             <div>
-              <p className="text-xs text-slate-400">Uptime</p>
-              <p className="text-lg font-semibold text-slate-100 mt-0.5">
+              <p className="text-xs text-[var(--admin-text-secondary)]">Thời gian chạy</p>
+              <p className="text-lg font-bold text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
                 {data ? `${data.backend.uptimeMinutes} phút` : '--'}
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-400">Memory Used</p>
-              <p className="text-lg font-semibold text-slate-100 mt-0.5">
+              <p className="text-xs text-[var(--admin-text-secondary)]">Bộ nhớ sử dụng</p>
+              <p className="text-lg font-bold text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
                 {data ? `${data.backend.memoryUsedMb} MB` : '--'}
               </p>
             </div>
@@ -117,46 +146,50 @@ export const AdminMonitoringTab: React.FC = () => {
         </div>
 
         {/* Database Card */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-indigo-500/10 p-2.5 text-indigo-400 ring-1 ring-indigo-500/20">
-                <Database className="h-5 w-5" />
-              </div>
+              <Database className="h-5 w-5 text-indigo-500 shrink-0" />
               <div>
-                <h3 className="text-sm font-semibold text-white">Database</h3>
-                <p className="text-xs text-slate-400">PostgreSQL Connection</p>
+                <h2 className="text-sm font-semibold text-[var(--admin-text-primary)]">
+                  Database
+                </h2>
+                <p className="text-xs text-[var(--admin-text-secondary)]">
+                  PostgreSQL Connection
+                </p>
               </div>
             </div>
             <StatusBadge status={data?.database.status} />
           </div>
 
-          <div className="pt-2 border-t border-slate-800/80">
-            <p className="text-xs text-slate-400">Response Time</p>
-            <p className="text-lg font-semibold text-slate-100 mt-0.5">
+          <div className="pt-3 border-t border-[var(--admin-border)]">
+            <p className="text-xs text-[var(--admin-text-secondary)]">Thời gian phản hồi</p>
+            <p className="text-lg font-bold text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
               {data ? `${data.database.responseTimeMs} ms` : '--'}
             </p>
           </div>
         </div>
 
         {/* AI Service Card */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-purple-500/10 p-2.5 text-purple-400 ring-1 ring-purple-500/20">
-                <Cpu className="h-5 w-5" />
-              </div>
+              <Cpu className="h-5 w-5 text-purple-500 shrink-0" />
               <div>
-                <h3 className="text-sm font-semibold text-white">AI Service</h3>
-                <p className="text-xs text-slate-400">Voice & AI Endpoint</p>
+                <h2 className="text-sm font-semibold text-[var(--admin-text-primary)]">
+                  AI Service
+                </h2>
+                <p className="text-xs text-[var(--admin-text-secondary)]">
+                  Voice & AI Endpoint
+                </p>
               </div>
             </div>
             <StatusBadge status={data?.aiService.status} />
           </div>
 
-          <div className="pt-2 border-t border-slate-800/80">
-            <p className="text-xs text-slate-400">Response Time</p>
-            <p className="text-lg font-semibold text-slate-100 mt-0.5">
+          <div className="pt-3 border-t border-[var(--admin-border)]">
+            <p className="text-xs text-[var(--admin-text-secondary)]">Thời gian phản hồi</p>
+            <p className="text-lg font-bold text-[var(--admin-text-primary)] mt-0.5 tabular-nums">
               {data ? `${data.aiService.responseTimeMs} ms` : '--'}
             </p>
           </div>
