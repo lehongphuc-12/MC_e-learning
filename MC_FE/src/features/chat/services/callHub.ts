@@ -1,16 +1,16 @@
 import {
+  HttpTransportType,
   HubConnection,
   HubConnectionBuilder,
   HubConnectionState,
-  HttpTransportType,
   LogLevel,
 } from "@microsoft/signalr";
 import { useAuthStore } from "../../../store/useAuthStore";
 
 const BACKEND_URL = (
-  import.meta.env.VITE_BACKEND_URL ||
-  "http://localhost:5239"
-).replace(/\/+$/, "");
+  import.meta.env.VITE_BACKEND_URL ??
+  (import.meta.env.DEV ? 'http://localhost:5239' : '')
+).replace(/\/+$/, '');
 
 let connection: HubConnection | null = null;
 let startPromise: Promise<HubConnection> | null = null;
