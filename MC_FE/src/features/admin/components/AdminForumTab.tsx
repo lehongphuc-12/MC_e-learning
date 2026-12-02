@@ -8,6 +8,7 @@ import {
   Filter,
   Mail,
   MessageCircle,
+  MessageSquare,
   RefreshCw,
   RotateCcw,
   Search,
