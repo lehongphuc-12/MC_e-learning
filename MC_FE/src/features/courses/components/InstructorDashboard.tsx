@@ -2,16 +2,15 @@
 // InstructorDashboard.tsx  —  Main Overview Dashboard for Instructors
 // =============================================================================
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { request } from '../../../services/api';
 import { useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
   BookOpen,
   Users,
   PlusCircle,
-  FileSpreadsheet,
+  Mic,
   CheckCircle2,
   FileEdit,
   Sparkles,
@@ -19,14 +18,10 @@ import {
   DollarSign,
   ArrowRight,
   Layers,
-  Video,
   Eye,
-  Settings,
-  Star,
 } from 'lucide-react';
 import { useInstructorCourses } from '../hooks/useInstructorCourses';
 import { useAuthStore } from '../../../store/useAuthStore';
-import { ImportCourseModal } from './management/ImportCourseModal';
 
 export const InstructorDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -34,11 +29,8 @@ export const InstructorDashboard: React.FC = () => {
   // Logged in user info
   const user = useAuthStore((state) => state.user);
 
-  // Import modal state
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-
   // Fetch real instructor courses
-  const { data: pageData, isLoading, refetch } = useInstructorCourses({
+  const { data: pageData, isLoading } = useInstructorCourses({
     page: 1,
     limit: 100,
   });
@@ -83,10 +75,11 @@ export const InstructorDashboard: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/70 pb-16 font-sans">
       {/* ── Top Hero Banner ── */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white shadow-xl relative overflow-hidden">
+      <div className="relative isolate overflow-hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white shadow-xl">
         {/* Background decorative elements */}
-        <div className="absolute -right-16 -top-16 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute left-1/3 -bottom-16 h-56 w-56 rounded-full bg-indigo-500/10 blur-2xl pointer-events-none" />
+        <div aria-hidden="true" className="instructor-hero-orb pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-blue-400/15 blur-3xl" />
+        <div aria-hidden="true" className="instructor-hero-orb instructor-hero-orb-delay pointer-events-none absolute -bottom-16 left-1/3 h-56 w-56 rounded-full bg-indigo-400/15 blur-2xl" />
+        <div aria-hidden="true" className="instructor-hero-sheen pointer-events-none absolute inset-0 opacity-30" />
 
         <div className="mx-auto max-w-7xl px-6 py-8 relative z-10">
           <div className="flex items-center gap-4">
@@ -101,7 +94,7 @@ export const InstructorDashboard: React.FC = () => {
                   Xin chào, {user?.name || 'Giảng viên'}!
                 </h1>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-bold text-blue-300 border border-blue-400/30">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="instructor-hero-sparkle h-3.5 w-3.5" />
                   Giảng viên Chuyên nghiệp
                 </span>
               </div>
@@ -113,7 +106,7 @@ export const InstructorDashboard: React.FC = () => {
 
           {/* ── Metric Cards Row (6 Cards) ── */}
           <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
+            <div className="instructor-metric-card rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Tổng khóa học</span>
                 <div className="h-7 w-7 rounded-lg bg-blue-500/20 text-blue-300 flex items-center justify-center">
@@ -124,7 +117,7 @@ export const InstructorDashboard: React.FC = () => {
               <p className="text-[10px] text-blue-200/80 mt-1">Đang quản lý</p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
+            <div className="instructor-metric-card rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Đã xuất bản</span>
                 <div className="h-7 w-7 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
@@ -135,7 +128,7 @@ export const InstructorDashboard: React.FC = () => {
               <p className="text-[10px] text-emerald-200/80 mt-1">Công khai học viên</p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
+            <div className="instructor-metric-card rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Chưa xuất bản</span>
                 <div className="h-7 w-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center">
@@ -146,7 +139,7 @@ export const InstructorDashboard: React.FC = () => {
               <p className="text-[10px] text-amber-200/80 mt-1">Bản nháp đang lưu</p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
+            <div className="instructor-metric-card rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Giá trị các khóa</span>
                 <div className="h-7 w-7 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center">
@@ -157,7 +150,7 @@ export const InstructorDashboard: React.FC = () => {
               <p className="text-[10px] text-purple-200/80 mt-1">Tổng học phí gốc</p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
+            <div className="instructor-metric-card rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Người tham gia</span>
                 <div className="h-7 w-7 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
@@ -170,7 +163,7 @@ export const InstructorDashboard: React.FC = () => {
               <p className="text-[10px] text-cyan-200/80 mt-1">Tổng lượt đăng ký</p>
             </div>
 
-            <div className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
+            <div className="instructor-metric-card rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-slate-300 font-semibold uppercase tracking-wider">Doanh thu tạm tính</span>
                 <div className="h-7 w-7 rounded-lg bg-pink-500/20 text-pink-300 flex items-center justify-center">
@@ -185,6 +178,43 @@ export const InstructorDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+      <style>{`
+        @keyframes instructorHeroDrift {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: .55; }
+          50% { transform: translate3d(-18px, 12px, 0) scale(1.08); opacity: .9; }
+        }
+        @keyframes instructorHeroSheen {
+          0%, 12% { background-position: 140% 0; }
+          54%, 100% { background-position: -40% 0; }
+        }
+        @keyframes instructorHeroSparkle {
+          0%, 84%, 100% { transform: scale(1) rotate(0); filter: brightness(1); }
+          90% { transform: scale(1.18) rotate(12deg); filter: brightness(1.3); }
+        }
+        @keyframes instructorMetricRise {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .instructor-hero-orb { animation: instructorHeroDrift 11s ease-in-out infinite; }
+        .instructor-hero-orb-delay { animation-delay: -5.5s; }
+        .instructor-hero-sheen {
+          background: linear-gradient(110deg, transparent 35%, rgba(147, 197, 253, .16) 48%, rgba(255, 255, 255, .07) 52%, transparent 65%);
+          background-size: 220% 100%;
+          animation: instructorHeroSheen 18s ease-in-out infinite;
+        }
+        .instructor-hero-sparkle { animation: instructorHeroSparkle 5s ease-in-out infinite; }
+        .instructor-metric-card { animation: instructorMetricRise .55s cubic-bezier(.16, 1, .3, 1) both; }
+        .instructor-metric-card:nth-child(2) { animation-delay: 70ms; }
+        .instructor-metric-card:nth-child(3) { animation-delay: 140ms; }
+        .instructor-metric-card:nth-child(4) { animation-delay: 210ms; }
+        .instructor-metric-card:nth-child(5) { animation-delay: 280ms; }
+        .instructor-metric-card:nth-child(6) { animation-delay: 350ms; }
+        @media (prefers-reduced-motion: reduce) {
+          .instructor-hero-orb, .instructor-hero-sheen, .instructor-hero-sparkle, .instructor-metric-card {
+            animation: none !important;
+          }
+        }
+      `}</style>
 
       {enrollmentsError && (
         <div role="alert" className="mx-auto max-w-7xl px-6 pt-4">
@@ -197,70 +227,73 @@ export const InstructorDashboard: React.FC = () => {
       {/* ── Main Content Body ── */}
       <div className="mx-auto max-w-7xl px-6 pt-8 space-y-8">
         {/* Quick Navigation Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
           <button
+            type="button"
             onClick={() => navigate('/instructor/courses')}
-            className="group flex items-center justify-between p-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-blue-500/40 transition-all text-left cursor-pointer"
+            className="group flex min-h-28 min-w-0 items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-sm transition-all hover:border-blue-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:p-6"
           >
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 font-bold text-blue-600 transition-transform group-hover:scale-105">
                 <BookOpen className="h-6 w-6" />
               </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base group-hover:text-blue-600 transition-colors">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900 transition-colors group-hover:text-blue-600">
                   Quản lý danh sách khóa học
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                   Xem chi tiết, chỉnh sửa học phí, trạng thái xuất bản
                 </p>
               </div>
             </div>
-            <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+            <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-all group-hover:translate-x-1 group-hover:text-blue-600" />
           </button>
 
           <button
-            onClick={() => navigate('/instructor/courses/new')}
-            className="group flex items-center justify-between p-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-indigo-500/40 transition-all text-left cursor-pointer"
+            type="button"
+            onClick={() => navigate('/instructor/quizzes')}
+            className="group flex min-h-28 min-w-0 items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-sm transition-all hover:border-indigo-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:p-6"
           >
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                <PlusCircle className="h-6 w-6" />
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 font-bold text-indigo-600 transition-transform group-hover:scale-105">
+                <CheckCircle2 className="h-6 w-6" />
               </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base group-hover:text-indigo-600 transition-colors">
-                  Tạo khóa học mới
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900 transition-colors group-hover:text-indigo-600">
+                  Quản lý Quiz
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Thiết lập tiêu đề, danh mục, giá bán và mô tả
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  Tạo, chỉnh sửa và theo dõi bài kiểm tra
                 </p>
               </div>
             </div>
-            <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+            <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-all group-hover:translate-x-1 group-hover:text-indigo-600" />
           </button>
 
           <button
-            onClick={() => setIsImportModalOpen(true)}
-            className="group flex items-center justify-between p-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-emerald-500/40 transition-all text-left cursor-pointer"
+            type="button"
+            onClick={() => navigate('/instructor/speaking-assignments')}
+            className="group flex min-h-28 min-w-0 items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 text-left shadow-sm transition-all hover:border-emerald-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:p-6"
           >
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold group-hover:scale-110 transition-transform">
-                <FileSpreadsheet className="h-6 w-6" />
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 font-bold text-emerald-600 transition-transform group-hover:scale-105">
+                <Mic className="h-6 w-6" />
               </div>
-              <div>
-                <h3 className="font-bold text-slate-900 text-base group-hover:text-emerald-600 transition-colors">
-                  Nhập nhanh qua CSV / Excel
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900 transition-colors group-hover:text-emerald-600">
+                  Quản lý Speaking Assignment
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Tải lên chương và bài học tự động hàng loạt
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  Quản lý bài nói và theo dõi bài nộp
                 </p>
               </div>
             </div>
-            <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
+            <ArrowRight className="h-5 w-5 shrink-0 text-slate-400 transition-all group-hover:translate-x-1 group-hover:text-emerald-600" />
           </button>
         </div>
 
         {/* ── Recent Courses Table Section ── */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+        <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -292,8 +325,8 @@ export const InstructorDashboard: React.FC = () => {
                 <BookOpen className="h-7 w-7" />
               </div>
               <p className="text-sm font-semibold text-slate-700">Chưa có khóa học nào</p>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                Bắt đầu bằng cách bấm nút bên dưới để tạo hoặc nhập khóa học đầu tiên của bạn.
+              <p className="mx-auto max-w-sm text-xs text-slate-400">
+                Bắt đầu bằng cách tạo khóa học đầu tiên để xây dựng lộ trình học cho học viên.
               </p>
               <button
                 onClick={() => navigate('/instructor/courses/new')}
@@ -304,8 +337,17 @@ export const InstructorDashboard: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full table-fixed border-collapse text-left">
+                <colgroup>
+                  <col className="w-[29%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[14%]" />
+                </colgroup>
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <th className="pb-3 px-4">Khóa học</th>
@@ -318,89 +360,136 @@ export const InstructorDashboard: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {courses.slice(0, 6).map((c) => (
-                    <tr key={c.courseId} className="hover:bg-slate-50/60 transition-colors group">
-                      <td className="py-3.5 px-4">
-                        <div
+                    <tr key={c.courseId} className="align-middle transition-colors hover:bg-slate-50/60 group">
+                      <td className="min-w-0 px-4 py-3.5">
+                        <button
+                          type="button"
                           onClick={() => navigate(`/instructor/courses/${c.courseId}/lessons`)}
-                          title="Bấm để xem chi tiết & bài học"
-                          className="flex items-center gap-3 cursor-pointer group/item"
+                          title={c.title}
+                          aria-label={`Xem chi tiết và bài học: ${c.title}`}
+                          className="group/item flex w-full min-w-0 cursor-pointer items-center gap-3 overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                         >
                           <img
                             src={c.thumbnailUrl || 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=120&h=80&fit=crop'}
                             alt={c.title}
                             className="h-10 w-14 rounded-lg object-cover border border-slate-200 shrink-0 group-hover/item:scale-105 transition-transform duration-300"
                           />
-                          <div>
-                            <p className="font-bold text-slate-900 text-xs sm:text-sm group-hover/item:text-blue-600 transition-colors line-clamp-1">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-slate-900 transition-colors group-hover/item:text-blue-600 sm:text-sm">
                               {c.title}
                             </p>
                             <p className="text-[11px] text-slate-400 line-clamp-1">
                               Trình độ: {c.level || 'Tất cả trình độ'}
                             </p>
                           </div>
-                        </div>
+                        </button>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700">
+                      <td className="min-w-0 px-4 py-3.5">
+                        <span title={c.categoryName || 'Chưa phân loại'} className="block truncate rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                           {c.categoryName || 'Chưa phân loại'}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 font-bold text-slate-800">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-bold text-slate-800">
                         {formatVND(c.price)}
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200/80">
+                      <td className="px-4 py-3.5">
+                        <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-200/80 bg-cyan-50 px-2 py-1 text-xs font-semibold text-cyan-700">
                           <Users className="h-3.5 w-3.5 text-cyan-600" />
                           <span>{enrollmentDisplay(studentCountFor(c.courseId))} học viên</span>
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="px-4 py-3.5">
                         {c.status === 'PUBLISHED' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
                             <CheckCircle2 className="h-3 w-3" /> Đã xuất bản
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">
                             <FileEdit className="h-3 w-3" /> Bản nháp
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right space-x-2">
+                      <td className="px-3 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-2">
                         <button
+                          type="button"
                           onClick={() => navigate(`/instructor/courses/${c.courseId}/edit`)}
                           title="Chỉnh sửa khóa học"
-                          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-200 transition-all cursor-pointer"
+                          className="min-h-10 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition-all hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                         >
                           Sửa
                         </button>
                         <button
+                          type="button"
                           onClick={() => navigate(`/instructor/courses/${c.courseId}/learn`)}
                           title="Xem giao diện học"
-                          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition-all cursor-pointer"
+                          aria-label={`Xem giao diện học: ${c.title}`}
+                          className="flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                         >
                           <Eye className="h-3.5 w-3.5 inline" />
                         </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <div className="space-y-3 lg:hidden">
+              {courses.slice(0, 6).map((c) => (
+                <article key={c.courseId} className="min-w-0 rounded-xl border border-slate-200 p-4 transition-colors hover:border-blue-200 hover:bg-slate-50/50">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/instructor/courses/${c.courseId}/lessons`)}
+                    className="flex min-w-0 w-full items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <img
+                      src={c.thumbnailUrl || 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=120&h=80&fit=crop'}
+                      alt=""
+                      className="h-12 w-16 shrink-0 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 break-words text-sm font-bold leading-5 text-slate-900">{c.title}</span>
+                      <span className="mt-1 block truncate text-xs text-slate-500">{c.categoryName || 'Chưa phân loại'}</span>
+                    </span>
+                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <span className="whitespace-nowrap text-sm font-bold text-slate-800">{formatVND(c.price)}</span>
+                    {c.status === 'PUBLISHED' ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-3 w-3" /> Đã xuất bản</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700"><FileEdit className="h-3 w-3" /> Bản nháp</span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-200/80 bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-700">
+                      <Users className="h-3.5 w-3.5 text-cyan-600" />
+                      {enrollmentDisplay(studentCountFor(c.courseId))} học viên
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/instructor/courses/${c.courseId}/edit`)}
+                      className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >Sửa khóa học</button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/instructor/courses/${c.courseId}/learn`)}
+                      className="min-h-11 rounded-lg bg-slate-800 px-3 text-sm font-bold text-white transition-colors hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >Xem giao diện học</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+            </>
           )}
         </div>
       </div>
 
-      {/* Import CSV Modal */}
-      <ImportCourseModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        onSuccess={() => refetch()}
-      />
     </div>
   );
 };
