@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -50,12 +49,20 @@ export function NotificationBell() {
       const data = await r.json();
 
       const firstPage: Notice[] = data.items || [];
+
       setItems((prev) => {
         // Giữ các trang lịch sử đã tải khi tự làm mới mỗi 30 giây.
-        const older = prev.filter((n) => !firstPage.some((fresh) => fresh.id === n.id));
+        const older = prev.filter(
+          (n) => !firstPage.some((fresh) => fresh.id === n.id)
+        );
+
         return [...firstPage, ...older];
       });
-      setHasMore((current) => page === 1 ? firstPage.length === 30 : current);
+
+      setHasMore((current) =>
+        page === 1 ? firstPage.length === 30 : current
+      );
+
       setCount(data.unreadCount || 0);
       setError('');
     } catch {
@@ -82,6 +89,7 @@ export function NotificationBell() {
     const handleFocus = () => {
       void refresh();
     };
+
     window.addEventListener('focus', handleFocus);
 
     return () => {
@@ -106,17 +114,33 @@ export function NotificationBell() {
 
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
+
     setLoadingMore(true);
+
     try {
       const nextPage = page + 1;
-      const r = await fetch(`${API_BASE_URL}/notifications?page=${nextPage}`, { headers: auth() });
-      if (!r.ok) throw new Error('Không thể tải lịch sử');
+
+      const r = await fetch(
+        `${API_BASE_URL}/notifications?page=${nextPage}`,
+        { headers: auth() }
+      );
+
+      if (!r.ok) {
+        throw new Error('Không thể tải lịch sử');
+      }
+
       const data = await r.json();
       const nextItems: Notice[] = data.items || [];
+
       setItems((prev) => {
         const existing = new Set(prev.map((n) => n.id));
-        return [...prev, ...nextItems.filter((n) => !existing.has(n.id))];
+
+        return [
+          ...prev,
+          ...nextItems.filter((n) => !existing.has(n.id)),
+        ];
       });
+
       setPage(nextPage);
       setHasMore(nextItems.length === 30);
       setError('');
@@ -127,8 +151,10 @@ export function NotificationBell() {
     }
   };
 
-  const visibleItems = items.filter((n) =>
-    tab === 'all' || (tab === 'read' ? n.isRead : !n.isRead)
+  const visibleItems = items.filter(
+    (n) =>
+      tab === 'all' ||
+      (tab === 'read' ? n.isRead : !n.isRead)
   );
 
   const markRead = async (id: number): Promise<boolean> => {
@@ -156,6 +182,7 @@ export function NotificationBell() {
       return true;
     } catch {
       setError('Không thể đánh dấu thông báo đã đọc.');
+
       return false;
     }
   };
@@ -205,14 +232,27 @@ export function NotificationBell() {
       !n.url.startsWith('//')
     ) {
       let targetUrl = n.url;
+
       const isLessonDiscussion =
         n.type === 'lesson_comment' ||
-        (targetUrl.includes('/learn') && targetUrl.includes('lessonId='));
-      if (isLessonDiscussion && !targetUrl.includes('tab=')) {
-        targetUrl += (targetUrl.includes('?') ? '&' : '?') + 'tab=discussion';
+        (
+          targetUrl.includes('/learn') &&
+          targetUrl.includes('lessonId=')
+        );
+
+      if (
+        isLessonDiscussion &&
+        !targetUrl.includes('tab=')
+      ) {
+        targetUrl +=
+          (targetUrl.includes('?') ? '&' : '?') +
+          'tab=discussion';
       }
+
       navigate(targetUrl, {
-        state: isLessonDiscussion ? { openTab: 'discussion' } : undefined,
+        state: isLessonDiscussion
+          ? { openTab: 'discussion' }
+          : undefined,
       });
     }
   };
@@ -220,7 +260,10 @@ export function NotificationBell() {
   if (!token) return null;
 
   return (
-    <div className="relative" ref={box}>
+    <div
+      className="relative max-md:shrink-0"
+      ref={box}
+    >
       {/* Nút chuông */}
       <button
         type="button"
@@ -237,12 +280,28 @@ export function NotificationBell() {
             void refresh();
           }
         }}
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-blue-50"
+        className="
+          relative flex h-10 w-10
+          items-center justify-center
+          rounded-xl border border-slate-200
+          bg-white text-slate-700
+          transition-colors hover:bg-blue-50
+          max-md:h-11
+          max-md:w-11
+        "
       >
         <Bell size={20} />
 
         {count > 0 && (
-          <span className="absolute -right-1 -top-1 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+          <span
+            className="
+              absolute -right-1 -top-1
+              rounded-full bg-red-600
+              px-1.5 py-0.5
+              text-[10px] font-bold
+              leading-none text-white
+            "
+          >
             {count > 99 ? '99+' : count}
           </span>
         )}
@@ -250,11 +309,36 @@ export function NotificationBell() {
 
       {/* Danh sách thông báo */}
       {open && (
-        <div className="absolute right-0 top-12 z-[100] w-[min(90vw,380px)] overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-2xl">
-
+        <div
+          className="
+            absolute right-0 top-12 z-[100]
+            w-[min(90vw,380px)]
+            overflow-hidden rounded-xl
+            border border-slate-200
+            bg-white text-slate-900 shadow-2xl
+            max-md:fixed
+            max-md:left-3
+            max-md:right-3
+            max-md:top-[72px]
+            max-md:w-auto
+            max-md:max-w-none
+            max-md:max-h-[calc(100dvh-88px)]
+            max-md:flex
+            max-md:flex-col
+          "
+        >
           {/* Header */}
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <div>
+          <div
+            className="
+              flex items-center justify-between
+              border-b px-4 py-3
+              max-md:shrink-0
+              max-md:gap-2
+              max-md:px-3
+              max-md:py-2
+            "
+          >
+            <div className="max-md:min-w-0">
               <strong className="text-base">
                 Thông báo
               </strong>
@@ -270,36 +354,102 @@ export function NotificationBell() {
               type="button"
               disabled={loading || count === 0}
               onClick={() => void markAllRead()}
-              className="flex items-center gap-1 text-xs text-blue-600 transition-colors hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className="
+                flex items-center gap-1
+                text-xs text-blue-600
+                transition-colors hover:text-blue-800
+                disabled:cursor-not-allowed
+                disabled:opacity-40
+                max-md:min-h-[44px]
+                max-md:shrink-0
+                max-md:px-1
+              "
             >
               <CheckCheck size={15} />
               Đọc tất cả
             </button>
           </div>
 
-          <div className="flex gap-1 border-b px-3 py-2" role="tablist" aria-label="Lọc thông báo">
-            {([['all', 'Tất cả'], ['unread', 'Chưa đọc'], ['read', 'Đã đọc']] as const).map(([value, label]) => (
-              <button key={value} type="button" role="tab" aria-selected={tab === value}
+          {/* Bộ lọc thông báo */}
+          <div
+            className="
+              flex gap-1 border-b px-3 py-2
+              max-md:shrink-0
+              max-md:grid
+              max-md:grid-cols-3
+              max-md:gap-1.5
+            "
+            role="tablist"
+            aria-label="Lọc thông báo"
+          >
+            {(
+              [
+                ['all', 'Tất cả'],
+                ['unread', 'Chưa đọc'],
+                ['read', 'Đã đọc'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={tab === value}
                 onClick={() => setTab(value)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${tab === value ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100'}`}>
+                className={`
+                  rounded-lg px-3 py-1.5
+                  text-xs font-semibold
+                  max-md:min-h-[44px]
+                  max-md:min-w-0
+                  max-md:px-1.5
+                  max-md:text-center
+                  ${
+                    tab === value
+                      ? 'bg-blue-100 text-blue-700'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }
+                `}
+              >
                 {label}
               </button>
             ))}
           </div>
 
           {/* Nội dung */}
-          <div className="max-h-96 overflow-y-auto">
-
+          <div
+            className="
+              max-h-96 overflow-y-auto
+              max-md:min-h-0
+              max-md:max-h-none
+              max-md:flex-1
+              max-md:overscroll-contain
+              max-md:overflow-x-hidden
+            "
+          >
             {error && (
-              <div className="border-b bg-red-50 px-4 py-3">
-                <p className="text-xs text-red-600">
+              <div
+                className="
+                  border-b bg-red-50 px-4 py-3
+                  max-md:px-3
+                "
+              >
+                <p
+                  className="
+                    text-xs text-red-600
+                    max-md:break-words
+                  "
+                >
                   {error}
                 </p>
 
                 <button
                   type="button"
                   onClick={() => void refresh()}
-                  className="mt-1 text-xs font-semibold text-red-700 underline"
+                  className="
+                    mt-1 text-xs font-semibold
+                    text-red-700 underline
+                    max-md:min-h-[44px]
+                    max-md:min-w-[44px]
+                  "
                 >
                   Thử lại
                 </button>
@@ -308,7 +458,11 @@ export function NotificationBell() {
 
             {!error && visibleItems.length === 0 && (
               <p className="p-6 text-center text-sm text-slate-500">
-                {tab === 'read' ? 'Chưa có thông báo đã đọc' : tab === 'unread' ? 'Không có thông báo chưa đọc' : 'Chưa có thông báo'}
+                {tab === 'read'
+                  ? 'Chưa có thông báo đã đọc'
+                  : tab === 'unread'
+                    ? 'Không có thông báo chưa đọc'
+                    : 'Chưa có thông báo'}
               </p>
             )}
 
@@ -316,36 +470,64 @@ export function NotificationBell() {
               <button
                 key={n.id}
                 type="button"
-                onClick={() => void handleNotificationClick(n)}
-                className={`flex w-full items-start gap-3 border-b px-4 py-3 text-left transition-colors hover:bg-slate-100 ${
-                  n.isRead
-                    ? 'bg-white'
-                    : 'bg-blue-50'
-                }`}
+                onClick={() =>
+                  void handleNotificationClick(n)
+                }
+                className={`
+                  flex w-full items-start gap-3
+                  border-b px-4 py-3
+                  text-left transition-colors
+                  hover:bg-slate-100
+                  max-md:min-h-[44px]
+                  max-md:gap-2
+                  max-md:px-3
+                  ${
+                    n.isRead
+                      ? 'bg-white'
+                      : 'bg-blue-50'
+                  }
+                `}
               >
                 {/* Nội dung thông báo */}
                 <div className="min-w-0 flex-1">
                   <div
-                    className={`text-sm ${
-                      n.isRead
-                        ? 'font-medium text-slate-500'
-                        : 'font-bold text-slate-900'
-                    }`}
+                    className={`
+                      text-sm
+                      max-md:break-words
+                      max-md:leading-5
+                      ${
+                        n.isRead
+                          ? 'font-medium text-slate-500'
+                          : 'font-bold text-slate-900'
+                      }
+                    `}
                   >
                     {n.title}
                   </div>
 
                   <p
-                    className={`mt-1 text-xs ${
-                      n.isRead
-                        ? 'text-slate-400'
-                        : 'text-slate-700'
-                    }`}
+                    className={`
+                      mt-1 text-xs
+                      max-md:text-[13px]
+                      max-md:leading-5
+                      max-md:break-words
+                      ${
+                        n.isRead
+                          ? 'text-slate-400'
+                          : 'text-slate-700'
+                      }
+                    `}
                   >
                     {n.message}
                   </p>
 
-                  <time className="mt-1 block text-[11px] text-slate-400">
+                  <time
+                    className="
+                      mt-1 block text-[11px]
+                      text-slate-400
+                      max-md:break-words
+                    "
+                  >
                     {new Date(n.createdAt).toLocaleString('vi-VN')}
                   </time>
                 </div>
@@ -353,17 +535,34 @@ export function NotificationBell() {
                 {/* Chấm xanh: chỉ hiện khi chưa đọc */}
                 {!n.isRead && (
                   <span
-                    className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600"
+                    className="
+                      mt-2 h-2.5 w-2.5
+                      shrink-0 rounded-full bg-blue-600
+                    "
                     title="Chưa đọc"
                     aria-label="Chưa đọc"
                   />
                 )}
               </button>
             ))}
+
             {hasMore && (
-              <button type="button" disabled={loadingMore} onClick={() => void loadMore()}
-                className="w-full px-4 py-3 text-center text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50">
-                {loadingMore ? 'Đang tải...' : 'Tải thêm thông báo cũ'}
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="
+                  w-full px-4 py-3
+                  text-center text-xs font-semibold
+                  text-blue-700 hover:bg-blue-50
+                  disabled:opacity-50
+                  max-md:min-h-[44px]
+                  max-md:text-[13px]
+                "
+              >
+                {loadingMore
+                  ? 'Đang tải...'
+                  : 'Tải thêm thông báo cũ'}
               </button>
             )}
           </div>

@@ -36,11 +36,11 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   const maxRevenue = Math.max(1, ...chartData.map((d) => Math.max(0, Number(d.revenue) || 0)));
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="max-md:min-w-0 max-md:w-full max-md:space-y-4 space-y-8 animate-in fade-in duration-300">
       {/* Title & Banner Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 max-md:flex-col max-md:items-start max-md:gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-white tracking-tight max-md:text-xl">
             Dashboard Tổng Quan System
           </h1>
           <p className="text-sm text-slate-400">
@@ -56,24 +56,24 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       </div>
 
       {/* KPI Stat Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-md:grid-cols-2 max-md:gap-2">
         {/* Total Revenue */}
-        <div className="p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-blue-500/40 transition">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+        <div className="max-md:p-3 max-md:min-w-0 p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-blue-500/40 transition">
+          <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider max-md:text-[10px] max-md:tracking-normal max-md:[overflow-wrap:anywhere]">
               Tổng Doanh Thu
             </span>
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform">
-              <DollarSign className="w-5 h-5" />
+            <div className="max-md:p-1.5 max-md:shrink-0 p-2.5 rounded-xl bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform">
+              <DollarSign className="w-5 h-5 max-md:w-4 max-md:h-4 max-md:shrink-0" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-white">
+            <h3 className="max-md:text-lg max-md:[overflow-wrap:anywhere] text-2xl font-black text-white">
               {(stats.totalRevenue ?? 0).toLocaleString('vi-VN')} <span className="text-xs text-slate-400 font-normal">VNĐ</span>
             </h3>
-            <div className="flex items-center space-x-1 text-xs text-emerald-400 mt-2">
+            <div className="flex items-center space-x-1 text-xs max-md:flex-wrap max-md:space-x-0 max-md:gap-1 max-md:text-[10px] text-emerald-400 mt-2">
               <ArrowUpRight className="w-4 h-4" />
-              <span className="font-semibold">+{stats.revenueGrowth ?? 0}%</span>
+              <span className="font-semibold">{(stats.revenueGrowth ?? 0).toLocaleString('vi-VN', {maximumFractionDigits: 1})}%</span>
               <span className="text-slate-500">so với tháng trước</span>
             </div>
           </div>
@@ -82,23 +82,23 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         {/* Total Active Users */}
         <div
           onClick={() => onNavigateTab('users')}
-          className="p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-indigo-500/40 transition cursor-pointer"
+          className="max-md:p-3 max-md:min-w-0 p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-indigo-500/40 transition cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider max-md:text-[10px] max-md:tracking-normal max-md:[overflow-wrap:anywhere]">
               Người Dùng Active
             </span>
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 group-hover:scale-110 transition-transform">
-              <Users className="w-5 h-5" />
+            <div className="max-md:p-1.5 max-md:shrink-0 p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 group-hover:scale-110 transition-transform">
+              <Users className="w-5 h-5 max-md:w-4 max-md:h-4 max-md:shrink-0" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-white">
+            <h3 className="max-md:text-lg max-md:[overflow-wrap:anywhere] text-2xl font-black text-white">
               {(stats.totalUsers ?? 0).toLocaleString('vi-VN')}
             </h3>
-            <div className="flex items-center space-x-1 text-xs text-emerald-400 mt-2">
+            <div className="flex items-center space-x-1 text-xs max-md:flex-wrap max-md:space-x-0 max-md:gap-1 max-md:text-[10px] text-emerald-400 mt-2">
               <ArrowUpRight className="w-4 h-4" />
-              <span className="font-semibold">+{stats.usersGrowth ?? 0}%</span>
+              <span className="font-semibold">{(stats.usersGrowth ?? 0).toLocaleString('vi-VN', {maximumFractionDigits: 1})}%</span>
               <span className="text-slate-500">tài khoản mới</span>
             </div>
           </div>
@@ -107,21 +107,21 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         {/* Total Courses */}
         <div
           onClick={() => onNavigateTab('courses')}
-          className="p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-purple-500/40 transition cursor-pointer"
+          className="max-md:p-3 max-md:min-w-0 p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-slate-800 shadow-lg relative overflow-hidden group hover:border-purple-500/40 transition cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+          <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider max-md:text-[10px] max-md:tracking-normal max-md:[overflow-wrap:anywhere]">
               Tổng Khóa Học
             </span>
-            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
-              <BookOpen className="w-5 h-5" />
+            <div className="max-md:p-1.5 max-md:shrink-0 p-2.5 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
+              <BookOpen className="w-5 h-5 max-md:w-4 max-md:h-4 max-md:shrink-0" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-white">
+            <h3 className="max-md:text-lg max-md:[overflow-wrap:anywhere] text-2xl font-black text-white">
               {stats.totalCourses ?? 0}
             </h3>
-            <div className="flex items-center space-x-1 text-xs text-purple-400 mt-2">
+            <div className="flex items-center space-x-1 text-xs max-md:flex-wrap max-md:space-x-0 max-md:gap-1 max-md:text-[10px] text-purple-400 mt-2">
               <span className="font-semibold">{stats.totalInstructors ?? 0} Giảng viên</span>
               <span className="text-slate-500">đóng góp</span>
             </div>
@@ -131,18 +131,18 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         {/* Pending Approvals */}
         <div
           onClick={() => onNavigateTab('courses')}
-          className="p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-amber-500/30 shadow-lg relative overflow-hidden group hover:border-amber-500/60 transition cursor-pointer"
+          className="max-md:p-3 max-md:min-w-0 p-5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-900/60 border border-amber-500/30 shadow-lg relative overflow-hidden group hover:border-amber-500/60 transition cursor-pointer"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
+          <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0">
+            <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider max-md:text-[10px] max-md:tracking-normal max-md:[overflow-wrap:anywhere]">
               Khóa Học Chờ Duyệt
             </span>
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 group-hover:scale-110 transition-transform">
-              <FileCheck2 className="w-5 h-5" />
+            <div className="max-md:p-1.5 max-md:shrink-0 p-2.5 rounded-xl bg-amber-500/10 text-amber-400 group-hover:scale-110 transition-transform">
+              <FileCheck2 className="w-5 h-5 max-md:w-4 max-md:h-4 max-md:shrink-0" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-amber-400">
+            <h3 className="max-md:text-lg max-md:[overflow-wrap:anywhere] text-2xl font-black text-amber-400">
               {stats.pendingCourseApprovals ?? 0} <span className="text-xs text-slate-400 font-normal">khóa mới</span>
             </h3>
             <p className="text-xs text-slate-400 mt-2">
@@ -153,13 +153,13 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       </div>
 
       {/* Main Charts & Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-md:min-w-0 max-md:gap-3">
         {/* Bar Visualizer Chart */}
-        <div className="lg:col-span-2 p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-6">
-          <div className="flex items-center justify-between">
+        <div className="lg:col-span-2 max-md:p-3 max-md:min-w-0 p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-6">
+          <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0 max-md:flex-col max-md:items-start">
             <div>
               <h3 className="text-base font-bold text-white flex items-center space-x-2">
-                <TrendingUp className="w-5 h-5 text-blue-400" />
+                <TrendingUp className="w-5 h-5 max-md:w-4 max-md:h-4 max-md:shrink-0 text-blue-400" />
                 <span>Doanh Thu & Lượt Đăng Ký Theo Tháng</span>
               </h3>
               <p className="text-xs text-slate-400 mt-1">Xem lại doanh thu và lượt đăng ký theo từng năm</p>
@@ -173,11 +173,11 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
             <div className="flex items-center gap-3">
-              <button type="button" aria-label="Xem năm trước" onClick={() => onRevenueYearChange(revenueYear - 1)} disabled={revenueLoading || revenueYear <= 2000} className="px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40">‹</button>
+              <button type="button" aria-label="Xem năm trước" onClick={() => onRevenueYearChange(revenueYear - 1)} disabled={revenueLoading || revenueYear <= 2000} className="max-md:min-h-[44px] max-md:min-w-[44px] px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40">‹</button>
               <span className="text-sm font-semibold text-white min-w-[90px] text-center">Năm {revenueYear}</span>
-              <button type="button" aria-label="Xem năm sau" onClick={() => onRevenueYearChange(revenueYear + 1)} disabled={revenueLoading || revenueYear >= new Date().getFullYear()} className="px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40">›</button>
+              <button type="button" aria-label="Xem năm sau" onClick={() => onRevenueYearChange(revenueYear + 1)} disabled={revenueLoading || revenueYear >= new Date().getFullYear()} className="max-md:min-h-[44px] max-md:min-w-[44px] px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-40">›</button>
             </div>
-            <div className="text-right text-xs text-slate-400">
+            <div className="text-right text-xs text-slate-400 max-md:w-full max-md:text-left max-md:[overflow-wrap:anywhere]">
               <span>{revenueLoading ? 'Đang tải...' : `Tổng năm: ${chartData.reduce((sum, d) => sum + (Number(d.revenue) || 0), 0).toLocaleString('vi-VN')} VNĐ`}</span>
             </div>
           </div>
@@ -189,7 +189,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           )}
 
           {/* Fixed-height SVG chart: no percentage-height dependency on auto-sized parents. */}
-          <div className="w-full overflow-x-auto">
+          <div className="w-full overflow-x-auto max-md:min-w-0 max-md:overscroll-x-contain">
             {chartData.length === 0 ? (
               <div className="h-64 flex flex-col items-center justify-center text-slate-500 text-xs">
                 <TrendingUp className="w-8 h-8 text-slate-600 mb-2 opacity-50" />
@@ -261,10 +261,10 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         </div>
 
         {/* Quick Audit Logs Side Widget */}
-        <div className="p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="max-md:p-3 max-md:min-w-0 p-6 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4">
+          <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0">
             <h3 className="text-base font-bold text-white flex items-center space-x-2">
-              <Clock className="w-5 h-5 text-indigo-400" />
+              <Clock className="w-5 h-5 max-md:w-4 max-md:h-4 max-md:shrink-0 text-indigo-400" />
               <span>Nhật Ký Nhật Hoạt Động</span>
             </h3>
           </div>
@@ -290,14 +290,14 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                     key={log.id}
                     className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs space-y-1 hover:border-slate-700 transition"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2 font-semibold text-slate-200">
+                    <div className="flex items-center justify-between max-md:gap-2 max-md:min-w-0">
+                      <div className="flex items-center space-x-2 font-semibold text-slate-200 max-md:min-w-0 max-md:[overflow-wrap:anywhere]">
                         {icon}
                         <span>{log.action}</span>
                       </div>
-                      <span className="text-[10px] text-slate-500">{log.timestamp.split(' ')[1]}</span>
+                      <span className="text-[10px] text-slate-500 max-md:shrink-0">{log.timestamp.split(' ')[1]}</span>
                     </div>
-                    <p className="text-slate-400 leading-tight pl-6">{log.details}</p>
+                    <p className="text-slate-400 leading-tight pl-6 max-md:[overflow-wrap:anywhere]">{log.details}</p>
                   </div>
                 );
               })

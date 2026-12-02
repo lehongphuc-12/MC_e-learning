@@ -84,11 +84,13 @@ public class PaymentService : IPaymentService
         if (alreadyPaid)
             return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Ghi danh này đã được thanh toán.");
 
-        var paymentAlreadyPending = await _context.PaymentItems
-            .Include(i => i.Payment)
-            .AnyAsync(i => i.EnrollmentId == enrollment.EnrollmentId && i.Payment.Status == "PENDING");
-        if (paymentAlreadyPending)
-            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Đã có yêu cầu thanh toán đang chờ xử lý cho khóa học này.");
+        var reconciliationStarted = DateTime.UtcNow;
+        if (!await ReconcilePendingAsync(currentUserId, new[] { enrollment.EnrollmentId })) return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Chưa đối soát được giao dịch cũ. Vui lòng thử lại.");
+        if (await _context.PaymentItems.AnyAsync(i => i.EnrollmentId == enrollment.EnrollmentId && i.Payment.Status == "SUCCESS" && i.Payment.UpdatedAt >= reconciliationStarted))
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Giao dịch trước đã thanh toán thành công. Vui lòng tải lại khóa học.");
+
+        var resume = await ResumePendingAsync(currentUserId, new[] { enrollment.EnrollmentId }, enrollment.EnrollmentId);
+        if (resume != null) return resume;
 
         var now = DateTime.UtcNow;
         var orderCode = await GenerateUniqueOrderCodeAsync();
@@ -200,11 +202,13 @@ public class PaymentService : IPaymentService
                 return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Một hoặc nhiều khóa học trong giỏ đã được thanh toán.");
         }
 
-        var alreadyPending = await _context.PaymentItems
-            .Include(i => i.Payment)
-            .AnyAsync(i => ids.Contains(i.EnrollmentId) && i.Payment.Status == "PENDING");
-        if (alreadyPending)
-            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Một hoặc nhiều khóa học trong giỏ đã có yêu cầu thanh toán đang chờ xử lý.");
+        var reconciliationStarted = DateTime.UtcNow;
+        if (!await ReconcilePendingAsync(currentUserId, ids)) return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Chưa đối soát được giao dịch cũ. Vui lòng thử lại.");
+        if (await _context.PaymentItems.AnyAsync(i => ids.Contains(i.EnrollmentId) && i.Payment.Status == "SUCCESS" && i.Payment.UpdatedAt >= reconciliationStarted))
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Giao dịch trước đã thanh toán thành công. Vui lòng tải lại giỏ hàng.");
+
+        var resume = await ResumePendingAsync(currentUserId, ids, enrollments[0].EnrollmentId);
+        if (resume != null) return resume;
 
         var totalAmount = courseData.Sum(x => x.Course.Price);
 
@@ -326,8 +330,14 @@ public class PaymentService : IPaymentService
             return true;
         }
 
-        if (string.Equals(payment.Status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
+        if (payment.Status == "REFUNDED" || string.Equals(payment.Status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
             return true;
+
+        var verified = await _payOsService.GetPaymentInformationAsync(data.OrderCode);
+        if (!verified.RequestSucceeded || verified.OrderCode != data.OrderCode ||
+            !string.Equals(verified.Status, "PAID", StringComparison.OrdinalIgnoreCase) ||
+            verified.Amount != payment.Amount || verified.AmountPaid != payment.Amount || verified.AmountRemaining != 0)
+            return false;
 
         var providerReference = string.IsNullOrWhiteSpace(data.Reference)
             ? null
@@ -338,6 +348,15 @@ public class PaymentService : IPaymentService
         try
         {
             var now = DateTime.UtcNow;
+
+            // Atomic claim: competing webhook, learner sync and admin recovery serialize on this row.
+            var claimed = await _context.Payments.Where(p => p.PaymentId == payment.PaymentId && p.Status != "SUCCESS" && p.Status != "REFUNDED")
+                .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Status, "SUCCESS"));
+            if (claimed == 0)
+            {
+                await dbTransaction.RollbackAsync();
+                return true;
+            }
 
             var transactionRecord = await _payOsTransactionRecorder.RecordSuccessfulAsync(
                 payment.PaymentId,
@@ -372,7 +391,8 @@ public class PaymentService : IPaymentService
 
                 item.Enrollment.Status = "ACTIVE";
                 item.Enrollment.EnrolledAt ??= now;
-                item.Enrollment.ExpiresAt = now.AddDays(90);
+                if (!item.Enrollment.ExpiresAt.HasValue || item.Enrollment.ExpiresAt.Value < now.AddDays(90))
+                    item.Enrollment.ExpiresAt = now.AddDays(90);
                 item.Enrollment.UpdatedAt = now;
             }
 
@@ -520,9 +540,8 @@ public class PaymentService : IPaymentService
 
             if (string.IsNullOrWhiteSpace(result.CheckoutUrl))
             {
-                payment.Status = "FAILED";
-                payment.UpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
+                // Creation may have succeeded remotely despite a missing response. Keep pending for reconciliation.
+                // The existing PENDING row is retained; do not overwrite a concurrent success.
 
                 return ApiResponse<CreatePaymentResponseDto>.FailureResponse("payOS không trả về checkout URL.");
             }
@@ -546,12 +565,11 @@ public class PaymentService : IPaymentService
                 payment.PaymentId,
                 payment.MerchantTxnRef);
 
-            payment.Status = "FAILED";
-            payment.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            // Creation may have succeeded remotely despite a missing response. Keep pending for reconciliation.
+            // The existing PENDING row is retained; do not overwrite a concurrent success.
 
             return ApiResponse<CreatePaymentResponseDto>.FailureResponse(
-                $"Không thể tạo thanh toán payOS: {ex.Message}");
+                "Chưa xác định được kết quả tạo giao dịch payOS. Vui lòng kiểm tra lại trước khi thanh toán tiếp.");
         }
     }
 
@@ -598,7 +616,7 @@ public class PaymentService : IPaymentService
         if (!string.Equals(payment.PaymentMethod, "PAYOS", StringComparison.OrdinalIgnoreCase))
             return ApiResponse<PaymentDetailsDto>.FailureResponse("Giao dịch này không sử dụng payOS.");
 
-        if (!string.Equals(payment.Status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
+        if (payment.Status != "REFUNDED" && !string.Equals(payment.Status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
         {
             if (!long.TryParse(payment.MerchantTxnRef, out var orderCode))
                 return ApiResponse<PaymentDetailsDto>.FailureResponse("Mã đơn hàng payOS không hợp lệ.");
@@ -611,9 +629,31 @@ public class PaymentService : IPaymentService
 
             var isPaid = string.Equals(payOsResult.Status, "PAID", StringComparison.OrdinalIgnoreCase);
 
+            if (payOsResult.OrderCode != orderCode || payOsResult.Amount != payment.Amount)
+                return ApiResponse<PaymentDetailsDto>.FailureResponse("Thông tin giao dịch payOS không khớp.");
+
+            if (!isPaid && payOsResult.AmountPaid == 0 && payment.Status == "PENDING")
+            {
+                var terminalStatus = payOsResult.Status.ToUpperInvariant() switch
+                {
+                    "CANCELLED" or "CANCELED" => "CANCELLED",
+                    "EXPIRED" => "EXPIRED",
+                    "FAILED" => "FAILED",
+                    _ => null
+                };
+                if (terminalStatus != null)
+                {
+                    var now = DateTime.UtcNow;
+                    await _context.Payments.Where(p => p.PaymentId == paymentId && p.Status == "PENDING")
+                        .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Status, terminalStatus)
+                            .SetProperty(p => p.UpdatedAt, now));
+                    await _context.Entry(payment).ReloadAsync();
+                }
+            }
+
             if (isPaid)
             {
-                if (payOsResult.Amount != payment.Amount)
+                if (payOsResult.OrderCode != orderCode || payOsResult.Amount != payment.Amount || payOsResult.AmountPaid != payment.Amount || payOsResult.AmountRemaining != 0)
                     return ApiResponse<PaymentDetailsDto>.FailureResponse("Số tiền trên payOS không khớp với giao dịch.");
 
                 await using var dbTransaction = await _context.Database.BeginTransactionAsync();
@@ -625,6 +665,16 @@ public class PaymentService : IPaymentService
                     var providerReference = string.IsNullOrWhiteSpace(payOsResult.Reference)
                         ? null
                         : payOsResult.Reference.Trim();
+                    var claimed = await _context.Payments.Where(p => p.PaymentId == paymentId && p.Status != "SUCCESS" && p.Status != "REFUNDED")
+                        .ExecuteUpdateAsync(setters => setters.SetProperty(p => p.Status, "SUCCESS"));
+                    if (claimed == 0)
+                    {
+                        await dbTransaction.RollbackAsync();
+                        await dbTransaction.DisposeAsync();
+                        _context.ChangeTracker.Clear();
+                        return await GetMyPaymentAsync(currentUserId, paymentId);
+                    }
+
                     var transactionRecord = await _payOsTransactionRecorder.RecordSuccessfulAsync(
                         payment.PaymentId,
                         providerReference,
@@ -655,7 +705,8 @@ public class PaymentService : IPaymentService
 
                         item.Enrollment.Status = "ACTIVE";
                         item.Enrollment.EnrolledAt ??= now;
-                        item.Enrollment.ExpiresAt = now.AddDays(90);
+                        if (!item.Enrollment.ExpiresAt.HasValue || item.Enrollment.ExpiresAt.Value < now.AddDays(90))
+                    item.Enrollment.ExpiresAt = now.AddDays(90);
                         item.Enrollment.UpdatedAt = now;
                     }
 
@@ -680,6 +731,58 @@ public class PaymentService : IPaymentService
             course = await _courseCatalog.GetCourseByIdAsync(firstItem.CourseId);
 
         return ApiResponse<PaymentDetailsDto>.SuccessResponse(MapPayment(payment, firstItem, course));
+    }
+
+    // Reuse the exact existing checkout rather than opening a second payable order.
+    private async Task<ApiResponse<CreatePaymentResponseDto>?> ResumePendingAsync(
+        int userId, IReadOnlyCollection<int> enrollmentIds, int responseEnrollmentId)
+    {
+        var pending = await _context.Payments.AsNoTracking().Include(p => p.Items)
+            .Where(p => p.LearnerId == userId && p.Status == "PENDING" &&
+                p.Items.Any(i => enrollmentIds.Contains(i.EnrollmentId)))
+            .ToListAsync();
+        if (pending.Count == 0) return null;
+        if (pending.Count != 1 || !pending[0].Items.Select(i => i.EnrollmentId).ToHashSet().SetEquals(enrollmentIds))
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse(
+                "Có giao dịch cũ trùng khóa học. Vui lòng kiểm tra hoặc hủy giao dịch cũ trên payOS trước khi thay đổi giỏ hàng.");
+
+        var payment = pending[0];
+        if (payment.PaymentMethod != "PAYOS" || !long.TryParse(payment.MerchantTxnRef, out var code))
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Giao dịch cũ cần được đối soát.");
+        var remote = await _payOsService.GetPaymentInformationAsync(code);
+        if (!remote.RequestSucceeded || remote.OrderCode != code || remote.Amount != payment.Amount)
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Chưa xác minh được giao dịch cũ với payOS. Vui lòng thử kiểm tra lại hoặc liên hệ hỗ trợ nếu vẫn lỗi.");
+        if (!string.Equals(remote.Status, "PENDING", StringComparison.OrdinalIgnoreCase))
+        {
+            await SyncMyPaymentAsync(userId, payment.PaymentId);
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Trạng thái giao dịch vừa thay đổi. Vui lòng tải lại trang trước khi tiếp tục.");
+        }
+        if (remote.AmountPaid != 0 || remote.AmountRemaining != payment.Amount ||
+            !Guid.TryParse(remote.PaymentLinkId, out var linkId))
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Giao dịch cũ cần được đối soát số tiền trước khi tiếp tục.");
+        if (!await _context.Payments.AnyAsync(p => p.PaymentId == payment.PaymentId && p.Status == "PENDING"))
+            return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Trạng thái giao dịch vừa thay đổi. Vui lòng tải lại trang.");
+        return ApiResponse<CreatePaymentResponseDto>.SuccessResponse(new CreatePaymentResponseDto
+        {
+            PaymentId = payment.PaymentId,
+            EnrollmentId = responseEnrollmentId,
+            Amount = payment.Amount,
+            Currency = payment.Currency,
+            Status = payment.Status,
+            PaymentUrl = "https://pay.payos.vn/web/" + linkId.ToString("N"),
+            ExpiresAt = payment.ExpiresAt
+        }, "Tiếp tục giao dịch đang chờ thanh toán.");
+    }
+
+    private async Task<bool> ReconcilePendingAsync(int userId, IReadOnlyCollection<int> enrollmentIds)
+    {
+        var pendingIds = await _context.Payments.AsNoTracking()
+            .Where(p => p.LearnerId == userId && p.PaymentMethod == "PAYOS" && (p.Status == "PENDING" || (p.CreatedAt >= DateTime.UtcNow.AddDays(-7) && (p.Status == "FAILED" || p.Status == "CANCELLED" || p.Status == "EXPIRED"))) &&
+                p.Items.Any(i => enrollmentIds.Contains(i.EnrollmentId)))
+            .Select(p => p.PaymentId).ToListAsync();
+        foreach (var id in pendingIds)
+            if (!(await SyncMyPaymentAsync(userId, id)).Success) return false;
+        return true;
     }
 
     // ============================================================

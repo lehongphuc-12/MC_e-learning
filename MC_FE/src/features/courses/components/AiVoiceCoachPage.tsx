@@ -250,11 +250,11 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="min-h-screen bg-white text-slate-900 font-['Plus_Jakarta_Sans',sans-serif] max-md:min-w-0 max-md:w-full">
       {/* =========================================================================
           SECTION 1: HERO BANNER - GIỚI THIỆU CÔNG NGHỆ AI VOICE COACH
       ========================================================================== */}
-      <section className="relative overflow-hidden bg-[#03163f] text-white pt-12 pb-24 lg:pt-16 lg:pb-32">
+      <section className="relative overflow-hidden bg-[#03163f] text-white pt-12 pb-24 lg:pt-16 lg:pb-32 max-md:pt-8 max-md:pb-12">
         {/* Ambient Stage Lights & Glow Background */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* Spotlight beams */}
@@ -273,17 +273,17 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           <span className="absolute right-[28%] bottom-[25%] h-2 w-2 rounded-full bg-cyan-300/60 blur-[1px]" />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 max-md:px-3">
           {/* Main Hero Header */}
           <div className="mx-auto max-w-3xl text-center">
             {/* Pill Badge */}
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-gradient-to-r from-amber-500/15 via-[#ffc928]/20 to-blue-500/15 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-[#ffd95e] shadow-lg backdrop-blur-md">
-              <Sparkles className="h-4 w-4 text-[#ffc928]" />
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-gradient-to-r from-amber-500/15 via-[#ffc928]/20 to-blue-500/15 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-[#ffd95e] shadow-lg backdrop-blur-md max-md:tracking-wide max-md:px-3 max-md:text-[10px] max-md:gap-1.5">
+              <Sparkles className="h-4 w-4 text-[#ffc928] max-md:shrink-0" />
               <span>ĐỘT PHÁ CÔNG NGHỆ MC 4.0 • MSEEK AI VOICE COACH</span>
             </div>
 
             {/* Main Title */}
-            <h1 className="text-3xl font-black leading-[1.12] tracking-[-0.03em] text-white sm:text-4xl md:text-5xl lg:text-[54px]">
+            <h1 className="text-3xl font-black leading-[1.12] tracking-[-0.03em] text-white sm:text-4xl md:text-5xl lg:text-[54px] max-md:text-2xl max-md:leading-tight">
               Trợ Lý AI Phân Tích &amp; Chấm Điểm Giọng Nói MC{' '}
               <span className="bg-gradient-to-r from-[#ffe58f] via-[#ffc928] to-[#ffd76a] bg-clip-text text-transparent">
                 Chuyên Nghiệp 24/7
@@ -299,11 +299,11 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
             </p>
 
             {/* CTAs */}
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:mt-6">
               <button
                 type="button"
                 onClick={scrollToDemo}
-                className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-[#ffc928] to-[#ffb800] px-8 py-4 text-sm font-black text-[#071d4c] shadow-[0_12px_35px_rgba(255,201,40,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(255,201,40,0.45)] active:translate-y-0"
+                className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-[#ffc928] to-[#ffb800] px-8 py-4 text-sm font-black text-[#071d4c] shadow-[0_12px_35px_rgba(255,201,40,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(255,201,40,0.45)] active:translate-y-0 max-md:w-full max-md:px-4 max-md:py-3 max-md:min-h-[48px]"
               >
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#071d4c]/10 transition-transform group-hover:scale-110">
                   <Play className="h-3.5 w-3.5 fill-[#071d4c]" />
@@ -314,15 +314,15 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('courses')}
-                className="group inline-flex items-center justify-center gap-3 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-sm font-bold text-white shadow-lg backdrop-blur-md transition-all duration-300 hover:bg-white/20 hover:border-white/35 active:scale-95"
+                className="group inline-flex items-center justify-center gap-3 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-sm font-bold text-white shadow-lg backdrop-blur-md transition-all duration-300 hover:bg-white/20 hover:border-white/35 active:scale-95 max-md:w-full max-md:px-4 max-md:py-3 max-md:min-h-[48px]"
               >
                 <span>Khám phá khóa học</span>
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 max-md:shrink-0" />
               </button>
             </div>
 
             {/* Quick stats micro bar */}
-            <div className="mt-10 grid grid-cols-3 gap-2 border-t border-white/10 pt-6 text-center text-xs text-blue-200/80 sm:gap-6 sm:text-sm">
+            <div className="mt-10 grid grid-cols-3 gap-2 border-t border-white/10 pt-6 text-center text-xs text-blue-200/80 sm:gap-6 sm:text-sm max-md:mt-6 max-md:gap-1">
               <div>
                 <div className="text-lg font-black text-white sm:text-xl">98.5%</div>
                 <div className="text-[11px] text-blue-200/70 sm:text-xs">Độ chính xác chuẩn ngữ âm Việt</div>
@@ -341,15 +341,15 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           {/* =========================================================================
               INTERACTIVE DEMO WIDGET - BẢNG XEM THỬ KẾT QUẢ AI
           ========================================================================== */}
-          <div id="ai-demo-widget" className="mt-14 scroll-mt-24 sm:mt-16">
-            <div className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-white/20 bg-[#071c48]/85 p-6 shadow-[0_25px_70px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:p-8">
+          <div id="ai-demo-widget" className="mt-14 scroll-mt-24 sm:mt-16 max-md:mt-8">
+            <div className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-white/20 bg-[#071c48]/85 p-6 shadow-[0_25px_70px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:p-8 max-md:p-3 max-md:rounded-2xl max-md:min-w-0">
               {/* Inner subtle glow */}
               <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-cyan-400/10 blur-[80px]" />
               <div className="pointer-events-none absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-[#ffc928]/10 blur-[90px]" />
 
               {/* Widget Header bar */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-                <div className="flex items-center gap-3">
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5 max-md:gap-3 max-md:pb-3">
+                <div className="flex items-center gap-3 max-md:min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="h-3 w-3 rounded-full bg-rose-500/80" />
                     <span className="h-3 w-3 rounded-full bg-amber-400/80" />
@@ -357,7 +357,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                   </div>
                   <div className="h-4 w-[1px] bg-white/20" />
                   <div className="flex items-center gap-2">
-                    <Bot className="h-4 w-4 text-[#ffc928]" />
+                    <Bot className="h-4 w-4 text-[#ffc928] max-md:shrink-0" />
                     <span className="text-xs font-black tracking-wide text-white uppercase sm:text-sm">
                       Bảng Xem Thử Kết Quả AI (Interactive Demo)
                     </span>
@@ -365,7 +365,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </div>
 
                 {/* Sample Selector Pills */}
-                <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/25 p-1 text-xs">
+                <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-black/25 p-1 text-xs max-md:grid max-md:grid-cols-2 max-md:w-full max-md:gap-1">
                   {DEMO_SAMPLES.map((sample) => {
                     const isActive = activeSampleId === sample.id;
                     return (
@@ -373,7 +373,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                         key={sample.id}
                         type="button"
                         onClick={() => handleSelectSample(sample.id)}
-                        className={`relative rounded-lg px-3 py-1.5 font-bold transition-colors select-none ${
+                        className={`relative rounded-lg px-3 py-1.5 font-bold transition-colors select-none  max-md:min-h-[44px] max-md:px-2 max-md:text-[11px]${
                           isActive
                             ? 'text-[#071d4c]'
                             : 'text-blue-100/70 hover:text-white'
@@ -396,7 +396,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               </div>
 
               {/* Current Sample Title */}
-              <div className="relative z-10 mt-4 flex items-center justify-between text-xs text-blue-200/80">
+              <div className="relative z-10 mt-4 flex items-center justify-between text-xs text-blue-200/80 max-md:gap-2 max-md:break-words">
                 <span className="font-semibold text-white/90">{activeSample.title}</span>
                 <span className="hidden sm:inline font-medium text-[#ffd95e]">{activeSample.category}</span>
               </div>
@@ -422,10 +422,10 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               />
 
               {/* Audio Waveform Player Bar */}
-              <div className="relative z-10 mt-4 rounded-2xl border border-white/10 bg-[#041231]/90 p-4 sm:p-5">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="relative z-10 mt-4 rounded-2xl border border-white/10 bg-[#041231]/90 p-4 sm:p-5 max-md:p-3">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center max-md:flex-col max-md:gap-3">
                   {/* Controls: Play/Pause and Reset */}
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0 max-md:min-w-0 max-md:justify-center">
                     <button
                       type="button"
                       onClick={togglePlay}
@@ -442,25 +442,25 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                     <button
                       type="button"
                       onClick={handleReset}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-200 transition-all hover:bg-white/10 hover:text-white"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-200 transition-all hover:bg-white/10 hover:text-white max-md:h-11 max-md:w-11"
                       title="Quay lại đầu"
                     >
-                      <RotateCcw className="h-4 w-4" />
+                      <RotateCcw className="h-4 w-4 max-md:shrink-0" />
                     </button>
 
                     <button
                       type="button"
                       onClick={toggleMute}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-200 transition-all hover:bg-white/10 hover:text-white"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-blue-200 transition-all hover:bg-white/10 hover:text-white max-md:h-11 max-md:w-11"
                       title={isMuted ? 'Bật âm thanh' : 'Tắt tiếng'}
                     >
-                      {isMuted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
+                      {isMuted ? <VolumeX className="h-4 w-4 text-rose-400 max-md:shrink-0" /> : <Volume2 className="h-4 w-4 max-md:shrink-0" />}
                     </button>
                   </div>
 
                   {/* Waveform Visualization */}
-                  <div className="flex flex-1 flex-col gap-2">
-                    <div className="flex items-center justify-between text-[11px] font-mono font-bold text-blue-200/80">
+                  <div className="flex flex-1 flex-col gap-2 max-md:min-w-0 max-md:w-full">
+                    <div className="flex items-center justify-between text-[11px] font-mono font-bold text-blue-200/80 max-md:flex-wrap max-md:gap-1 max-md:text-[10px]">
                       <span className="flex items-center gap-1.5 text-[#ffc928]">
                         <span className="h-2 w-2 rounded-full bg-[#ffc928] animate-pulse" />
                         Audio Waveform Analysis • Giọng MC Thực
@@ -472,7 +472,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
 
                     {/* Waveform Bars */}
                     <div
-                      className="flex h-12 w-full items-center gap-[3px] rounded-xl bg-black/40 px-3 cursor-pointer select-none"
+                      className="flex h-12 w-full items-center gap-[3px] rounded-xl bg-black/40 px-3 cursor-pointer select-none max-md:gap-px max-md:px-2 max-md:overflow-hidden"
                       onClick={(e) => {
                         const rect = e.currentTarget.getBoundingClientRect();
                         const clickX = e.clientX - rect.left;
@@ -498,7 +498,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                         return (
                           <div
                             key={idx}
-                            className="relative flex-1 flex items-center justify-center h-full group/bar"
+                            className="relative flex-1 flex items-center justify-center h-full group/bar max-md:min-w-0"
                           >
                             <span
                               className={`w-full rounded-full transition-all duration-150 ${
@@ -519,14 +519,14 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               </div>
 
               {/* 4 KEY RESULT METRICS GRID (As described in user mockup) */}
-              <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 max-md:grid-cols-2 max-md:gap-2">
                 {/* 1. Phát âm (STT) */}
-                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-blue-400/40 hover:bg-white/15">
-                  <div className="flex items-center justify-between text-blue-200">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70">
+                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-blue-400/40 hover:bg-white/15 max-md:p-2.5 max-md:min-w-0">
+                  <div className="flex items-center justify-between text-blue-200 max-md:gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70 max-md:text-[10px] max-md:tracking-normal">
                       Phát âm (STT)
                     </span>
-                    <SpellCheck className="h-4 w-4 text-emerald-400" />
+                    <SpellCheck className="h-4 w-4 text-emerald-400 max-md:shrink-0" />
                   </div>
                   <div className="mt-2 flex items-baseline gap-1.5">
                     <span className="text-2xl font-black text-white sm:text-3xl">
@@ -540,12 +540,12 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </div>
 
                 {/* 2. Tốc độ (WPM) */}
-                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-amber-400/40 hover:bg-white/15">
-                  <div className="flex items-center justify-between text-blue-200">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70">
+                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-amber-400/40 hover:bg-white/15 max-md:p-2.5 max-md:min-w-0">
+                  <div className="flex items-center justify-between text-blue-200 max-md:gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70 max-md:text-[10px] max-md:tracking-normal">
                       Tốc độ (WPM)
                     </span>
-                    <Gauge className="h-4 w-4 text-[#ffc928]" />
+                    <Gauge className="h-4 w-4 text-[#ffc928] max-md:shrink-0" />
                   </div>
                   <div className="mt-2 flex items-baseline gap-1.5">
                     <span className="text-2xl font-black text-white sm:text-3xl">
@@ -553,18 +553,18 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                     </span>
                     <span className="text-xs font-semibold text-blue-200/60">wpm</span>
                   </div>
-                  <div className="mt-2 text-[11px] font-medium text-[#ffd95e] truncate">
+                  <div className="mt-2 text-[11px] font-medium text-[#ffd95e] truncate max-md:whitespace-normal max-md:break-words">
                     {activeSample.wpmStatus}
                   </div>
                 </div>
 
                 {/* 3. Từ đệm phát hiện */}
-                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-rose-400/40 hover:bg-white/15">
-                  <div className="flex items-center justify-between text-blue-200">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70">
+                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-rose-400/40 hover:bg-white/15 max-md:p-2.5 max-md:min-w-0">
+                  <div className="flex items-center justify-between text-blue-200 max-md:gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70 max-md:text-[10px] max-md:tracking-normal">
                       Từ đệm phát hiện
                     </span>
-                    <Filter className="h-4 w-4 text-amber-300" />
+                    <Filter className="h-4 w-4 text-amber-300 max-md:shrink-0" />
                   </div>
                   <div className="mt-2 flex items-baseline gap-1.5">
                     <span className="text-2xl font-black text-white sm:text-3xl">
@@ -572,7 +572,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                     </span>
                     <span className="text-xs font-semibold text-blue-200/60">từ</span>
                   </div>
-                  <div className="mt-2 text-[11px] font-medium text-amber-300 truncate">
+                  <div className="mt-2 text-[11px] font-medium text-amber-300 truncate max-md:whitespace-normal max-md:break-words">
                     {activeSample.fillersCount > 0
                       ? `(${activeSample.fillersList.map((f) => `"${f}"`).join(', ')})`
                       : 'Tuyệt vời, không có từ đệm!'}
@@ -580,12 +580,12 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </div>
 
                 {/* 4. Khoảng nghỉ */}
-                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-cyan-400/40 hover:bg-white/15">
-                  <div className="flex items-center justify-between text-blue-200">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70">
+                <div className="group rounded-2xl border border-white/10 bg-gradient-to-b from-white/10 to-white/5 p-4 backdrop-blur-md transition-all hover:border-cyan-400/40 hover:bg-white/15 max-md:p-2.5 max-md:min-w-0">
+                  <div className="flex items-center justify-between text-blue-200 max-md:gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-200/70 max-md:text-[10px] max-md:tracking-normal">
                       Khoảng nghỉ
                     </span>
-                    <Activity className="h-4 w-4 text-cyan-400" />
+                    <Activity className="h-4 w-4 text-cyan-400 max-md:shrink-0" />
                   </div>
                   <div className="mt-2 flex items-baseline gap-1.5">
                     <span className="text-2xl font-black text-white sm:text-3xl">
@@ -600,7 +600,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               </div>
 
               {/* Teleprompter Transcript Box */}
-              <div className="relative z-10 mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 sm:p-5">
+              <div className="relative z-10 mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 sm:p-5 max-md:p-3">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs">
                   <div className="flex items-center gap-2 font-bold text-blue-200">
                     <Mic className="h-3.5 w-3.5 text-[#ffc928]" />
@@ -608,7 +608,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-sm leading-relaxed text-blue-100 sm:text-base">
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-sm leading-relaxed text-blue-100 sm:text-base max-md:gap-1.5">
                   {activeSample.script.map((item, idx) => {
                     if (item.type === 'filler') {
                       return (
@@ -654,14 +654,14 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
       {/* =========================================================================
           SECTION 2: 4 CHỈ SỐ AI PHÂN TÍCH CHUYÊN SÂU
       ========================================================================== */}
-      <section className="relative overflow-hidden bg-[#f8fafc] py-20 lg:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-[#f8fafc] py-20 lg:py-28 max-md:py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 max-md:px-3">
           {/* Section Header */}
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-3 text-[11px] font-black uppercase tracking-[0.22em] text-blue-600">
               TIÊU CHUẨN ĐO LƯỜNG CHUYÊN SÂU
             </div>
-            <h2 className="text-3xl font-black tracking-tight text-[#071d4c] sm:text-4xl lg:text-5xl">
+            <h2 className="text-3xl font-black tracking-tight text-[#071d4c] sm:text-4xl lg:text-5xl max-md:text-2xl max-md:leading-tight">
               4 Chỉ Số AI Phân Tích Chuyên Sâu
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm font-medium text-slate-500 sm:text-base">
@@ -670,9 +670,9 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           </div>
 
           {/* 4 Cards Grid */}
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:gap-8">
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:gap-8 max-md:mt-8 max-md:grid-cols-1 max-md:gap-4">
             {/* Card 1: So khớp phát âm (STT) */}
-            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)]">
+            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)] max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 transition-transform group-hover:scale-110">
                   <SpellCheck className="h-7 w-7" />
@@ -682,7 +682,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <h3 className="mt-6 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-6 text-xl font-black text-[#071d4c] max-md:mt-4 max-md:text-lg">
                 1. So khớp phát âm (STT)
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -691,7 +691,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
 
               {/* Visual Indicator Box */}
               <div className="mt-5 rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5 max-md:flex-wrap max-md:gap-1">
                   <span>Độ chuẩn xác âm vần</span>
                   <span className="font-bold text-blue-600">98.5% chuẩn ngữ âm</span>
                 </div>
@@ -710,7 +710,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
             </div>
 
             {/* Card 2: Tốc độ nói (WPM) */}
-            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)]">
+            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)] max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 transition-transform group-hover:scale-110">
                   <Gauge className="h-7 w-7" />
@@ -720,7 +720,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <h3 className="mt-6 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-6 text-xl font-black text-[#071d4c] max-md:mt-4 max-md:text-lg">
                 2. Tốc độ nói (WPM)
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -729,7 +729,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
 
               {/* Visual Indicator Box */}
               <div className="mt-5 rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5 max-md:flex-wrap max-md:gap-1">
                   <span>Dải tốc độ WPM tối ưu</span>
                   <span className="font-bold text-amber-600">120 - 145 từ/phút</span>
                 </div>
@@ -748,7 +748,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
             </div>
 
             {/* Card 3: Nhận diện từ đệm */}
-            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-rose-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)]">
+            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-rose-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)] max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 transition-transform group-hover:scale-110">
                   <Filter className="h-7 w-7" />
@@ -758,7 +758,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <h3 className="mt-6 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-6 text-xl font-black text-[#071d4c] max-md:mt-4 max-md:text-lg">
                 3. Nhận diện từ đệm
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -767,7 +767,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
 
               {/* Visual Indicator Box */}
               <div className="mt-5 rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5 max-md:flex-wrap max-md:gap-1">
                   <span>Mức độ lọc từ đệm</span>
                   <span className="font-bold text-rose-600">Cảnh báo tức thì</span>
                 </div>
@@ -786,7 +786,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
             </div>
 
             {/* Card 4: Phân tích khoảng nghỉ */}
-            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-cyan-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)]">
+            <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-[0_10px_30px_rgba(7,29,76,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-cyan-400/50 hover:shadow-[0_20px_40px_rgba(7,29,76,0.08)] max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-cyan-50 text-cyan-600 transition-transform group-hover:scale-110">
                   <Activity className="h-7 w-7" />
@@ -796,7 +796,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <h3 className="mt-6 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-6 text-xl font-black text-[#071d4c] max-md:mt-4 max-md:text-lg">
                 4. Phân tích khoảng nghỉ
               </h3>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -805,7 +805,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
 
               {/* Visual Indicator Box */}
               <div className="mt-5 rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5 max-md:flex-wrap max-md:gap-1">
                   <span>Khoảng dừng tự nhiên</span>
                   <span className="font-bold text-cyan-600">0.5s - 1.2s lý tưởng</span>
                 </div>
@@ -829,14 +829,14 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
       {/* =========================================================================
           SECTION 3: QUY TRÌNH THỰC HÀNH 3 BƯỚC
       ========================================================================== */}
-      <section className="relative overflow-hidden bg-white py-20 lg:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-white py-20 lg:py-28 max-md:py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 max-md:px-3">
           {/* Section Header */}
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-3 text-[11px] font-black uppercase tracking-[0.22em] text-blue-600">
               DỄ DÀNG TIẾP CẬN &amp; LUYỆN TẬP
             </div>
-            <h2 className="text-3xl font-black tracking-tight text-[#071d4c] sm:text-4xl lg:text-5xl">
+            <h2 className="text-3xl font-black tracking-tight text-[#071d4c] sm:text-4xl lg:text-5xl max-md:text-2xl max-md:leading-tight">
               Quy Trình Thực Hành 3 Bước
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm font-medium text-slate-500 sm:text-base">
@@ -845,9 +845,9 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           </div>
 
           {/* Steps Timeline Grid */}
-          <div className="mt-14 grid gap-8 md:grid-cols-3">
+          <div className="mt-14 grid gap-8 md:grid-cols-3 max-md:mt-8 max-md:gap-4">
             {/* Step 1 */}
-            <div className="relative flex flex-col rounded-3xl border border-slate-200/80 bg-[#f8fafc] p-8 shadow-sm transition-all hover:border-blue-300 hover:shadow-md">
+            <div className="relative flex flex-col rounded-3xl border border-slate-200/80 bg-[#f8fafc] p-8 shadow-sm transition-all hover:border-blue-300 hover:shadow-md max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-center justify-between">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-lg font-black text-white shadow-md shadow-blue-500/20">
                   01
@@ -857,12 +857,12 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <div className="mt-6 flex items-center gap-3 text-blue-600">
+              <div className="mt-6 flex items-center gap-3 text-blue-600 max-md:min-w-0">
                 <Tv className="h-5 w-5" />
                 <span className="text-xs font-black uppercase tracking-wider">Teleprompter Thông Minh</span>
               </div>
 
-              <h3 className="mt-3 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-3 text-xl font-black text-[#071d4c] max-md:text-lg">
                 Đọc kịch bản mẫu qua màn hình chữ chạy Teleprompter
               </h3>
 
@@ -871,13 +871,13 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               </p>
 
               <div className="mt-6 border-t border-slate-200/70 pt-4 text-xs font-semibold text-slate-500 flex items-center gap-2">
-                <Check className="h-4 w-4 text-emerald-600" />
+                <Check className="h-4 w-4 text-emerald-600 max-md:shrink-0" />
                 <span>Tùy chỉnh tốc độ WPM trực quan</span>
               </div>
             </div>
 
             {/* Step 2 */}
-            <div className="relative flex flex-col rounded-3xl border border-slate-200/80 bg-[#f8fafc] p-8 shadow-sm transition-all hover:border-amber-400 hover:shadow-md">
+            <div className="relative flex flex-col rounded-3xl border border-slate-200/80 bg-[#f8fafc] p-8 shadow-sm transition-all hover:border-amber-400 hover:shadow-md max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-center justify-between">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ffc928] text-lg font-black text-[#071d4c] shadow-md shadow-amber-400/20">
                   02
@@ -887,12 +887,12 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <div className="mt-6 flex items-center gap-3 text-amber-600">
+              <div className="mt-6 flex items-center gap-3 text-amber-600 max-md:min-w-0">
                 <Mic className="h-5 w-5" />
                 <span className="text-xs font-black uppercase tracking-wider">Thu Âm Đa Kênh</span>
               </div>
 
-              <h3 className="mt-3 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-3 text-xl font-black text-[#071d4c] max-md:text-lg">
                 Thu âm trực tiếp trên web hoặc tải lên tệp audio (.mp3, .wav)
               </h3>
 
@@ -901,13 +901,13 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               </p>
 
               <div className="mt-6 border-t border-slate-200/70 pt-4 text-xs font-semibold text-slate-500 flex items-center gap-2">
-                <Check className="h-4 w-4 text-emerald-600" />
+                <Check className="h-4 w-4 text-emerald-600 max-md:shrink-0" />
                 <span>Hỗ trợ .mp3, .wav, .m4a chất lượng cao</span>
               </div>
             </div>
 
             {/* Step 3 */}
-            <div className="relative flex flex-col rounded-3xl border border-slate-200/80 bg-[#f8fafc] p-8 shadow-sm transition-all hover:border-indigo-400 hover:shadow-md">
+            <div className="relative flex flex-col rounded-3xl border border-slate-200/80 bg-[#f8fafc] p-8 shadow-sm transition-all hover:border-indigo-400 hover:shadow-md max-md:p-4 max-md:rounded-2xl">
               <div className="flex items-center justify-between">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-black text-white shadow-md shadow-indigo-500/20">
                   03
@@ -917,12 +917,12 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
                 </span>
               </div>
 
-              <div className="mt-6 flex items-center gap-3 text-indigo-600">
+              <div className="mt-6 flex items-center gap-3 text-indigo-600 max-md:min-w-0">
                 <Sparkles className="h-5 w-5" />
                 <span className="text-xs font-black uppercase tracking-wider">Báo Cáo Toàn Diện</span>
               </div>
 
-              <h3 className="mt-3 text-xl font-black text-[#071d4c]">
+              <h3 className="mt-3 text-xl font-black text-[#071d4c] max-md:text-lg">
                 Nhận báo cáo phân tích AI &amp; luyện tập lại không giới hạn
               </h3>
 
@@ -931,7 +931,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
               </p>
 
               <div className="mt-6 border-t border-slate-200/70 pt-4 text-xs font-semibold text-slate-500 flex items-center gap-2">
-                <Check className="h-4 w-4 text-emerald-600" />
+                <Check className="h-4 w-4 text-emerald-600 max-md:shrink-0" />
                 <span>Luyện tập không giới hạn số lần thu</span>
               </div>
             </div>
@@ -942,14 +942,14 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
       {/* =========================================================================
           SECTION 4: MÔ HÌNH ĐÁNH GIÁ KẾT HỢP (HYBRID EVALUATION)
       ========================================================================== */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#f8fafc] via-slate-50 to-[#edf2f9] py-20 lg:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#f8fafc] via-slate-50 to-[#edf2f9] py-20 lg:py-28 max-md:py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 max-md:px-3">
           {/* Section Header */}
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-3 text-[11px] font-black uppercase tracking-[0.22em] text-blue-600">
               PHƯƠNG PHÁP ĐÀO TẠO TOÀN DIỆN
             </div>
-            <h2 className="text-3xl font-black tracking-tight text-[#071d4c] sm:text-4xl lg:text-5xl">
+            <h2 className="text-3xl font-black tracking-tight text-[#071d4c] sm:text-4xl lg:text-5xl max-md:text-2xl max-md:leading-tight">
               Mô Hình Đánh Giá Kết Hợp (Hybrid Evaluation)
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-sm font-medium text-slate-500 sm:text-base">
@@ -958,18 +958,18 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           </div>
 
           {/* 2-Column Comparison Layout */}
-          <div className="mt-14 grid gap-8 lg:grid-cols-2">
+          <div className="mt-14 grid gap-8 lg:grid-cols-2 max-md:mt-8 max-md:gap-4">
             {/* Column 1: AI Voice Coach */}
-            <div className="relative overflow-hidden rounded-3xl border-2 border-blue-200/80 bg-white p-8 shadow-[0_15px_35px_rgba(37,99,235,0.06)] transition-all hover:border-blue-400">
-              <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25">
+            <div className="relative overflow-hidden rounded-3xl border-2 border-blue-200/80 bg-white p-8 shadow-[0_15px_35px_rgba(37,99,235,0.06)] transition-all hover:border-blue-400 max-md:p-4 max-md:rounded-2xl">
+              <div className="flex items-center gap-4 border-b border-slate-100 pb-6 max-md:gap-3 max-md:pb-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 max-md:shrink-0 max-md:h-12 max-md:w-12">
                   <Bot className="h-7 w-7" />
                 </div>
                 <div>
                   <span className="text-[11px] font-black uppercase tracking-wider text-blue-600">
                     CÔNG NGHỆ CHẤM ĐIỂM TỨC THÌ
                   </span>
-                  <h3 className="text-2xl font-black text-[#071d4c]">
+                  <h3 className="text-2xl font-black text-[#071d4c] max-md:text-xl">
                     AI Voice Coach
                   </h3>
                 </div>
@@ -1025,16 +1025,16 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
             </div>
 
             {/* Column 2: Giảng viên chuyên nghiệp */}
-            <div className="relative overflow-hidden rounded-3xl border-2 border-amber-200/80 bg-white p-8 shadow-[0_15px_35px_rgba(255,201,40,0.08)] transition-all hover:border-amber-400">
-              <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#ffc928] to-[#ffb800] text-[#071d4c] shadow-lg shadow-amber-400/25">
+            <div className="relative overflow-hidden rounded-3xl border-2 border-amber-200/80 bg-white p-8 shadow-[0_15px_35px_rgba(255,201,40,0.08)] transition-all hover:border-amber-400 max-md:p-4 max-md:rounded-2xl">
+              <div className="flex items-center gap-4 border-b border-slate-100 pb-6 max-md:gap-3 max-md:pb-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#ffc928] to-[#ffb800] text-[#071d4c] shadow-lg shadow-amber-400/25 max-md:shrink-0 max-md:h-12 max-md:w-12">
                   <UserCheck className="h-7 w-7" />
                 </div>
                 <div>
                   <span className="text-[11px] font-black uppercase tracking-wider text-amber-700">
                     CẢM XÚC &amp; NGHỆ THUẬT SÂN KHẤU
                   </span>
-                  <h3 className="text-2xl font-black text-[#071d4c]">
+                  <h3 className="text-2xl font-black text-[#071d4c] max-md:text-xl">
                     Giảng Viên Chuyên Nghiệp
                   </h3>
                 </div>
@@ -1091,7 +1091,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           </div>
 
           {/* Central Synergy Banner */}
-          <div className="mt-10 rounded-2xl border border-blue-200/60 bg-gradient-to-r from-blue-900 via-[#071d4c] to-blue-950 p-6 text-center text-white shadow-xl sm:p-8">
+          <div className="mt-10 rounded-2xl border border-blue-200/60 bg-gradient-to-r from-blue-900 via-[#071d4c] to-blue-950 p-6 text-center text-white shadow-xl sm:p-8 max-md:p-4">
             <h4 className="text-lg font-black sm:text-xl">
               Sự Cộng Hưởng Hoàn Hảo Cho Học Viên MSEEK
             </h4>
@@ -1105,7 +1105,7 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
       {/* =========================================================================
           SECTION 5: FOOTER CALL-TO-ACTION
       ========================================================================== */}
-      <section className="relative overflow-hidden bg-[#03163f] py-20 text-white sm:py-24">
+      <section className="relative overflow-hidden bg-[#03163f] py-20 text-white sm:py-24 max-md:py-12">
         {/* Animated Background Shimmer */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -left-20 top-1/2 h-[380px] w-[380px] -translate-y-1/2 rounded-full bg-blue-500/15 blur-[120px]" />
@@ -1113,13 +1113,13 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
           <div className="absolute inset-0 bg-gradient-to-r from-[#03163f]/90 via-[#071d4c]/80 to-[#03163f]/90" />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8 max-md:px-3">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#ffc928]/30 bg-[#ffc928]/10 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-[#ffd95e]">
             <Sparkles className="h-3.5 w-3.5" />
             BẮT ĐẦU HÀNH TRÌNH TỎA SÁNG CỦA BẠN
           </div>
 
-          <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl leading-tight">
+          <h2 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl leading-tight max-md:text-2xl max-md:leading-tight">
             Bắt đầu cải thiện giọng nói MC của bạn ngay hôm nay cùng MSEEK!
           </h2>
 
@@ -1127,47 +1127,47 @@ export const AiVoiceCoachPage: React.FC<AiVoiceCoachPageProps> = ({
             Đăng ký tài khoản miễn phí để trải nghiệm ngay công nghệ AI Voice Coach và nhận tư vấn lộ trình học phù hợp nhất với bạn.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4 max-md:flex-col max-md:items-stretch max-md:gap-3 max-md:mt-6">
             {!user ? (
               <button
                 type="button"
                 onClick={() => onNavigate('register')}
-                className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-xl bg-[#ffc928] px-8 py-4 text-sm font-black text-[#071d4c] shadow-[0_14px_35px_rgba(255,201,40,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ffd64d] hover:shadow-[0_18px_45px_rgba(255,201,40,0.45)]"
+                className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-xl bg-[#ffc928] px-8 py-4 text-sm font-black text-[#071d4c] shadow-[0_14px_35px_rgba(255,201,40,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ffd64d] hover:shadow-[0_18px_45px_rgba(255,201,40,0.45)] max-md:w-full max-md:px-4 max-md:py-3 max-md:min-h-[48px]"
               >
                 <span>Đăng ký tài khoản miễn phí</span>
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 max-md:shrink-0" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => onNavigate('courses')}
-                className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-xl bg-[#ffc928] px-8 py-4 text-sm font-black text-[#071d4c] shadow-[0_14px_35px_rgba(255,201,40,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ffd64d]"
+                className="group relative inline-flex items-center justify-center gap-3 overflow-hidden rounded-xl bg-[#ffc928] px-8 py-4 text-sm font-black text-[#071d4c] shadow-[0_14px_35px_rgba(255,201,40,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ffd64d] max-md:w-full max-md:px-4 max-md:py-3 max-md:min-h-[48px]"
               >
                 <span>Khám phá các khóa học ngay</span>
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 max-md:shrink-0" />
               </button>
             )}
 
             <button
               type="button"
               onClick={scrollToDemo}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-sm font-extrabold text-white shadow-lg backdrop-blur-md transition-all hover:bg-white/20"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-8 py-4 text-sm font-extrabold text-white shadow-lg backdrop-blur-md transition-all hover:bg-white/20 max-md:w-full max-md:px-4 max-md:py-3 max-md:min-h-[48px]"
             >
               <span>Xem lại Demo phân tích AI</span>
             </button>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-blue-200/70">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-blue-200/70 max-md:gap-3 max-md:mt-5">
             <span className="flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-[#ffc928]" />
+              <Check className="h-4 w-4 text-[#ffc928] max-md:shrink-0" />
               Miễn phí trải nghiệm ban đầu
             </span>
             <span className="flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-[#ffc928]" />
+              <Check className="h-4 w-4 text-[#ffc928] max-md:shrink-0" />
               Không yêu cầu thẻ tín dụng
             </span>
             <span className="flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-[#ffc928]" />
+              <Check className="h-4 w-4 text-[#ffc928] max-md:shrink-0" />
               Truy cập linh hoạt 24/7 trên mọi thiết bị
             </span>
           </div>
