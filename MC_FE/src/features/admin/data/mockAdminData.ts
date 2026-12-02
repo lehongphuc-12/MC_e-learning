@@ -113,4 +113,5 @@ export const defaultPlatformSettings: PlatformSettings = {
   payoutMinimum: 1000000,
   allowNewRegistrations: true,
   requireCourseApproval: true,
+  videoAntiCheatEnabled: true,
 };

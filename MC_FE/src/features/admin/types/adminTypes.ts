@@ -165,6 +165,7 @@ export interface PlatformSettings {
   payoutMinimum: number;
   allowNewRegistrations: boolean;
   requireCourseApproval: boolean;
+  videoAntiCheatEnabled: boolean;
 }
 
 export const defaultPlatformSettings: PlatformSettings = {
@@ -175,6 +176,7 @@ export const defaultPlatformSettings: PlatformSettings = {
   payoutMinimum: 1000000,
   allowNewRegistrations: true,
   requireCourseApproval: true,
+  videoAntiCheatEnabled: true,
 };
 
 export const emptyAdminStats: AdminStats = {

@@ -17,6 +17,7 @@ public class AdminStatsService : IAdminStatsService
 
     // In-memory cache for settings during app runtime
     private static PlatformSettingsDto _settings = new PlatformSettingsDto();
+    public static PlatformSettingsDto CurrentSettings => _settings;
 
     public AdminStatsService(SmartMcDbContext context)
     {

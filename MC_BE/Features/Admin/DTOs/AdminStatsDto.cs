@@ -44,4 +44,5 @@ public class PlatformSettingsDto
     public decimal PayoutMinimum { get; set; } = 1000000;
     public bool AllowNewRegistrations { get; set; } = true;
     public bool RequireCourseApproval { get; set; } = true;
+    public bool VideoAntiCheatEnabled { get; set; } = true;
 }
