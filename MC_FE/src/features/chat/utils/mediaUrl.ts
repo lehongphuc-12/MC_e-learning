@@ -1,7 +1,4 @@
-const BACKEND_URL = (
-  import.meta.env.VITE_BACKEND_URL ||
-  "http://localhost:5239"
-).replace(/\/+$/, "");
+import { BACKEND_URL } from "../../../services/backURL";
 
 export function resolveMediaUrl(
   url?: string | null

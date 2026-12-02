@@ -1,0 +1,13 @@
+listening-port=3478
+fingerprint
+use-auth-secret
+static-auth-secret=REPLACE_WITH_RANDOM_SECRET
+realm=turn.mseekedu.ap.vn
+min-port=49160
+max-port=49200
+no-cli
+no-loopback-peers
+no-multicast-peers
+no-tls
+no-dtls
+# If behind NAT, set external-ip=PUBLIC_IP/PRIVATE_IP

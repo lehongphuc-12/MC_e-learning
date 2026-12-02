@@ -552,7 +552,7 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                 }
                 placeholder={`Đáp án ${index + 1}`}
                 disabled={question.questionType === 'TRUE_FALSE'}
-                className="rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
+                className="w-full min-w-0 max-w-full rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
               />
               </label>
               <label className="block min-w-0 text-xs font-semibold text-slate-700">
@@ -565,7 +565,7 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                   })
                 }
                 placeholder="Giá trị (tuỳ chọn)"
-                className="rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
+                className="w-full min-w-0 max-w-full rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
               />
               </label>
               <button
@@ -657,8 +657,8 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
               key={index}
               className="rounded-xl border border-[#dce5f3] bg-[#f6f9fe] p-3"
             >
-              <div className="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)_180px_auto]">
-                <label className="block min-w-0 text-xs font-semibold text-slate-700">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_44px] items-end gap-3 md:grid-cols-[minmax(100px,0.7fr)_minmax(0,1.3fr)_minmax(0,1fr)_44px]">
+                <label className="block min-w-0 text-xs font-semibold text-slate-700 col-span-2 md:col-span-1">
                   <span className="mb-1.5 block">Loại tệp đính kèm</span>
                 <select
                   value={media.mediaType}
@@ -667,14 +667,14 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                       mediaType: e.target.value as QuestionMediaType,
                     })
                   }
-                  className="rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm"
+                  className="h-11 w-full min-w-0 max-w-full rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm"
                 >
                   <option value="AUDIO">Audio</option>
                   <option value="VIDEO">Video</option>
                   <option value="IMAGE">Hình ảnh</option>
                 </select>
                 </label>
-                <label className="block min-w-0 text-xs font-semibold text-slate-700">
+                <label className="block min-w-0 text-xs font-semibold text-slate-700 col-span-2 md:col-span-1">
                   <span className="mb-1.5 block">Đường dẫn tệp đính kèm</span>
                 <input
                   value={media.mediaUrl ?? ''}
@@ -684,7 +684,7 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                     })
                   }
                   placeholder="URL media..."
-                  className="rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
+                  className="h-11 w-full min-w-0 max-w-full rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
                 />
                 </label>
                 <label className="block min-w-0 text-xs font-semibold text-slate-700">
@@ -697,13 +697,15 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                     })
                   }
                   placeholder="Nhãn"
-                  className="rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
+                  className="h-11 w-full min-w-0 max-w-full rounded-lg border border-[#dce5f3] bg-white px-3 py-2 text-sm outline-none focus:border-[#3154e8]"
                 />
                 </label>
                 <button
                   type="button"
                   onClick={() => removeMedia(index)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500"
+                  aria-label="Xóa tệp đính kèm"
+                  title="Xóa tệp đính kèm"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center justify-self-end rounded-lg border border-rose-100 bg-white text-red-500 hover:bg-red-50"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -712,7 +714,7 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
               {!!media.mediaUrl?.trim() && (media.mediaType === 'AUDIO' ? (
                 <audio controls preload="metadata" src={media.mediaUrl} className="mt-3 w-full" />
               ) : media.mediaType === 'IMAGE' ? (
-                <img src={media.mediaUrl} alt={media.label || 'Ảnh câu hỏi'} className="mt-3 max-h-64 rounded-lg object-contain" />
+                <img src={media.mediaUrl} alt={media.label || 'Ảnh câu hỏi'} className="mt-3 max-h-64 max-w-full rounded-lg object-contain" />
               ) : /^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)/i.test(media.mediaUrl) ? (
                 <a href={media.mediaUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-sm text-blue-700 underline">Mở video YouTube</a>
               ) : media.mediaType === 'VIDEO' ? (
@@ -733,7 +735,7 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                         : null,
                     })
                   }
-                  className="mt-1 block w-40 rounded-xl border border-[#dce5f3] bg-white px-3 py-2 text-sm"
+                  className="mt-1 block w-40 max-w-full rounded-xl border border-[#dce5f3] bg-white px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -785,27 +787,29 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
                   </button>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Bắt đầu (ms)">
+                  <Field label="Bắt đầu (s)">
                     <input
                       type="number"
                       min={0}
-                      value={region.startTimeMs}
+                      step="0.001"
+                      value={region.startTimeMs / 1000}
                       onChange={(e) =>
                         updateErrorRegion(index, {
-                          startTimeMs: Number(e.target.value),
+                          startTimeMs: Math.round(Number(e.target.value) * 1000),
                         })
                       }
                       className={inputClass}
                     />
                   </Field>
-                  <Field label="Kết thúc (ms)">
+                  <Field label="Kết thúc (s)">
                     <input
                       type="number"
                       min={0}
-                      value={region.endTimeMs}
+                      step="0.001"
+                      value={region.endTimeMs / 1000}
                       onChange={(e) =>
                         updateErrorRegion(index, {
-                          endTimeMs: Number(e.target.value),
+                          endTimeMs: Math.round(Number(e.target.value) * 1000),
                         })
                       }
                       className={inputClass}
@@ -1550,7 +1554,7 @@ export const QuizQuestionEditor: React.FC<QuizQuestionEditorProps> = ({
             />
           </Field>
         </div>
-        <Field label="Nội dung câu hỏi \\\*">
+        <Field label="Nội dung câu hỏi *">
           <textarea
             value={question.questionText}
             onChange={(e) =>

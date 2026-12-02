@@ -113,6 +113,32 @@ const MOTION_CSS = `
   .pr-action { padding-top: 9px !important; padding-bottom: 9px !important; }
 }
 
+/* Mobile only: preserve all existing desktop styles. */
+@media (max-width: 767.98px) {
+  .pr-page {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    align-items: flex-start !important;
+    padding: 16px 12px max(16px, env(safe-area-inset-bottom)) !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
+  .pr-page .pr-card { min-width: 0; margin-block: auto; }
+  .pr-page .pr-card:hover { transform: none; }
+  .pr-page .pr-main { min-width: 0; gap: 12px !important; padding: 16px 12px !important; }
+  .pr-page .pr-title { font-size: 20px !important; line-height: 1.4 !important; overflow-wrap: anywhere; }
+  .pr-page .pr-description { font-size: 13px !important; line-height: 1.5 !important; }
+  .pr-page .pr-amount { font-size: clamp(24px, 7vw, 34px) !important; line-height: 1.2 !important; overflow-wrap: anywhere; }
+  .pr-page .pr-info-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px !important; padding-block: 9px !important; font-size: 13px; }
+  .pr-page .pr-info-row > span { min-width: 0; max-width: 100%; text-align: left; overflow-wrap: anywhere; word-break: normal; }
+  .pr-page .pr-info-row > span > span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .pr-page .pr-info-row .font-mono { min-width: 0; overflow-wrap: anywhere; }
+  .pr-page .pr-info-row button { flex-shrink: 0; min-width: 44px; min-height: 44px; }
+  .pr-page .pr-action { flex: 1 1 100%; min-width: 0; min-height: 44px; font-size: 14px; padding: 10px 12px !important; white-space: normal; }
+  .pr-page .pr-drift { max-width: 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pr-card,
   .pr-card-success,

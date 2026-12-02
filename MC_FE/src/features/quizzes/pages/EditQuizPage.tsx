@@ -1377,9 +1377,29 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
   return (
 
-    <div className="min-h-screen bg-[#eaf2fd] pb-12 text-[#10265b] max-md:min-h-[100dvh] max-md:min-w-0 max-md:pb-6">
+    <div className="eq-mobile-page min-h-screen bg-[#eaf2fd] pb-12 text-[#10265b] max-md:min-h-[100dvh] max-md:min-w-0 max-md:pb-6">
 
-      <style>{`@keyframes eq-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes eq-wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}@keyframes eq-glow{0%,100%{opacity:.45;transform:translateX(0)}50%{opacity:.8;transform:translateX(15px)}}.eq-rise{animation:eq-rise .55s ease both}.eq-card{transition:box-shadow .25s ease,transform .25s ease}.eq-card:hover{box-shadow:0 14px 36px rgba(31,89,167,.09)}.eq-wave span{display:block;width:3px;border-radius:6px;background:#70c6ff;animation:eq-wave 1.3s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.eq-rise,.eq-wave span{animation:none!important}.eq-card{transition:none!important}}`}</style>
+      <style>{`@keyframes eq-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}@keyframes eq-wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}@keyframes eq-glow{0%,100%{opacity:.45;transform:translateX(0)}50%{opacity:.8;transform:translateX(15px)}}.eq-rise{animation:eq-rise .55s ease both}.eq-card{transition:box-shadow .25s ease,transform .25s ease}.eq-card:hover{box-shadow:0 14px 36px rgba(31,89,167,.09)}.eq-wave span{display:block;width:3px;border-radius:6px;background:#70c6ff;animation:eq-wave 1.3s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.eq-rise,.eq-wave span{animation:none!important}.eq-card{transition:none!important}}
+@media (max-width: 767.98px) {
+  .eq-mobile-page { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  .eq-mobile-page > header > .relative { min-width: 0; }
+  .eq-mobile-page main, .eq-mobile-page aside, .eq-mobile-page .eq-card { min-width: 0; max-width: 100%; }
+  .eq-mobile-page .eq-card > .grid > * { min-width: 0; }
+  .eq-mobile-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .eq-mobile-page select, .eq-mobile-page textarea { min-width: 0; max-width: 100%; font-size: 16px; }
+  .eq-mobile-page .eq-question-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .eq-mobile-page .eq-question-actions button { min-width: 0; min-height: 44px; }
+  .eq-mobile-page .eq-question-body { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .eq-mobile-page .eq-question-body > * { min-width: 0; }
+  .eq-mobile-page .eq-question-body :is(img, video, audio, iframe, canvas) { max-width: 100%; }
+  .eq-mobile-page aside .grid > * { min-width: 0; }
+  .eq-mobile-page main > div:last-child > button { justify-content: center; }
+}
+@media (max-width: 359.98px) {
+  .eq-mobile-page .eq-question-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .eq-mobile-page aside .grid { grid-template-columns: minmax(0, 1fr); }
+}
+`}</style>
 
       <header className="relative overflow-hidden bg-gradient-to-r from-[#071c50] via-[#0752ba] to-[#092c76] text-white">
 
@@ -1459,11 +1479,11 @@ export const EditQuizPage: React.FC<EditQuizPageProps> = ({ onToast }) => {
 
                   <div className="flex items-start gap-2 px-3 py-3 sm:px-4 max-md:flex-wrap max-md:px-2"><GripVertical className="mt-1 h-4 w-4 shrink-0 text-slate-300" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-extrabold">Câu {index+1}</span><span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{question.questionType.replaceAll('_',' ')}</span><span className="rounded-md bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700">{question.points ?? 0} điểm</span>{question.isRequired && <span className="rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Bắt buộc</span>}</div><p className="mt-1.5 truncate text-xs text-slate-600 max-md:whitespace-normal max-md:[overflow-wrap:anywhere]">{question.questionText || 'Câu hỏi chưa có nội dung'}</p></div>
 
-                    <div className="flex shrink-0 items-center gap-1 max-md:w-full max-md:grid max-md:grid-cols-5 max-md:gap-1"><button type="button" title="Di chuyển lên" disabled={index===0} onClick={() => handleMoveQuestion(index,-1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><ChevronUp className="h-4 w-4" /></button><button type="button" title="Di chuyển xuống" disabled={index===questions.length-1} onClick={() => handleMoveQuestion(index,1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><ChevronDown className="h-4 w-4" /></button><button type="button" title="Nhân bản câu hỏi" onClick={() => handleDuplicateQuestion(index)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><Copy className="h-4 w-4" /></button><button type="button" title={expanded?'Thu gọn':'Chỉnh sửa'} onClick={() => toggleQuestion(index)} className="rounded-lg border border-blue-200 p-1.5 text-blue-600 hover:bg-blue-50 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center">{expanded?<ChevronUp className="h-4 w-4" />:<ChevronDown className="h-4 w-4" />}</button><button type="button" title="Xóa câu hỏi" disabled={questions.length<=1} onClick={() => handleRemoveAndCollapse(index)} className="rounded-lg border border-red-100 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><Trash2 className="h-4 w-4" /></button></div>
+                    <div className="eq-question-actions flex shrink-0 items-center gap-1 max-md:w-full max-md:grid max-md:grid-cols-5 max-md:gap-1"><button type="button" title="Di chuyển lên" disabled={index===0} onClick={() => handleMoveQuestion(index,-1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><ChevronUp className="h-4 w-4" /></button><button type="button" title="Di chuyển xuống" disabled={index===questions.length-1} onClick={() => handleMoveQuestion(index,1)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><ChevronDown className="h-4 w-4" /></button><button type="button" title="Nhân bản câu hỏi" onClick={() => handleDuplicateQuestion(index)} className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-blue-50 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><Copy className="h-4 w-4" /></button><button type="button" title={expanded?'Thu gọn':'Chỉnh sửa'} onClick={() => toggleQuestion(index)} className="rounded-lg border border-blue-200 p-1.5 text-blue-600 hover:bg-blue-50 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center">{expanded?<ChevronUp className="h-4 w-4" />:<ChevronDown className="h-4 w-4" />}</button><button type="button" title="Xóa câu hỏi" disabled={questions.length<=1} onClick={() => handleRemoveAndCollapse(index)} className="rounded-lg border border-red-100 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-30 max-md:min-h-[44px] max-md:flex max-md:items-center max-md:justify-center"><Trash2 className="h-4 w-4" /></button></div>
 
                   </div>
 
-                  {expanded && <div className="border-t border-[#e6edf9] bg-[#f8fbff] p-3 sm:p-4 max-md:min-w-0 max-md:p-2 max-md:overflow-x-auto"><QuizQuestionEditor question={question} questionNumber={index+1} onChange={updated => handleQuestionChange(index,updated)} onRemove={() => handleRemoveAndCollapse(index)} canRemove={questions.length>1} /></div>}
+                  {expanded && <div className="eq-question-body border-t border-[#e6edf9] bg-[#f8fbff] p-3 sm:p-4 max-md:min-w-0 max-md:p-2 max-md:overflow-x-auto"><QuizQuestionEditor question={question} questionNumber={index+1} onChange={updated => handleQuestionChange(index,updated)} onRemove={() => handleRemoveAndCollapse(index)} canRemove={questions.length>1} /></div>}
 
                 </div>; })}
 

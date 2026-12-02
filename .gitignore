@@ -145,3 +145,7 @@ nhac_nen/
 /qdrant_db/
 
 /MC_BE.zip
+# ==========================================
+# 5. TURN SERVER / WEBRTC
+# ==========================================
+deploy/turn/turnserver.conf
