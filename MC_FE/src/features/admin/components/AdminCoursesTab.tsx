@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Archive,
@@ -8,6 +8,7 @@ import {
   Clock,
   Eye,
   FileText,
+  Gift,
   RefreshCw,
   RotateCcw,
   Search,
@@ -16,7 +17,13 @@ import {
   User,
   XCircle,
 } from 'lucide-react';
-import { AdminCourse, CourseDeletionRequest } from '../types/adminTypes';
+import {
+  AdminCourse,
+  CourseDeletionRequest,
+  CourseGiftCandidate,
+  CourseGiftPolicy,
+} from '../types/adminTypes';
+import { adminApi } from '../services/adminApi';
 
 interface AdminCoursesTabProps {
   courses: AdminCourse[];
@@ -41,12 +48,72 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
   onRestoreCourse,
   onRefresh,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'pending' | 'approved' | 'archived'>('pending');
+  const [activeSubTab, setActiveSubTab] = useState<'pending' | 'approved' | 'archived' | 'gift-policy'>('pending');
   const [searchTerm, setSearchTerm] = useState('');
   const [rejectingCourseId, setRejectingCourseId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [deletionNotes, setDeletionNotes] = useState<Record<number, string>>({});
+
+  const [giftPolicy, setGiftPolicy] = useState<CourseGiftPolicy>({
+    giftCourseId: null,
+    giftCourseTitle: null,
+    isActive: false,
+  });
+  const [giftCandidates, setGiftCandidates] = useState<CourseGiftCandidate[]>([]);
+  const [giftLoading, setGiftLoading] = useState(true);
+  const [giftSaving, setGiftSaving] = useState(false);
+  const [giftMessage, setGiftMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    Promise.all([
+      adminApi.getCourseGiftPolicy(),
+      adminApi.getCourseGiftCandidates(),
+    ])
+      .then(([policy, candidates]) => {
+        if (!isCurrent) return;
+        setGiftPolicy(policy);
+        setGiftCandidates(candidates);
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setGiftMessage(
+            error instanceof Error
+              ? error.message
+              : 'Không tải được cấu hình khóa tặng.'
+          );
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setGiftLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const handleSaveGiftPolicy = async () => {
+    setGiftSaving(true);
+    setGiftMessage(null);
+    try {
+      const saved = await adminApi.updateCourseGiftPolicy(giftPolicy);
+      setGiftPolicy(saved);
+      setGiftMessage(
+        saved.isActive
+          ? `Đã bật tặng kèm khóa “${saved.giftCourseTitle}” cho các khóa trả phí.`
+          : 'Đã tắt cấp quyền tặng mới. Các quyền đã cấp vẫn được giữ đến khi hết hạn hoặc bị thu hồi theo chính sách.'
+      );
+    } catch (error) {
+      setGiftMessage(
+        error instanceof Error
+          ? error.message
+          : 'Không thể lưu cấu hình khóa tặng.'
+      );
+    } finally {
+      setGiftSaving(false);
+    }
+  };
 
   const handleRefreshClick = async () => {
     if (!onRefresh) return;
@@ -236,7 +303,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
       <div
         role="tablist"
         aria-label="Trạng thái khóa học"
-        className="flex border-b border-[var(--admin-border)] gap-2 max-md:grid max-md:grid-cols-3 max-md:gap-1"
+        className="flex flex-wrap border-b border-[var(--admin-border)] gap-2 max-md:grid max-md:grid-cols-2 max-md:gap-1"
       >
         <button
           type="button"
@@ -319,9 +386,123 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
             {archivedCourses.length}
           </span>
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSubTab === 'gift-policy'}
+          onClick={() => setActiveSubTab('gift-policy')}
+          style={
+            activeSubTab === 'gift-policy'
+              ? {
+                  backgroundColor: 'var(--admin-accent-purple-bg)',
+                  color: 'var(--admin-accent-purple)',
+                }
+              : undefined
+          }
+          className={`flex items-center gap-2 px-5 py-3 border-b-2 font-semibold text-sm transition-colors cursor-pointer ${
+            activeSubTab === 'gift-policy'
+              ? 'border-purple-500 rounded-t-xl'
+              : 'border-transparent text-[var(--admin-text-secondary)] hover:text-[var(--admin-text-primary)]'
+          } max-md:flex-col max-md:gap-1 max-md:px-1 max-md:py-2 max-md:text-[11px] max-md:text-center max-md:leading-tight max-md:min-w-0`}
+        >
+          <Gift className="w-4 h-4" />
+          <span>Ưu đãi tặng khóa AI</span>
+        </button>
       </div>
 
-      {/* Search Bar */}
+      {activeSubTab === 'gift-policy' ? (
+        <section className="p-6 rounded-2xl bg-[var(--admin-bg-surface)] border border-[var(--admin-border)] space-y-4 max-w-4xl">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold text-[var(--admin-text-primary)] flex items-center gap-2">
+              <Gift className="w-4 h-4 text-amber-500" />
+              <span>Ưu đãi tặng khóa AI khi mua khóa trả phí</span>
+            </h2>
+            <p className="text-xs leading-relaxed text-[var(--admin-text-secondary)]">
+              Chọn một khóa AI đã xuất bản và đang bán. Khi học viên thanh toán thành công một khóa trả phí khác, hệ thống sẽ tự động cấp quyền vào khóa AI này; quyền tặng gắn với khóa đã mua và được thu hồi khi chứng chỉ khóa đó được cấp.
+            </p>
+          </div>
+
+          {giftLoading ? (
+            <p className="text-sm text-[var(--admin-text-secondary)]">
+              Đang tải cấu hình…
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-end">
+                <div>
+                  <label
+                    htmlFor="gift-ai-course"
+                    className="block text-xs font-semibold text-[var(--admin-text-secondary)] uppercase tracking-wider mb-1.5"
+                  >
+                    Khóa AI được tặng
+                  </label>
+                  <select
+                    id="gift-ai-course"
+                    value={giftPolicy.giftCourseId ?? ''}
+                    onChange={(event) =>
+                      setGiftPolicy({
+                        ...giftPolicy,
+                        giftCourseId: event.target.value
+                          ? Number(event.target.value)
+                          : null,
+                      })
+                    }
+                    className="w-full bg-[var(--admin-bg-canvas)] border border-[var(--admin-border-strong)] rounded-xl px-4 py-2.5 text-sm text-[var(--admin-text-primary)] focus:outline-hidden focus:border-purple-500 transition-colors"
+                  >
+                    <option value="">Chọn khóa đã xuất bản và có phí</option>
+                    {giftCandidates.map((candidate) => (
+                      <option key={candidate.courseId} value={candidate.courseId}>
+                        {candidate.title} —{' '}
+                        {candidate.price.toLocaleString('vi-VN')} VNĐ
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-[var(--admin-text-primary)] pb-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={giftPolicy.isActive}
+                    onChange={(event) =>
+                      setGiftPolicy({
+                        ...giftPolicy,
+                        isActive: event.target.checked,
+                      })
+                    }
+                  />
+                  <span>Bật cấp quyền tặng</span>
+                </label>
+              </div>
+
+              {giftMessage && (
+                <p
+                  role="status"
+                  style={{ color: 'var(--admin-accent-blue)' }}
+                  className="text-xs font-medium"
+                >
+                  {giftMessage}
+                </p>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => void handleSaveGiftPolicy()}
+                  disabled={
+                    giftSaving || (giftPolicy.isActive && !giftPolicy.giftCourseId)
+                  }
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-semibold text-sm transition-colors cursor-pointer"
+                >
+                  {giftSaving ? 'Đang lưu…' : 'Lưu chính sách tặng'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          {/* Search Bar */}
       <div className="flex flex-col md:flex-row gap-4 justify-between bg-[var(--admin-bg-surface)] p-4 rounded-2xl border border-[var(--admin-border)] max-md:p-3 max-md:min-w-0">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3.5 top-3 text-[var(--admin-text-muted)]" />
@@ -573,6 +754,8 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Reject Modal */}
       {rejectingCourseId && (

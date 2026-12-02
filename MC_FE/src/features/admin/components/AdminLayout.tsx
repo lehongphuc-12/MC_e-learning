@@ -6,7 +6,6 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   DollarSign,
   FolderTree,
   Headset,
@@ -92,7 +91,6 @@ const AdminLayoutInner: React.FC<AdminLayoutProps> = ({
       title: 'Người dùng & Hỗ trợ',
       items: [
         { id: 'users', label: 'Người dùng', icon: Users },
-        { id: 'access-extensions', label: 'Gia hạn quyền học', icon: Clock3 },
         { id: 'support-requests', label: 'Yêu cầu hỗ trợ', icon: Headset },
       ],
     },
