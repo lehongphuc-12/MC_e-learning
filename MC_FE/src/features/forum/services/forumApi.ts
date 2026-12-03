@@ -143,6 +143,14 @@ export const forumApi = {
     return [];
   },
 
+  async getScriptComments(scriptId: number | string): Promise<ForumComment[]> {
+    try {
+      const res = await request<{ success: boolean; data: ForumComment[] }>(`/speaking-scripts/${scriptId}/comments`);
+      if (res.success && res.data) return res.data;
+    } catch (_) {}
+    return [];
+  },
+
   async addComment(payload: CreateCommentPayload): Promise<{ success: boolean; data?: ForumComment; message?: string }> {
     try {
       const res = await request<{ success: boolean; data: ForumComment; message?: string }>('/forum/comments', {
@@ -158,6 +166,18 @@ export const forumApi = {
   async addLessonComment(lessonId: number | string, payload: CreateLessonCommentPayload): Promise<{ success: boolean; data?: ForumComment; message?: string }> {
     try {
       const res = await request<{ success: boolean; data: ForumComment; message?: string }>(`/lessons/${lessonId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return { success: res.success, data: res.data, message: res.message };
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Không thể gửi bình luận.' };
+    }
+  },
+
+  async addScriptComment(scriptId: number | string, payload: CreateLessonCommentPayload): Promise<{ success: boolean; data?: ForumComment; message?: string }> {
+    try {
+      const res = await request<{ success: boolean; data: ForumComment; message?: string }>(`/speaking-scripts/${scriptId}/comments`, {
         method: 'POST',
         body: JSON.stringify(payload),
       });

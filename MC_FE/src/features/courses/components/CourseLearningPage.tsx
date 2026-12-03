@@ -625,7 +625,17 @@ export const CourseLearningPage: React.FC = () => {
     }
   }, [courseSpeakingScripts, activeLesson, initialLessonId, initialScriptId, orderedLessons, activeSpeakingScript, viewMode]);
 
-  const lessonMaterials = courseMaterials.filter(m => m.lessonId == null || (activeLesson?.isLocked !== true && m.lessonId === activeLesson?.lessonId));
+  const effectiveLesson =
+    activeLesson ??
+    (activeSpeakingScript?.lessonId != null
+      ? orderedLessons.find((l) => l.lessonId === activeSpeakingScript.lessonId) ?? null
+      : null);
+
+  const lessonMaterials = courseMaterials.filter(
+    (m) =>
+      m.lessonId == null ||
+      (effectiveLesson?.isLocked !== true && m.lessonId === effectiveLesson?.lessonId),
+  );
 
   const [isSidebarOpen, setIsSidebarOpen] =
     useState(true);
@@ -2772,33 +2782,71 @@ export const CourseLearningPage: React.FC = () => {
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700 border border-violet-200">
-                      Bài #
-                      {activeLesson?.orderIndex ??
-                        (currentIndex >= 0
-                          ? currentIndex + 1
-                          : 1)}
-                    </span>
+                  {!effectiveLesson && activeSpeakingScript ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-purple-700 border border-purple-200">
+                          <Mic className="h-3 w-3 text-purple-600" />
+                          {activeSpeakingScript.scope === 'FINAL'
+                            ? 'Bài thi nói cuối khóa'
+                            : activeSpeakingScript.scope === 'CHAPTER'
+                            ? 'Bài thi nói cuối chương'
+                            : 'Bài luyện nói'}
+                        </span>
 
-                    {activeLesson?.isPreview && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-                        <Eye className="h-3 w-3 text-emerald-600" />
-                        Xem thử
-                      </span>
-                    )}
+                        {activeSpeakingScript.passingScore != null && (
+                          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                            Đạt {activeSpeakingScript.passingScore}%
+                          </span>
+                        )}
 
-                    <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                        <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          {activeSpeakingScript.durationMinutes || 5} phút
+                        </span>
+                      </div>
 
-                      {getLessonDuration(activeLesson)}
-                    </span>
-                  </div>
+                      <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                        {activeSpeakingScript.title}
+                      </h2>
 
-                  <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                    {activeLesson?.title ??
-                      'Bài học chưa có tiêu đề'}
-                  </h2>
+                      {activeSpeakingScript.moduleTitle && (
+                        <p className="mt-1 text-xs font-medium text-slate-500">
+                          Chương: {activeSpeakingScript.moduleTitle}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700 border border-violet-200">
+                          Bài #
+                          {effectiveLesson?.orderIndex ??
+                            (currentIndex >= 0
+                              ? currentIndex + 1
+                              : 1)}
+                        </span>
+
+                        {effectiveLesson?.isPreview && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                            <Eye className="h-3 w-3 text-emerald-600" />
+                            Xem thử
+                          </span>
+                        )}
+
+                        <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+
+                          {getLessonDuration(effectiveLesson)}
+                        </span>
+                      </div>
+
+                      <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                        {effectiveLesson?.title ??
+                          'Bài học chưa có tiêu đề'}
+                      </h2>
+                    </>
+                  )}
                 </div>
 
               </div>
@@ -2876,8 +2924,14 @@ export const CourseLearningPage: React.FC = () => {
                 {activeTab ===
                   'overview' && (
                   <p className="whitespace-pre-line text-slate-600 text-sm">
-                    {activeLesson?.description ||
-                      'Bài học này chưa có nội dung mô tả chi tiết.'}
+                    {!effectiveLesson && activeSpeakingScript
+                      ? activeSpeakingScript.instructorNote ||
+                        activeSpeakingScript.promptContent ||
+                        (activeSpeakingScript.scope === 'FINAL'
+                          ? 'Bài thi nói tổng kết cuối khóa học. Hoàn thành phần trình bày theo yêu cầu để được giảng viên và AI đánh giá.'
+                          : 'Bài thi nói tổng kết cuối chương. Hoàn thành phần trình bày theo yêu cầu để được giảng viên và AI đánh giá.')
+                      : effectiveLesson?.description ||
+                        'Bài học này chưa có nội dung mô tả chi tiết.'}
                   </p>
                 )}
 
@@ -2900,9 +2954,17 @@ export const CourseLearningPage: React.FC = () => {
                 )}
 
                 {activeTab === 'discussion' && (
-                  activeLesson ? (
+                  effectiveLesson ? (
                     <LessonDiscussionTab
-                      lessonId={activeLesson.lessonId}
+                      key={`lesson-${effectiveLesson.lessonId}`}
+                      lessonId={effectiveLesson.lessonId}
+                      courseId={courseId}
+                      onToast={showPageToast}
+                    />
+                  ) : activeSpeakingScript ? (
+                    <LessonDiscussionTab
+                      key={`script-${activeSpeakingScript.scriptId}`}
+                      scriptId={activeSpeakingScript.scriptId}
                       courseId={courseId}
                       onToast={showPageToast}
                     />

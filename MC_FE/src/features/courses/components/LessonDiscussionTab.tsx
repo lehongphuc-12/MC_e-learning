@@ -9,13 +9,15 @@ import { ForumUserProfileModal } from '../../forum/components/ForumUserProfileMo
 import { useAuthStore } from '../../../store/useAuthStore';
 
 interface LessonDiscussionTabProps {
-  lessonId: number;
+  lessonId?: number | null;
+  scriptId?: number | null;
   courseId: number;
   onToast?: (title: string, desc?: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
 export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
-  lessonId,
+  lessonId = null,
+  scriptId = null,
   courseId,
   onToast,
 }) => {
@@ -36,19 +38,21 @@ export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
 
   // Fetch comments silently (used for initial load and background polling)
   const fetchComments = useCallback(async (isSilent = false) => {
-    if (!lessonId) return;
+    if (!lessonId && !scriptId) return;
     if (!isSilent) setIsLoading(true);
     try {
-      const data = await forumApi.getLessonComments(lessonId);
+      const data = lessonId
+        ? await forumApi.getLessonComments(lessonId)
+        : await forumApi.getScriptComments(scriptId!);
       setComments(data);
     } catch (_) {
       // ignore silent fetch errors
     } finally {
       if (!isSilent) setIsLoading(false);
     }
-  }, [lessonId]);
+  }, [lessonId, scriptId]);
 
-  // Initial load when lessonId changes + setup periodic polling
+  // Initial load when target changes + setup periodic polling
   useEffect(() => {
     fetchComments(false);
 
@@ -58,7 +62,7 @@ export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
     }, 4000);
 
     return () => clearInterval(intervalId);
-  }, [lessonId, fetchComments]);
+  }, [lessonId, scriptId, fetchComments]);
 
   // Compute total comment count including replies
   const totalCommentsCount = useMemo(() => {
@@ -73,11 +77,17 @@ export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
       return;
     }
 
-    const res = await forumApi.addLessonComment(lessonId, {
+    if (!lessonId && !scriptId) return;
+
+    const payload = {
       content,
       isAnonymous,
       imageUrl,
-    });
+    };
+
+    const res = lessonId
+      ? await forumApi.addLessonComment(lessonId, payload)
+      : await forumApi.addScriptComment(scriptId!, payload);
 
     if (res.success && res.data) {
       if (onToast) onToast('Thành công', 'Đã gửi câu hỏi / bình luận của bạn.', 'success');
@@ -103,12 +113,18 @@ export const LessonDiscussionTab: React.FC<LessonDiscussionTabProps> = ({
       return;
     }
 
-    const res = await forumApi.addLessonComment(lessonId, {
+    if (!lessonId && !scriptId) return;
+
+    const payload = {
       parentCommentId,
       content,
       isAnonymous,
       imageUrl,
-    });
+    };
+
+    const res = lessonId
+      ? await forumApi.addLessonComment(lessonId, payload)
+      : await forumApi.addScriptComment(scriptId!, payload);
 
     if (res.success && res.data) {
       if (onToast) onToast('Thành công', 'Đã gửi phản hồi.', 'success');

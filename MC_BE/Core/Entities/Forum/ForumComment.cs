@@ -19,6 +19,9 @@ public class ForumComment
     [Column("LessonID")]
     public int? LessonId { get; set; }
 
+    [Column("ScriptID")]
+    public int? ScriptId { get; set; }
+
     [Required]
     [Column("AuthorID")]
     public int AuthorId { get; set; }
@@ -65,6 +68,9 @@ public class ForumComment
 
     [ForeignKey("LessonId")]
     public virtual Lesson? Lesson { get; set; }
+
+    [ForeignKey("ScriptId")]
+    public virtual SpeakingScript? SpeakingScript { get; set; }
 
     [ForeignKey("AuthorId")]
     public virtual User Author { get; set; } = null!;
