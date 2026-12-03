@@ -77,6 +77,8 @@ services:
       OpenAI__ApiKey: ${OPENAI_API_KEY}
       OpenAI__TimeoutSeconds: ${OPENAI_TIMEOUT:-90}
       VoiceAssessmentAI__BaseUrl: ${VOICE_ASSESSMENT_BASE_URL:-https://nozero23061311-mseek-ai-voice-staging.hf.space}
+      VoiceAssessmentAI__ApiKey: ${VOICE_ASSESSMENT_API_KEY}
+      VoiceAssessmentAI__TimeoutSeconds: ${VOICE_ASSESSMENT_TIMEOUT:-180}
 
       # ===================================================
       # TURN SERVER - WebRTC Voice & Video Call
