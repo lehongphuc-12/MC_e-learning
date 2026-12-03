@@ -49,6 +49,7 @@ export interface ForumComment {
   commentId: number;
   postId?: number;
   lessonId?: number;
+  scriptId?: number;
   authorId: number;
   authorName: string;
   authorAvatar?: string;

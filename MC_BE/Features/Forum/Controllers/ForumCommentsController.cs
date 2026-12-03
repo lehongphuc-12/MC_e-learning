@@ -73,6 +73,28 @@ public class ForumCommentsController : ControllerBase
         }
     }
 
+    [HttpGet("/api/speaking-scripts/{scriptId:int}/comments")]
+    [HttpGet("speaking-scripts/{scriptId:int}/comments")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<List<ForumCommentDto>>>> GetScriptComments(int scriptId)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            var isAdmin = IsAdmin();
+            var comments = await _commentService.GetCommentsByScriptIdAsync(scriptId, userId, isAdmin);
+            return Ok(ApiResponse<List<ForumCommentDto>>.SuccessResponse(comments, "Lấy danh sách thảo luận bài thi nói thành công."));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return NotFound(ApiResponse<List<ForumCommentDto>>.FailureResponse(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ApiResponse<List<ForumCommentDto>>.FailureResponse(ex.Message));
+        }
+    }
+
     [HttpPost("comments")]
     [Authorize]
     public async Task<ActionResult<ApiResponse<ForumCommentDto>>> AddComment([FromBody] CreateCommentRequest request)
@@ -109,6 +131,30 @@ public class ForumCommentsController : ControllerBase
         {
             var comment = await _commentService.CreateLessonCommentAsync(lessonId, userId.Value, request);
             return Ok(ApiResponse<ForumCommentDto>.SuccessResponse(comment, "Gửi thảo luận bài học thành công."));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ApiResponse<ForumCommentDto>.FailureResponse(ex.Message));
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ApiResponse<ForumCommentDto>.FailureResponse(ex.Message));
+        }
+    }
+
+    [HttpPost("/api/speaking-scripts/{scriptId:int}/comments")]
+    [HttpPost("speaking-scripts/{scriptId:int}/comments")]
+    [Authorize]
+    public async Task<ActionResult<ApiResponse<ForumCommentDto>>> CreateScriptComment(int scriptId, [FromBody] CreateCommentDto request)
+    {
+        var userId = GetCurrentUserId();
+        if (userId is null)
+            return Unauthorized(ApiResponse<ForumCommentDto>.FailureResponse("Vui lòng đăng nhập để bình luận."));
+
+        try
+        {
+            var comment = await _commentService.CreateScriptCommentAsync(scriptId, userId.Value, request);
+            return Ok(ApiResponse<ForumCommentDto>.SuccessResponse(comment, "Gửi thảo luận bài thi nói thành công."));
         }
         catch (InvalidOperationException ex)
         {
