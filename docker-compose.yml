@@ -76,7 +76,7 @@ services:
       OpenAI__BaseUrl: ${OPENAI_BASE_URL:-https://aiportalapi.stu-platform.live/use}
       OpenAI__ApiKey: ${OPENAI_API_KEY}
       OpenAI__TimeoutSeconds: ${OPENAI_TIMEOUT:-90}
-      VoiceAssessmentAI__BaseUrl: ${VOICE_ASSESSMENT_BASE_URL:-https://nozero23061311-mseek-v4b-pronunciation-api.hf.space}
+      VoiceAssessmentAI__BaseUrl: ${VOICE_ASSESSMENT_BASE_URL:-https://nozero23061311-mseek-ai-voice-staging.hf.space}
 
       # ===================================================
       # TURN SERVER - WebRTC Voice & Video Call
