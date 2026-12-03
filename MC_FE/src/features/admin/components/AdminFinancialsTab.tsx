@@ -47,6 +47,26 @@ const MOTION_CSS = `
   .af-mobile-table .af-skel { max-width: 100%; }
 }
 
+
+@media (min-width: 768px) {
+  .af-payment-table { min-width: 1050px; table-layout: fixed; }
+  .af-payment-table th:nth-child(1) { width: 17%; }
+  .af-payment-table th:nth-child(2) { width: 15%; }
+  .af-payment-table th:nth-child(3) { width: 19%; }
+  .af-payment-table th:nth-child(4) { width: 11%; }
+  .af-payment-table th:nth-child(5) { width: 11%; }
+  .af-payment-table th:nth-child(6) { width: 11%; }
+  .af-payment-table th:nth-child(7) { width: 196px; }
+  .af-payment-table td { vertical-align: middle; }
+  .af-payment-table tr.af-row { height: 76px; }
+  .af-payment-table td:nth-child(4), .af-payment-table td:nth-child(5) { white-space: nowrap; }
+  .af-payment-table td:nth-child(1) > div, .af-payment-table td:nth-child(2) > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .af-payment-actions { grid-template-columns: 32px 96px 32px; justify-content: center; }
+}
+@media (max-width: 767.98px) {
+  .af-payment-actions { display: flex; }
+}
+
 @keyframes af-rise     { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes af-row      { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes af-fade     { from { opacity: 0; } to { opacity: 1; } }
@@ -597,41 +617,41 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
             style={delay(400)}
           >
             <div className="overflow-x-auto">
-              <table className="af-mobile-table w-full text-left text-xs text-slate-300">
+              <table className="af-mobile-table af-payment-table w-full text-left text-xs text-slate-300">
                 <thead className="border-b border-slate-800 bg-slate-950/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <tr>
-                    <th className="px-6 py-4">Mã Giao Dịch (Ref)</th>
-                    <th className="px-6 py-4">Học Viên Mua</th>
-                    <th className="px-6 py-4">Khóa Học Đăng Ký</th>
-                    <th className="px-6 py-4">Số Tiền</th>
-                    <th className="px-6 py-4">Trạng Thái</th>
-                    <th className="px-6 py-4">Thời Gian</th>
-                    <th className="px-6 py-4 text-right">Thao Tác</th>
+                    <th className="px-3 py-3">Mã Giao Dịch (Ref)</th>
+                    <th className="px-3 py-3">Học Viên Mua</th>
+                    <th className="px-3 py-3">Khóa Học Đăng Ký</th>
+                    <th className="px-3 py-3">Số Tiền</th>
+                    <th className="px-3 py-3">Trạng Thái</th>
+                    <th className="px-3 py-3">Thời Gian</th>
+                    <th className="px-3 py-3 text-center">Thao Tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {loading ? (
                     Array.from({ length: 5 }).map((_, i) => (
                       <tr key={i} style={{ opacity: 1 - i * 0.14 }}>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel h-3.5 w-36 rounded" />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel h-3.5 w-28 rounded" />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel h-3.5 w-40 rounded" />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel h-3.5 w-24 rounded" />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel h-5 w-24 rounded-full" />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel h-3.5 w-24 rounded" />
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 py-3">
                           <div className="af-skel ml-auto h-6 w-28 rounded-lg" />
                         </td>
                       </tr>
@@ -663,33 +683,33 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                         className="af-row group transition hover:bg-slate-800/40"
                         style={delay(Math.min(i, 10) * 45)}
                       >
-                        <td data-af-label="Mã giao dịch" className="px-6 py-4 font-mono font-bold text-blue-400">
+                        <td data-af-label="Mã giao dịch" className="px-3 py-3 font-mono font-bold text-blue-400">
                           {p.merchantTxnRef}
                           <div className="text-[10px] font-normal text-slate-500">
   payOS Ref: {p.latestTransaction?.providerTransactionNo || 'Chưa có'}
 </div>
                         </td>
-                        <td data-af-label="Học viên" className="px-6 py-4">
+                        <td data-af-label="Học viên" className="px-3 py-3">
                           <div className="font-semibold text-white">{p.learnerName}</div>
-                          <div className="text-[10px] text-slate-400">{p.learnerEmail}</div>
+                          <div title={p.learnerEmail} className="text-[10px] text-slate-400">{p.learnerEmail}</div>
                         </td>
-                        <td data-af-label="Khóa học" className="max-w-[200px] truncate px-6 py-4 font-medium text-slate-300">
+                        <td data-af-label="Khóa học" className="max-w-[200px] truncate px-3 py-3 font-medium text-slate-300">
                           {p.courseTitle}
                         </td>
-                        <td data-af-label="Số tiền" className="px-6 py-4 font-bold tabular-nums text-emerald-400">
+                        <td data-af-label="Số tiền" className="px-3 py-3 font-bold tabular-nums text-emerald-400">
                           {Number(p.amount).toLocaleString('vi-VN')} {p.currency}
                         </td>
-                        <td data-af-label="Trạng thái" className="px-6 py-4">
+                        <td data-af-label="Trạng thái" className="px-3 py-3">
                           <PaymentStatusTag status={p.paymentStatus} />
                         </td>
-                        <td data-af-label="Thời gian" className="px-6 py-4 text-[11px] text-slate-400">
+                        <td data-af-label="Thời gian" className="px-3 py-3 text-[11px] text-slate-400">
                           {p.createdAt ? new Date(p.createdAt).toLocaleString('vi-VN') : 'N/A'}
                         </td>
-                        <td data-af-label="Thao tác" className="px-6 py-4 text-right">
-                          <div className="flex items-center justify-end gap-2 opacity-80 transition group-hover:opacity-100">
+                        <td data-af-label="Thao tác" className="px-3 py-3 text-right">
+                          <div className="af-payment-actions grid items-center gap-2 opacity-80 transition group-hover:opacity-100">
                             <button
                               onClick={() => handleViewDetails(p.paymentId)}
-                              className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg p-1.5 cursor-pointer text-slate-400 transition hover:bg-slate-800 hover:text-white active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
                               title="Xem chi tiết"
                             >
                               <Eye className="h-4 w-4" />
@@ -698,13 +718,13 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                             <button
                               onClick={() => handleVerifyPayment(p.paymentId)}
                               disabled={isProcessing}
-                              className="flex cursor-pointer items-center gap-1 rounded-lg border border-blue-500/30 bg-blue-600/20 px-2.5 py-1 text-[11px] font-semibold text-blue-400 transition hover:bg-blue-600/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-[44px] max-md:min-w-[44px]"
+                              className="inline-flex h-8 w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-blue-500/30 bg-blue-600/20 px-2.5 py-1 text-[11px] font-semibold text-blue-400 transition hover:bg-blue-600/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-[44px] max-md:min-w-[44px]"
                               title="Đối soát AD06"
                             >
                               {verifyingId === p.paymentId ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                               ) : (
-                                <ShieldCheck className="h-3.5 w-3.5" />
+                                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                               )}
                               Đối soát
                             </button>
@@ -712,7 +732,7 @@ export const AdminFinancialsTab: React.FC<AdminFinancialsTabProps> = ({
                             {p.enrollmentStatus === 'ACTIVE' && (
                               <button
                                 onClick={() => setRevokeModal(p)}
-                                className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg p-1.5 cursor-pointer text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 active:scale-90 max-md:min-h-[44px] max-md:min-w-[44px]"
                                 title="Thu hồi ghi danh"
                               >
                                 <RotateCcw className="h-4 w-4" />
