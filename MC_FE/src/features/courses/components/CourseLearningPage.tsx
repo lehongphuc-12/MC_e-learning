@@ -1053,13 +1053,13 @@ export const CourseLearningPage: React.FC = () => {
   // A lesson may contain multiple required practice quizzes; expose every one
   // so the learner can complete all gates rather than becoming stuck after the first.
   const getQuizzesForLesson = (lessonId: number) => quizzes.filter(
-    quiz => quiz.lessonId === lessonId && quiz.purpose === 'PRACTICE',
+    quiz => quiz.lessonId === lessonId && quiz.purpose === 'PRACTICE' && quiz.status === 'ACTIVE',
   );
 
   // Overall course quiz: lessonId === null
   const overallQuiz = quizzes.find(
     quiz => quiz.purpose === 'FINAL_ASSESSMENT' &&
-      (quiz.status === 'ACTIVE' || quiz.status === 'ARCHIVED' || quiz.status === 'INACTIVE'),
+      quiz.status === 'ACTIVE',
   );
 
   // ===========================================================================
@@ -1131,7 +1131,7 @@ export const CourseLearningPage: React.FC = () => {
     const dailyQuizzes = quizzes.filter(q =>
       q.lessonId === lessonId &&
       q.purpose === 'DAILY_PRACTICE' &&
-      (q.status === 'ACTIVE' || q.status === 'ARCHIVED' || q.status === 'INACTIVE')
+      q.status === 'ACTIVE'
     );
     if (dailyQuizzes.length === 0) return null;
     const isLessonLocked = Boolean(orderedLessons.find(l => l.lessonId === lessonId)?.isLocked);
@@ -2973,7 +2973,7 @@ export const CourseLearningPage: React.FC = () => {
                       const chapterQuiz = quizzes.find(q =>
                         q.purpose === 'CHAPTER_ASSESSMENT' &&
                         q.moduleId === mod.moduleId &&
-                        (q.status === 'ACTIVE' || q.status === 'ARCHIVED' || q.status === 'INACTIVE')
+                        q.status === 'ACTIVE'
                       );
 
                       const isCollapsed =
@@ -3474,7 +3474,7 @@ export const CourseLearningPage: React.FC = () => {
                   )}
 
                   {/* Course-wide daily practice (does not affect progression). */}
-                  {quizzes.filter(q => q.purpose === 'DAILY_PRACTICE' && q.lessonId == null && (q.status === 'ACTIVE' || q.status === 'ARCHIVED' || q.status === 'INACTIVE')).length > 0 && (
+                  {quizzes.filter(q => q.purpose === 'DAILY_PRACTICE' && q.lessonId == null && q.status === 'ACTIVE').length > 0 && (
                     <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-3.5">
                       <div className="flex items-start gap-3">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 border border-sky-200">
@@ -3483,7 +3483,7 @@ export const CourseLearningPage: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-sky-950">Bài luyện tập hằng ngày</p>
                           <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Bài luyện tập bổ sung, không ảnh hưởng điều kiện mở khóa bài học hoặc chương.</p>
-                          {quizzes.filter(q => q.purpose === 'DAILY_PRACTICE' && q.lessonId == null && (q.status === 'ACTIVE' || q.status === 'ARCHIVED' || q.status === 'INACTIVE')).map(q => (
+                          {quizzes.filter(q => q.purpose === 'DAILY_PRACTICE' && q.lessonId == null && q.status === 'ACTIVE').map(q => (
                             <div key={q.quizId} className="mt-2 rounded-lg border border-sky-100 bg-white p-2">
                               <p className="text-[11px] font-semibold text-sky-900">{q.title}</p>
                               {<LearnerQuizHistoryActions canTakeQuiz={q.status === 'ACTIVE'} quizId={q.quizId} maxAttempts={q.maxAttempts} passingScore={q.passingScore} returnTo={getQuizReturnTo()} onTake={() => handleTakeQuiz(q.quizId)} />}

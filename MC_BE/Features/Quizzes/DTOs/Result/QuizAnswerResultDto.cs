@@ -9,6 +9,11 @@ public class QuizAnswerResultDto
     public string QuestionText { get; set; } = string.Empty;
     public QuestionType QuestionType { get; set; }
 
+    public TakeWritingConfigDto? WritingConfig { get; set; }
+    public List<TakeScenarioNodeDto> ScenarioNodes { get; set; } = new();
+    public string? Instruction { get; set; }
+    public List<QuestionMediaDto> Media { get; set; } = new();
+    public List<SelectedChoiceResultDto> Choices { get; set; } = new();
     public decimal? Score { get; set; }
     public decimal MaxScore { get; set; }
 
