@@ -1,0 +1,35 @@
+using MC_BE.Core.Entities;
+using MC_BE.Features.Enrollment.DTO;
+using MC_BE.Features.Enrollment.Services;
+using MC_BE.Shared.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.ComponentModel.DataAnnotations;
+using Xunit;
+using EnrollmentEntity = MC_BE.Core.Entities.Enrollment;
+namespace MC_BE.Tests.Features.EnrollmentModule;
+public class ExtensionTests : IDisposable
+{
+    private readonly SmartMcDbContext db = new(new DbContextOptionsBuilder<SmartMcDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).ConfigureWarnings(w=>w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
+    private CourseAccessExtensionService Service => new(db);
+    private readonly EnrollmentEntity enrollment;
+    public ExtensionTests(){ db.Set<Role>().AddRange(new Role{RoleId=1,RoleName="Learner"},new Role{RoleId=2,RoleName="Admin"}); db.Users.AddRange(new User{UserId=7,RoleId=1,FullName="Learner",Email="l@test.local"},new User{UserId=9,RoleId=2,FullName="Admin",Email="a@test.local"}); db.Courses.Add(new Course{CourseId=1,Title="Course",Slug="course",InstructorId=9}); enrollment=new EnrollmentEntity{EnrollmentId=1,LearnerId=7,CourseId=1,Status="ACTIVE",ExpiresAt=DateTime.UtcNow.AddDays(5)}; db.Enrollments.Add(enrollment); db.SaveChanges(); }
+    private Task<EnrollmentAccessExtensionDto> Create(int user=7,int id=1)=>Service.CreateAsync(user,id,new CreateAccessExtensionRequest{Reason="  Need additional study time  "});
+    [Theory][InlineData(8,1)][InlineData(7,99)] public async Task Create_NotFound(int user,int id)=>await Assert.ThrowsAsync<KeyNotFoundException>(()=>Create(user,id));
+    [Theory][InlineData("PENDING_PAYMENT")][InlineData("REVOKED")][InlineData("CANCELLED")][InlineData("REFUNDED")] public async Task Create_InvalidStatus(string status){ enrollment.Status=status; db.SaveChanges(); await Assert.ThrowsAsync<InvalidOperationException>(()=>Create()); Assert.Empty(db.EnrollmentAccessExtensionRequests); }
+    [Theory][InlineData(null)][InlineData(15)][InlineData(-31)] public async Task Create_InvalidWindow(int? days){ enrollment.ExpiresAt=days.HasValue?DateTime.UtcNow.AddDays(days.Value):null; db.SaveChanges(); await Assert.ThrowsAsync<InvalidOperationException>(()=>Create()); }
+    [Theory][InlineData("ACTIVE",5)][InlineData("COMPLETED",5)][InlineData("EXPIRED",-5)] public async Task Create_Valid(string status,int days){ enrollment.Status=status; enrollment.ExpiresAt=DateTime.UtcNow.AddDays(days); db.SaveChanges(); var r=await Create(); Assert.Equal("PENDING",r.Status); Assert.Equal("Need additional study time",r.Reason); Assert.Equal(7,r.LearnerId); Assert.Equal("Course",r.CourseTitle); Assert.Equal(9,Assert.Single(db.Notifications).UserId); }
+    [Fact] public async Task Create_Duplicate(){ await Create(); await Assert.ThrowsAsync<InvalidOperationException>(()=>Create()); Assert.Single(db.EnrollmentAccessExtensionRequests); }
+    [Fact] public async Task Create_ManagedWithoutEligibleGrant(){ db.CourseAccessGrants.Add(new CourseAccessGrant{LearnerId=7,CourseId=1,SourceType="GIFT",Status="REVOKED"}); db.SaveChanges(); await Assert.ThrowsAsync<InvalidOperationException>(()=>Create()); }
+    [Fact] public async Task Create_ManagedSelectsLatestGrant(){ db.CourseAccessGrants.AddRange(new CourseAccessGrant{GrantId=11,LearnerId=7,CourseId=1,SourceType="GIFT",ExpiresAt=DateTime.UtcNow.AddDays(2)},new CourseAccessGrant{GrantId=12,LearnerId=7,CourseId=1,SourceType="DIRECT_PURCHASE",ExpiresAt=DateTime.UtcNow.AddDays(5)}); db.SaveChanges(); Assert.Equal(12L,(await Create()).CourseAccessGrantId); }
+    [Fact] public async Task Lists_FilterOwnerAndPending(){ var r=await Create(); Assert.Equal(r.RequestId,Assert.Single(await Service.GetMineAsync(7)).RequestId); Assert.Empty(await Service.GetMineAsync(8)); Assert.Single(await Service.GetPendingAsync()); await Service.DecideAsync(r.RequestId,9,false,new DecideAccessExtensionRequest()); Assert.Empty(await Service.GetPendingAsync()); Assert.Equal("REJECTED",Assert.Single(await Service.GetMineAsync(7)).Status); }
+    [Theory][InlineData(true)][InlineData(false)] public async Task Decide_UpdatesReviewAndNotification(bool approve){ var r=await Create(); var expiry=enrollment.ExpiresAt; var d=await Service.DecideAsync(r.RequestId,9,approve,new DecideAccessExtensionRequest{GrantedDays=20,DecisionNote="  reviewed  "}); Assert.Equal(approve?"APPROVED":"REJECTED",d.Status); Assert.Equal("reviewed",d.DecisionNote); Assert.Equal(approve?expiry!.Value.AddDays(20):expiry,enrollment.ExpiresAt); Assert.Equal(2,db.Notifications.Count()); Assert.Equal("Admin",d.ReviewedByAdminName); }
+    [Fact] public async Task Decide_ExpiredRestartsFromNow(){ enrollment.Status="EXPIRED"; enrollment.ExpiresAt=DateTime.UtcNow.AddDays(-5); db.SaveChanges(); var r=await Create(); var before=DateTime.UtcNow; await Service.DecideAsync(r.RequestId,9,true,new DecideAccessExtensionRequest{GrantedDays=10}); Assert.Equal("ACTIVE",enrollment.Status); Assert.InRange(enrollment.ExpiresAt!.Value,before.AddDays(10),DateTime.UtcNow.AddDays(10)); }
+    [Fact] public async Task Decide_Missing()=>await Assert.ThrowsAsync<KeyNotFoundException>(()=>Service.DecideAsync(999,9,true,new DecideAccessExtensionRequest()));
+    [Fact] public async Task Decide_AlreadyReviewed(){ var r=await Create(); await Service.DecideAsync(r.RequestId,9,false,new DecideAccessExtensionRequest()); await Assert.ThrowsAsync<InvalidOperationException>(()=>Service.DecideAsync(r.RequestId,9,true,new DecideAccessExtensionRequest())); }
+    [Fact] public async Task Decide_RevokedGrantRejected(){ var g=new CourseAccessGrant{LearnerId=7,CourseId=1,SourceType="GIFT",ExpiresAt=DateTime.UtcNow.AddDays(5)}; db.CourseAccessGrants.Add(g); db.SaveChanges(); var r=await Create(); g.Status="REVOKED"; db.SaveChanges(); await Assert.ThrowsAsync<InvalidOperationException>(()=>Service.DecideAsync(r.RequestId,9,true,new DecideAccessExtensionRequest())); }
+    [Fact] public async Task Decide_GrantExpiryExtended(){ var g=new CourseAccessGrant{LearnerId=7,CourseId=1,SourceType="GIFT",ExpiresAt=DateTime.UtcNow.AddDays(5)}; db.CourseAccessGrants.Add(g); db.SaveChanges(); var r=await Create(); var old=g.ExpiresAt!.Value; await Service.DecideAsync(r.RequestId,9,true,new DecideAccessExtensionRequest{GrantedDays=10}); Assert.Equal(old.AddDays(10),g.ExpiresAt); }
+    [Theory][InlineData(0,false)][InlineData(1,true)][InlineData(90,true)][InlineData(91,false)] public void Validation_Days(int days,bool valid){ var dto=new DecideAccessExtensionRequest{GrantedDays=days}; Assert.Equal(valid,Validator.TryValidateObject(dto,new ValidationContext(dto),null,true)); }
+    [Theory][InlineData(0,false)][InlineData(9,false)][InlineData(10,true)][InlineData(1000,true)][InlineData(1001,false)] public void Validation_Reason(int length,bool valid){ var dto=new CreateAccessExtensionRequest{Reason=new string('a',length)}; Assert.Equal(valid,Validator.TryValidateObject(dto,new ValidationContext(dto),null,true)); }
+    public void Dispose()=>db.Dispose();
+}
