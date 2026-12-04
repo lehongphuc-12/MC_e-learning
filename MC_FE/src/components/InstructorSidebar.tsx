@@ -34,14 +34,14 @@ const NAV_ITEMS = [
     color: 'text-emerald-400',
   },
   {
-    label: 'Quản lý Quiz',
+    label: 'Quản lý bài kiểm tra',
     icon: ClipboardList,
     path: '/instructor/quizzes',
     exact: true,
     color: 'text-violet-400',
   },
   {
-    label: 'Chấm bài Quiz',
+    label: 'Chấm bài kiểm tra',
     icon: ClipboardCheck,
     path: '/instructor/quiz-grading',
     exact: false,
