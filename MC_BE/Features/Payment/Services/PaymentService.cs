@@ -443,7 +443,7 @@ public class PaymentService : IPaymentService
         if (firstItem != null)
             course = await _courseCatalog.GetCourseByIdAsync(firstItem.CourseId);
 
-        return ApiResponse<PaymentDetailsDto>.SuccessResponse(MapPayment(payment, firstItem, course));
+        return ApiResponse<PaymentDetailsDto>.SuccessResponse(await MapPaymentAsync(payment, firstItem, course));
     }
 
     // ============================================================
@@ -515,7 +515,7 @@ public class PaymentService : IPaymentService
             if (firstItem != null)
                 course = await _courseCatalog.GetCourseByIdAsync(firstItem.CourseId);
 
-            items.Add(MapPayment(payment, firstItem, course));
+            items.Add(await MapPaymentAsync(payment, firstItem, course));
         }
 
         return ApiResponse<PagedResult<PaymentDetailsDto>>.SuccessResponse(new PagedResult<PaymentDetailsDto>
@@ -730,7 +730,7 @@ public class PaymentService : IPaymentService
         if (firstItem != null)
             course = await _courseCatalog.GetCourseByIdAsync(firstItem.CourseId);
 
-        return ApiResponse<PaymentDetailsDto>.SuccessResponse(MapPayment(payment, firstItem, course));
+        return ApiResponse<PaymentDetailsDto>.SuccessResponse(await MapPaymentAsync(payment, firstItem, course));
     }
 
     // Reuse the exact existing checkout rather than opening a second payable order.
@@ -789,14 +789,30 @@ public class PaymentService : IPaymentService
     // MAP PAYMENT
     // ============================================================
 
-    private static PaymentDetailsDto MapPayment(Payment payment, PaymentItem? firstItem, CoursePaymentDto? course)
+    private async Task<PaymentDetailsDto> MapPaymentAsync(Payment payment, PaymentItem? firstItem, CoursePaymentDto? course)
     {
         var transaction = payment.Transactions
             .OrderByDescending(t => t.TransactionId)
             .FirstOrDefault();
 
+        var items = new List<PaymentItemDto>();
+        foreach (var item in payment.Items.OrderBy(i => i.PaymentItemId))
+        {
+            var itemCourse = item.CourseId == firstItem?.CourseId ? course : await _courseCatalog.GetCourseByIdAsync(item.CourseId);
+            items.Add(new PaymentItemDto
+            {
+                PaymentItemId = item.PaymentItemId, EnrollmentId = item.EnrollmentId,
+                CourseId = item.CourseId, Amount = item.Amount,
+                EnrollmentStatus = item.Enrollment?.Status ?? string.Empty,
+                CourseTitle = itemCourse?.Title ?? $"Course #{item.CourseId}",
+                CourseThumbnailUrl = itemCourse?.ThumbnailUrl ?? string.Empty,
+                CourseDescription = itemCourse?.Description ?? string.Empty
+            });
+        }
+
         return new PaymentDetailsDto
         {
+            Items = items,
             PaymentId = payment.PaymentId,
             LearnerId = payment.LearnerId,
             LearnerName = payment.Learner?.FullName ?? string.Empty,
