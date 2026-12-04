@@ -22,6 +22,11 @@ public class CartTests : IDisposable
     private readonly Mock<IPayOsService> payos = new();
     private EnrollmentService EnrollmentSvc => new(db, catalog.Object, gift.Object);
     private PaymentService Checkout => new(db, payos.Object, catalog.Object, NullLogger<PaymentService>.Instance, gift.Object, Mock.Of<IPayOsTransactionRecorder>());
+    public CartTests()
+    {
+        db.Users.Add(new User { UserId = 7, FullName = "Learner", Email = "cart@example.test" });
+        db.SaveChanges();
+    }
     private void SeedCourse(int id, decimal price = 100000, string status = "PUBLISHED", bool free = false)
     {
         db.Courses.Add(new Course { CourseId = id, Title = $"Course {id}", Slug = $"course-{id}", InstructorId = 9 });
