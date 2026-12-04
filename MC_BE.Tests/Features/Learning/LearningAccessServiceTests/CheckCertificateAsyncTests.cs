@@ -79,7 +79,7 @@ public class CheckCertificateAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         allowed.Should().BeFalse();
-        reason.Should().Be("Vui lòng đạt tất cả bài đánh giá chương trước khi thi cuối khóa.");
+        reason.Should().Be("Vui lòng hoàn thành các bài đánh giá chương bắt buộc được gắn trước khi thi cuối khóa.");
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class CheckCertificateAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         allowed.Should().BeFalse();
-        reason.Should().Be("Vui lòng hoàn thành toàn bộ video và PASS các bài tập được gắn trước khi thi cuối khóa.");
+        reason.Should().Be("Vui lòng hoàn thành tất cả video và bài tập bắt buộc được gắn với lộ trình trước khi thi cuối khóa.");
     }
 
     [Fact]
@@ -106,6 +106,7 @@ public class CheckCertificateAsyncTests : LearningAccessServiceTestBase
     {
         // Arrange
         var course = CreateCourse(100);
+        CreateEnrollment(1, 1, course.CourseId);
 
         // Act
         var (allowed, reason) = await Service.CheckCertificateAsync(1, course.CourseId);

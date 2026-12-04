@@ -21,6 +21,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Relational payment checks require a disposable PostgreSQL instance. -->
+  <ItemGroup>
+    <Compile Remove="Features\Payment\PaymentRelationalTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\MC_BE\MC_BE.csproj" />
   </ItemGroup>
