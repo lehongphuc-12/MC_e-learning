@@ -71,7 +71,7 @@ public class GetLessonLocksAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         result[lesson1.LessonId].Should().BeNull();
-        result[lesson2.LessonId].Should().Be($"Vui lòng đạt tất cả bài tập luyện tập của bài học {lesson1.LessonId} trước.");
+        result[lesson2.LessonId].Should().Be($"Vui lòng hoàn thành bài tập được gắn với bài học {lesson1.LessonId} trước.");
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class GetLessonLocksAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         result[lesson1.LessonId].Should().BeNull();
-        result[lesson2.LessonId].Should().Be("Vui lòng đạt bài đánh giá chương trước.");
+        result[lesson2.LessonId].Should().Be("Vui lòng hoàn thành bài đánh giá được gắn với chương trước.");
     }
 
     [Fact]
