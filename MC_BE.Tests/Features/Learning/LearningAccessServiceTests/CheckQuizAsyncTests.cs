@@ -92,22 +92,30 @@ public class CheckQuizAsyncTests : LearningAccessServiceTestBase
         reasonNotFound.Should().Be("Bài kiểm tra hiện không khả dụng.");
 
         allowedInactive.Should().BeFalse();
-        reasonInactive.Should().Be("Bài kiểm tra hiện không khả dụng.");
+        reasonInactive.Should().Be("Quiz chưa được xuất bản hoặc đã ngừng hoạt động.");
     }
 
     [Fact]
     public async Task CheckQuizAsync_WhenOutsideAvailableWindow_ReturnsNotAllowed()
     {
         // Arrange
-        var future = DateTime.UtcNow.AddDays(2);
-        var quiz = CreateQuiz(10, courseId: 100, lessonId: null, moduleId: null, purpose: QuizPurpose.PRACTICE, availableFrom: future);
+        var learnerId = 1;
+        var course = CreateCourse(100);
+        var enr = CreateEnrollment(1, learnerId, course.CourseId);
+        var lesson = CreateLesson(1, course.CourseId);
+        CreateLessonVideoMaterial(10, course.CourseId, lesson.LessonId);
+        var progress = CreateLessonProgress(1, enr.EnrollmentId, lesson.LessonId, isCompleted: true);
+        progress.CompletedAt = DateTime.UtcNow.AddDays(-8);
+        DbContext.SaveChanges();
+
+        var quiz = CreateQuiz(10, course.CourseId, lessonId: lesson.LessonId, moduleId: null, purpose: QuizPurpose.PRACTICE);
 
         // Act
-        var (allowed, reason) = await Service.CheckQuizAsync(1, quiz.QuizId);
+        var (allowed, reason) = await Service.CheckQuizAsync(learnerId, quiz.QuizId);
 
         // Assert
         allowed.Should().BeFalse();
-        reason.Should().Be("Bài kiểm tra nằm ngoài thời gian được phép làm.");
+        reason.Should().Be("Quiz đã hết hạn 7 ngày kể từ khi hoàn thành video.");
     }
 
     [Fact]
@@ -130,7 +138,7 @@ public class CheckQuizAsyncTests : LearningAccessServiceTestBase
         // Arrange
         var learnerId = 1;
         var course = CreateCourse(100);
-        var quiz = CreateQuiz(10, course.CourseId, lessonId: null, moduleId: null, purpose: QuizPurpose.PRACTICE);
+        var quiz = CreateQuiz(10, course.CourseId, lessonId: null, moduleId: null, purpose: QuizPurpose.FINAL_ASSESSMENT);
 
         // Act
         var (allowed, reason) = await Service.CheckQuizAsync(learnerId, quiz.QuizId);
@@ -158,7 +166,7 @@ public class CheckQuizAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         allowed.Should().BeFalse();
-        reason.Should().Be("Vui lòng hoàn thành video của bài học trước khi làm bài tập.");
+        reason.Should().Be("Vui lòng hoàn thành video trước khi mở Quiz.");
     }
 
     [Fact]
@@ -175,7 +183,7 @@ public class CheckQuizAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         allowed.Should().BeFalse();
-        reason.Should().Be("Bài tập luyện tập phải được gắn với một bài học.");
+        reason.Should().Be("Không tìm thấy video làm mốc mở Quiz.");
     }
 
     [Fact]
@@ -210,6 +218,6 @@ public class CheckQuizAsyncTests : LearningAccessServiceTestBase
 
         // Assert
         allowed.Should().BeFalse();
-        reason.Should().Be("Chương này chưa có bài học.");
+        reason.Should().Be("Không tìm thấy video làm mốc mở Quiz.");
     }
 }

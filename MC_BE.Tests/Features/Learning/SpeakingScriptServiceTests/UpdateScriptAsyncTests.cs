@@ -19,6 +19,7 @@ public class UpdateScriptAsyncTests : SpeakingScriptServiceTestBase
         var mod = CreateModule(1, course.CourseId);
         var lesson = CreateLesson(1, course.CourseId, mod.ModuleId);
         var script = CreateSpeakingScript(1, course.CourseId, scope: SpeakingScope.LESSON, moduleId: mod.ModuleId, lessonId: lesson.LessonId);
+        SeedDefaultLevels(script.ScriptId);
 
         var request = new UpdateSpeakingScriptRequest
         {
@@ -43,6 +44,7 @@ public class UpdateScriptAsyncTests : SpeakingScriptServiceTestBase
         var mod = CreateModule(1, course.CourseId);
         var lesson = CreateLesson(1, course.CourseId, mod.ModuleId);
         var script = CreateSpeakingScript(1, course.CourseId, scope: SpeakingScope.LESSON, moduleId: mod.ModuleId, lessonId: lesson.LessonId);
+        SeedDefaultLevels(script.ScriptId);
 
         var newMod = CreateModule(2, course.CourseId);
 
@@ -95,6 +97,7 @@ public class UpdateScriptAsyncTests : SpeakingScriptServiceTestBase
         var instructorId = 10;
         var course = CreateCourse(100, instructorId);
         var script = CreateSpeakingScript(1, course.CourseId, title: "Old Title", passingScore: 80.00m);
+        SeedDefaultLevels(script.ScriptId);
 
         var request = new UpdateSpeakingScriptRequest
         {
@@ -108,5 +111,12 @@ public class UpdateScriptAsyncTests : SpeakingScriptServiceTestBase
         // Assert
         result.Title.Should().Be("Updated Title");
         result.PassingScore.Should().Be(95.00m);
+    }
+
+    private void SeedDefaultLevels(int scriptId)
+    {
+        CreateSpeakingScriptLevel(scriptId * 10 + 1, scriptId, SpeakingLevel.BEGINNER, "Beginner content");
+        CreateSpeakingScriptLevel(scriptId * 10 + 2, scriptId, SpeakingLevel.INTERMEDIATE, "Intermediate content");
+        CreateSpeakingScriptLevel(scriptId * 10 + 3, scriptId, SpeakingLevel.ADVANCED, "Advanced content");
     }
 }

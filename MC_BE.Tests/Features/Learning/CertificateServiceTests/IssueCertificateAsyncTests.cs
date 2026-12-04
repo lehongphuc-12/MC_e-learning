@@ -72,6 +72,8 @@ public class IssueCertificateAsyncTests : CertificateServiceTestBase
         // Arrange
         var learnerId = 1;
         var courseId = 100;
+        var course = CreateCourse(courseId, 10);
+        CreateEnrollment(1, learnerId, courseId, course: course, completionPercentage: 100m);
         CourseAccessMock
             .Setup(c => c.CanAccessCourseAsync(courseId, learnerId, false))
             .ReturnsAsync(false);
@@ -81,7 +83,7 @@ public class IssueCertificateAsyncTests : CertificateServiceTestBase
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("Learner does not currently have access to this course.");
+            .WithMessage("Khóa học đã hết hạn; không thể cấp chứng chỉ mới.");
     }
 
     [Fact]
