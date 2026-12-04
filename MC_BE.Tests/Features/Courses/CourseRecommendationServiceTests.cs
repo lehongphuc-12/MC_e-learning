@@ -82,8 +82,12 @@ public class CourseRecommendationServiceTests
         Assert.Equal(500000m, item.Price);
         Assert.True(item.OriginalPrice > item.Price);
         Assert.Equal(20, item.DiscountPercent);
-        Assert.True(item.Rating >= 4.5);
-        Assert.True(item.ReviewCount >= 1);
+        // No CourseReview rows are seeded, so recommendations should not invent
+        // rating data for this course.
+        Assert.Equal(0, item.Rating);
+        Assert.Equal(0, item.ReviewCount);
+        Assert.True(item.IsColdStartRecommendation);
+        Assert.Equal("Khóa học phù hợp để khám phá kỹ năng MC tiếp theo", item.RecommendationReason);
         Assert.False(string.IsNullOrWhiteSpace(item.Duration));
         Assert.True(item.TotalScore >= 0.0 && item.TotalScore <= 1.0);
     }
