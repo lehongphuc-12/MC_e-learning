@@ -2,7 +2,6 @@ import React from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  ArrowUpRight,
   CheckCircle2,
   Clock,
   TrendingUp,
@@ -91,14 +90,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             {(stats.totalRevenue ?? 0).toLocaleString('vi-VN')}{' '}
             <span className="text-xs font-medium text-[var(--admin-text-secondary)]">VNĐ</span>
           </div>
-          <div
-            style={{ color: 'var(--admin-accent-emerald)' }}
-            className="mt-2 flex items-center gap-1 text-xs font-medium tabular-nums"
-          >
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>+{stats.revenueGrowth ?? 0}%</span>
-            <span className="text-[var(--admin-text-muted)] font-normal">so với tháng trước</span>
-          </div>
         </button>
 
         <button
@@ -112,14 +103,6 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           </div>
           <div className="mt-2 text-2xl font-bold text-[var(--admin-text-primary)] tracking-tight tabular-nums">
             {(stats.totalUsers ?? 0).toLocaleString('vi-VN')}
-          </div>
-          <div
-            style={{ color: 'var(--admin-accent-emerald)' }}
-            className="mt-2 flex items-center gap-1 text-xs font-medium tabular-nums"
-          >
-            <ArrowUpRight className="w-3.5 h-3.5" />
-            <span>+{stats.usersGrowth ?? 0}%</span>
-            <span className="text-[var(--admin-text-muted)] font-normal">tài khoản mới</span>
           </div>
         </button>
 

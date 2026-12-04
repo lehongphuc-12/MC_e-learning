@@ -303,17 +303,17 @@ const InstructorQuizOverviewPage: React.FC<{ mode: Mode }> = ({ mode }) => {
 
               {/* TABLE */}
               <div className="max-md:max-w-full max-md:overscroll-x-contain max-md:min-w-0 quiz-mobile-table overflow-x-auto rounded-xl border border-[#e1eaf5]">
-                <table className="w-full min-w-[1020px] border-collapse text-left">
+                <table className="w-full min-w-[860px] table-fixed border-collapse text-left">
                   <thead>
                     <tr className="bg-[#f0f5fb] text-[11px] font-bold text-[#254574]">
-                      <th className="w-[52px] px-3 py-3 text-center">#</th>
-                      <th className="min-w-[240px] px-3 py-3">Quiz</th>
-                      <th className="min-w-[175px] px-3 py-3">Khóa học</th>
+                      <th className="w-[44px] px-2 py-3 text-center">#</th>
+                      <th className="w-[27%] px-2 py-3">Quiz</th>
+                      <th className="w-[21%] px-2 py-3">Khóa học</th>
                       <th className="px-3 py-3 text-center"><span className="inline-flex items-center gap-1"><Users size={14}/> Lượt nộp</span></th>
                       <th className="px-3 py-3 text-center"><span className="inline-flex items-center gap-1"><Clock3 size={14}/> Chờ chấm</span></th>
-                      <th className="min-w-[125px] px-3 py-3">Trạng thái</th>
-                      <th className="min-w-[105px] px-3 py-3">Phạm vi</th>
-                      <th className="min-w-[175px] px-3 py-3 text-right">Hành động</th>
+                      <th className="w-[132px] px-2 py-3">Trạng thái</th>
+                      <th className="w-[100px] px-2 py-3">Phạm vi</th>
+                      <th className="w-[138px] px-2 py-3 text-right">Hành động</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e8eef7]">
@@ -326,7 +326,7 @@ const InstructorQuizOverviewPage: React.FC<{ mode: Mode }> = ({ mode }) => {
                       const pending = pendingOf(row);
                       const done = attempts.length > 0 && pending === 0 && !attemptsError;
                       const iconSet = [FileText, Headphones, Mic2, ClipboardList, BookOpen];
-                      const Icon = iconSet[(safePage - 1) * PAGE_SIZE + i % iconSet.length];
+                      const Icon = iconSet[((safePage - 1) * PAGE_SIZE + i) % iconSet.length];
                       const colors = [
                         'bg-[#e3f0ff] text-[#0b72f0]',
                         'bg-[#f2e5ff] text-[#9b43ee]',
@@ -342,7 +342,7 @@ const InstructorQuizOverviewPage: React.FC<{ mode: Mode }> = ({ mode }) => {
                           <td className="px-3 py-2.5">
                             <div className="flex items-center gap-3">
                               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${colors[i % colors.length]}`}><Icon size={20}/></div>
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <p className="max-md:whitespace-normal max-md:[overflow-wrap:anywhere] max-w-[290px] truncate text-xs font-extrabold text-[#0d2a60]" title={quiz.title}>{quiz.title}</p>
                                 <p className="mt-1 text-[11px] text-[#7890b1]">Quiz #{quiz.quizId}</p>
                               </div>
@@ -398,7 +398,7 @@ const InstructorQuizOverviewPage: React.FC<{ mode: Mode }> = ({ mode }) => {
                 <p className="text-[11px] text-[#6983a9]">
                   {filtered.length === 0 ? 'Không có dữ liệu' : `Hiển thị ${(safePage - 1) * PAGE_SIZE + 1} - ${Math.min(safePage * PAGE_SIZE, filtered.length)} trong ${filtered.length} Quiz`}
                 </p>
-                <div className="max-md:flex-wrap max-md:max-w-full max-md:[&>button]:min-h-[44px] max-md:[&>button]:min-w-[44px] flex items-center gap-1.5">
+                <div className="flex-wrap max-w-full max-md:[&>button]:min-h-[44px] max-md:[&>button]:min-w-[44px] flex items-center gap-1.5">
                   <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={safePage === 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#dfe8f4] text-[#3b5b88] transition hover:bg-[#eef5ff] disabled:opacity-40"><ChevronLeft size={16}/></button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).filter(p => totalPages <= 5 || Math.abs(p - safePage) <= 1 || p === 1 || p === totalPages).map(p => (
                     <button key={p} onClick={() => setPage(p)} className={`h-8 min-w-8 rounded-lg px-2 text-xs font-bold transition ${safePage === p ? 'bg-[#0868ee] text-white' : 'border border-[#dfe8f4] bg-white text-[#42628e] hover:bg-[#eef5ff]'}`}>{p}</button>

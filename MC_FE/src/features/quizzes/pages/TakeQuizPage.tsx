@@ -74,12 +74,27 @@ export const TakeQuizPage: React.FC = () => {
   const navigate = useNavigate(); const location = useLocation(); const { quizId } = useParams<{ quizId: string }>(); const id = quizId && Number(quizId) > 0 ? Number(quizId) : null;
   const { data: quiz, isLoading, isError, error } = useTakeQuiz(id); const submitQuiz = useSubmitQuiz(); const [current, setCurrent] = useState(0); const [drafts, setDrafts] = useState<Record<number, DraftAnswer>>({}); const [flagged, setFlagged] = useState<Set<number>>(new Set()); const [now, setNow] = useState(Date.now()); const [confirm, setConfirm] = useState(false); const [submitError, setSubmitError] = useState(''); const submitted = useRef(false); const returnTo = (location.state as QuizNavigationState | null)?.returnTo;
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
-  useEffect(() => { submitted.current = false; setCurrent(0); setDrafts({}); setFlagged(new Set()); setSubmitError(''); }, [quiz?.attemptId]);
+  const draftKey = quiz ? `mseek:quiz-draft:v1:${quiz.quizId}:${quiz.attemptId}:${quiz.startedAt}` : null;
+  const [restoredKey, setRestoredKey] = useState<string | null>(null);
+  useEffect(() => {
+    submitted.current = false;
+    setSubmitError('');
+    let saved: { drafts?: Record<number, DraftAnswer>; current?: number; flagged?: number[] } = {};
+    try { if (draftKey) saved = JSON.parse(localStorage.getItem(draftKey) || '{}') || {}; } catch { /* Storage unavailable or invalid. */ }
+    setDrafts(saved.drafts || {});
+    setCurrent(Math.max(0, Math.min(Number.isInteger(saved.current) ? saved.current! : 0, (quiz?.questions.length || 1) - 1)));
+    setFlagged(new Set(Array.isArray(saved.flagged) ? saved.flagged : []));
+    setRestoredKey(draftKey);
+  }, [draftKey]);
+  useEffect(() => {
+    if (!draftKey || restoredKey !== draftKey || submitted.current) return;
+    try { localStorage.setItem(draftKey, JSON.stringify({ drafts, current, flagged: [...flagged] })); } catch { /* Keep working in memory if storage is unavailable. */ }
+  }, [draftKey, restoredKey, drafts, current, flagged]);
   const questions = useMemo(() => quiz ? [...quiz.questions] : [], [quiz]); const question = questions[current]; const draft = question ? drafts[question.questionId] || emptyDraft() : emptyDraft(); const update: UpdateDraft = patch => { if (question) setDrafts(prev => ({ ...prev, [question.questionId]: { ...(prev[question.questionId] || emptyDraft()), ...patch } })); };
   const count = questions.filter(q => answered(q, drafts[q.questionId])).length; const progress = questions.length ? count / questions.length * 100 : 0; const timed = !!quiz?.timeLimitMinutes && quiz.timeLimitMinutes > 0; const startedAtMs = quiz ? Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(quiz.startedAt) ? quiz.startedAt : `${quiz.startedAt}Z`) : NaN; const endAt = timed && Number.isFinite(startedAtMs) ? startedAtMs + Number(quiz!.timeLimitMinutes) * 60000 : NaN; const left = timed && Number.isFinite(endAt) ? Math.max(0, Math.ceil((endAt - now) / 1000)) : null;
   const learningQueryClient = useQueryClient();
   const doSubmit = async (autoSubmit = false) => {
-    if (!quiz || submitted.current || submitQuiz.isPending) return;
+    if (!quiz || restoredKey !== draftKey || submitted.current || submitQuiz.isPending) return;
     if (!autoSubmit) {
       const missingIndex = questions.findIndex(q => q.isRequired && !answered(q, drafts[q.questionId]));
       if (missingIndex >= 0) { setSubmitError(`Bạn chưa trả lời câu hỏi số ${missingIndex + 1}. Vui lòng hoàn thành câu hỏi bắt buộc trước khi nộp.`); return; }
@@ -88,6 +103,7 @@ export const TakeQuizPage: React.FC = () => {
     const answers: SubmitQuizAnswerRequest[] = questions.map(q => { const d = drafts[q.questionId] || emptyDraft(); return { questionId: q.questionId, selectedChoiceId: d.selectedChoiceIds.length === 1 ? d.selectedChoiceIds[0] : null, selectedChoiceIds: d.selectedChoiceIds, textAnswer: d.textAnswer || null, errorRegions: d.errorRegions, annotations: d.annotations, arrangeItems: d.arrangeItems, scenarioPath: d.scenarioPath }; });
     try {
       const result = await submitQuiz.mutateAsync({ quizId: quiz.quizId, data: { attemptId: quiz.attemptId, answers } });
+      try { if (draftKey) localStorage.removeItem(draftKey); } catch { /* Submission already succeeded. */ }
       await Promise.all([learningQueryClient.invalidateQueries({ queryKey: ['course-lessons'] }), learningQueryClient.invalidateQueries({ queryKey: ['course-progress'] }), learningQueryClient.invalidateQueries({ queryKey: ['course-materials'] })]);
       navigate(`/quizzes/${quiz.quizId}/result/${result.attemptId}`, { replace: true, state: { returnTo } });
     } catch (e) {
@@ -99,13 +115,13 @@ export const TakeQuizPage: React.FC = () => {
       setConfirm(true);
     }
   };
-  useEffect(() => { if (quiz && timed && left === 0 && !submitted.current) void doSubmit(true); }, [quiz?.attemptId, left]);
-  if (isLoading) return <div className="flex min-h-[70vh] items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600"/></div>;
+  useEffect(() => { if (quiz && timed && left === 0 && !submitted.current) void doSubmit(true); }, [quiz?.attemptId, left, restoredKey, draftKey]);
+  if (isLoading || (draftKey !== null && restoredKey !== draftKey)) return <div className="flex min-h-[70vh] items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600"/></div>;
   if (isError || !quiz || !question) return <QuizNotice error={error} onBack={() => navigate(returnTo || "/courses")} onRetry={() => window.location.reload()} />;
   const locate = ['LISTEN_LOCATE_ERROR', 'ERROR_CORRECTION_LAB'].includes(question.questionType);
   return <div className="min-h-screen bg-[#f3f8ff] pb-12 text-[#0b2354] max-md:min-w-0 max-md:[overflow-wrap:anywhere] max-md:[&_button]:touch-manipulation max-md:[&_input]:text-base max-md:[&_textarea]:text-base max-md:[&_select]:text-base max-md:[&_audio]:max-w-full max-md:[&_img]:max-w-full max-md:[&_video]:max-w-full">
     <div className="mx-auto max-w-[1510px] px-3 pt-4 sm:px-6 max-md:px-2 max-md:pt-2">
-      <div className="relative overflow-hidden rounded-[26px] bg-gradient-to-[115deg] from-[#071d48] via-[#0757cf] to-[#061c55] px-5 py-6 text-white shadow-[0_14px_38px_rgba(7,45,112,.15)] sm:px-8 lg:px-10 max-md:px-4 max-md:py-4">
+      <div className="relative overflow-hidden rounded-[26px] bg-[#082b70] px-5 py-6 text-white shadow-[0_14px_38px_rgba(7,45,112,.15)] sm:px-8 lg:px-10 max-md:px-4 max-md:py-4">
         <div className="pointer-events-none absolute -right-12 -top-28 h-80 w-80 rounded-full border-[55px] border-blue-400/15"/><div className="pointer-events-none absolute left-[42%] top-0 h-full w-1/3 -skew-x-[30deg] bg-cyan-400/10"/>
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1"><button type="button" onClick={() => returnTo ? navigate(returnTo) : navigate(-1)} className="mb-5 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold transition hover:bg-white/20"><ArrowLeft size={15}/> Quay lại khóa học</button><p className="mb-2 text-[11px] font-semibold uppercase tracking-[.2em] text-blue-200">MSEEK ACADEMY · LÀM BÀI KIỂM TRA</p><div className="flex flex-wrap items-center gap-3"><h1 className="max-w-2xl break-words text-2xl font-black tracking-tight sm:text-3xl">{quiz.title}</h1><span className="rounded-full bg-[#ffd66a] px-3 py-1 text-[11px] font-extrabold text-[#102c5c]">Đang thực hiện</span></div><p className="mt-3 text-sm text-blue-100">Lần làm thứ {quiz.attemptNumber} · {questions.length} câu hỏi · Luyện tập và phát triển kỹ năng MC</p></div>

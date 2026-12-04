@@ -331,6 +331,133 @@ public class ForumCommentService : IForumCommentService
             .AsNoTracking()
             .ToListAsync();
 
+        return await BuildThreadCommentsAsync(comments, lesson.Course?.InstructorId, currentUserId, isAdmin);
+    }
+
+    public async Task<List<ForumCommentDto>> GetCommentsByScriptIdAsync(int scriptId, int? currentUserId = null, bool isAdmin = false)
+    {
+        var script = await _context.SpeakingScripts
+            .Include(s => s.Course)
+            .FirstOrDefaultAsync(s => s.ScriptId == scriptId);
+
+        if (script is null)
+        {
+            throw new InvalidOperationException("Bài thi nói không tồn tại.");
+        }
+
+        var comments = await _context.ForumComments
+            .Include(c => c.Author).ThenInclude(a => a.Role)
+            .Where(c => c.ScriptId == scriptId && c.Status != "DELETED")
+            .AsNoTracking()
+            .ToListAsync();
+
+        return await BuildThreadCommentsAsync(comments, script.Course?.InstructorId, currentUserId, isAdmin);
+    }
+
+    public async Task<ForumCommentDto> CreateLessonCommentAsync(int lessonId, int userId, CreateCommentDto dto)
+    {
+        var lesson = await _context.Lessons
+            .Include(l => l.Course)
+            .FirstOrDefaultAsync(l => l.LessonId == lessonId);
+        if (lesson is null)
+        {
+            throw new InvalidOperationException("Bài học không tồn tại.");
+        }
+
+        int depthLevel = 1;
+        int? parentCommentId = null;
+
+        if (dto.ParentCommentId.HasValue && dto.ParentCommentId.Value > 0)
+        {
+            var parent = await _context.ForumComments
+                .FirstOrDefaultAsync(c => c.CommentId == dto.ParentCommentId.Value && c.LessonId == lessonId);
+
+            if (parent is null || parent.Status == "DELETED")
+            {
+                throw new InvalidOperationException("Bình luận cha không tồn tại.");
+            }
+
+            parentCommentId = parent.ParentCommentId ?? parent.CommentId;
+            depthLevel = 2;
+        }
+
+        var comment = new ForumComment
+        {
+            LessonId = lessonId,
+            ScriptId = null,
+            PostId = null,
+            AuthorId = userId,
+            ParentCommentId = parentCommentId,
+            DepthLevel = depthLevel,
+            Content = dto.Content.Trim(),
+            ImageUrl = dto.ImageUrl?.Trim(),
+            IsAnonymous = dto.IsAnonymous,
+            Status = "ACTIVE",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _context.ForumComments.Add(comment);
+        await _context.SaveChangesAsync();
+
+        return await BuildCreatedCommentDtoAsync(comment, userId, lesson.Course?.InstructorId);
+    }
+
+    public async Task<ForumCommentDto> CreateScriptCommentAsync(int scriptId, int userId, CreateCommentDto dto)
+    {
+        var script = await _context.SpeakingScripts
+            .Include(s => s.Course)
+            .FirstOrDefaultAsync(s => s.ScriptId == scriptId);
+        if (script is null)
+        {
+            throw new InvalidOperationException("Bài thi nói không tồn tại.");
+        }
+
+        int depthLevel = 1;
+        int? parentCommentId = null;
+
+        if (dto.ParentCommentId.HasValue && dto.ParentCommentId.Value > 0)
+        {
+            var parent = await _context.ForumComments
+                .FirstOrDefaultAsync(c => c.CommentId == dto.ParentCommentId.Value && c.ScriptId == scriptId);
+
+            if (parent is null || parent.Status == "DELETED")
+            {
+                throw new InvalidOperationException("Bình luận cha không tồn tại.");
+            }
+
+            parentCommentId = parent.ParentCommentId ?? parent.CommentId;
+            depthLevel = 2;
+        }
+
+        var comment = new ForumComment
+        {
+            LessonId = null,
+            ScriptId = scriptId,
+            PostId = null,
+            AuthorId = userId,
+            ParentCommentId = parentCommentId,
+            DepthLevel = depthLevel,
+            Content = dto.Content.Trim(),
+            ImageUrl = dto.ImageUrl?.Trim(),
+            IsAnonymous = dto.IsAnonymous,
+            Status = "ACTIVE",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _context.ForumComments.Add(comment);
+        await _context.SaveChangesAsync();
+
+        return await BuildCreatedCommentDtoAsync(comment, userId, script.Course?.InstructorId);
+    }
+
+    private async Task<List<ForumCommentDto>> BuildThreadCommentsAsync(
+        List<ForumComment> comments,
+        int? courseInstructorId,
+        int? currentUserId,
+        bool isAdmin)
+    {
         var commentIds = comments.Select(c => c.CommentId).ToList();
         var userReactions = new Dictionary<int, string>();
         var userReports = new HashSet<int>();
@@ -346,8 +473,6 @@ public class ForumCommentService : IForumCommentService
                 .Select(r => r.CommentId!.Value)
                 .ToListAsync()).ToHashSet();
         }
-
-        int? courseInstructorId = lesson.Course?.InstructorId;
 
         ForumCommentDto MapToDto(ForumComment c)
         {
@@ -380,6 +505,7 @@ public class ForumCommentService : IForumCommentService
                 CommentId = c.CommentId,
                 PostId = c.PostId,
                 LessonId = c.LessonId,
+                ScriptId = c.ScriptId,
                 AuthorId = authorId,
                 AuthorName = authorName,
                 AuthorAvatar = authorAvatar,
@@ -424,56 +550,15 @@ public class ForumCommentService : IForumCommentService
         return topLevelComments;
     }
 
-    public async Task<ForumCommentDto> CreateLessonCommentAsync(int lessonId, int userId, CreateCommentDto dto)
+    private async Task<ForumCommentDto> BuildCreatedCommentDtoAsync(
+        ForumComment comment,
+        int userId,
+        int? courseInstructorId)
     {
-        var lesson = await _context.Lessons
-            .Include(l => l.Course)
-            .FirstOrDefaultAsync(l => l.LessonId == lessonId);
-        if (lesson is null)
-        {
-            throw new InvalidOperationException("Bài học không tồn tại.");
-        }
-
-        int depthLevel = 1;
-        int? parentCommentId = null;
-
-        if (dto.ParentCommentId.HasValue && dto.ParentCommentId.Value > 0)
-        {
-            var parent = await _context.ForumComments
-                .FirstOrDefaultAsync(c => c.CommentId == dto.ParentCommentId.Value && c.LessonId == lessonId);
-
-            if (parent is null || parent.Status == "DELETED")
-            {
-                throw new InvalidOperationException("Bình luận cha không tồn tại.");
-            }
-
-            parentCommentId = parent.ParentCommentId ?? parent.CommentId;
-            depthLevel = 2;
-        }
-
-        var comment = new ForumComment
-        {
-            LessonId = lessonId,
-            PostId = null,
-            AuthorId = userId,
-            ParentCommentId = parentCommentId,
-            DepthLevel = depthLevel,
-            Content = dto.Content.Trim(),
-            ImageUrl = dto.ImageUrl?.Trim(),
-            IsAnonymous = dto.IsAnonymous,
-            Status = "ACTIVE",
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        _context.ForumComments.Add(comment);
-        await _context.SaveChangesAsync();
-
         var author = await _context.Users
             .Include(u => u.Role)
             .FirstOrDefaultAsync(u => u.UserId == userId);
 
-        int? courseInstructorId = lesson.Course?.InstructorId;
         bool isInstructor = (author?.Role?.RoleName != null && author.Role.RoleName.Equals("Instructor", StringComparison.OrdinalIgnoreCase))
             || (courseInstructorId.HasValue && userId == courseInstructorId.Value);
 
@@ -496,6 +581,7 @@ public class ForumCommentService : IForumCommentService
             CommentId = comment.CommentId,
             PostId = null,
             LessonId = comment.LessonId,
+            ScriptId = comment.ScriptId,
             AuthorId = returnAuthorId,
             AuthorName = returnAuthorName,
             AuthorAvatar = returnAuthorAvatar,
