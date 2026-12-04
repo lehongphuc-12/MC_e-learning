@@ -116,7 +116,7 @@ public class SubmitSpeakingAssignmentAsyncTests : SpeakingSubmissionServiceTestB
 
         // Assert
         result.Should().NotBeNull();
-        result.SubmissionId.Should().Be(oldSubmission.SubmissionId); // Overwritten same ID
+        result.SubmissionId.Should().BeGreaterThan(oldSubmission.SubmissionId); // Creates a new submission attempt
         result.Status.Should().Be(SpeakingSubmissionStatus.SUBMITTED.ToString());
         result.Score.Should().BeNull();
         result.Feedback.Should().BeNull();
@@ -327,7 +327,7 @@ public class SubmitSpeakingAssignmentAsyncTests : SpeakingSubmissionServiceTestB
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*Bạn đã đạt yêu cầu bài thi nói này (≥ 80 điểm), không cần nộp lại.*");
+            .WithMessage("*Bạn đã đạt yêu cầu bài thi nói này (≥ 80 điểm và không có tiêu chí điểm liệt), không cần nộp lại.*");
     }
 
     [Fact]
