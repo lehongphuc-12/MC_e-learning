@@ -2161,6 +2161,10 @@ namespace MC_BE.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("RestoredAt");
 
+                    b.Property<int?>("ScriptId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ScriptID");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -2184,6 +2188,8 @@ namespace MC_BE.Migrations
                     b.HasIndex("ParentCommentId");
 
                     b.HasIndex("PostId");
+
+                    b.HasIndex("ScriptId");
 
                     b.HasIndex("Status");
 
@@ -6140,6 +6146,11 @@ namespace MC_BE.Migrations
                         .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("MC_BE.Core.Entities.SpeakingScript", "SpeakingScript")
+                        .WithMany()
+                        .HasForeignKey("ScriptId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Author");
 
                     b.Navigation("Lesson");
@@ -6147,6 +6158,8 @@ namespace MC_BE.Migrations
                     b.Navigation("ParentComment");
 
                     b.Navigation("Post");
+
+                    b.Navigation("SpeakingScript");
                 });
 
             modelBuilder.Entity("MC_BE.Core.Entities.ForumPost", b =>
