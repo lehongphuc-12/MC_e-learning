@@ -47,7 +47,7 @@ export const ForumPostCard: React.FC<ForumPostCardProps> = ({ post, onClick, onR
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-slate-900 group-hover:text-cyan-400 transition-colors">
+              <span className="text-sm font-bold text-slate-900">
                 {post.isAnonymous ? 'Học viên ẩn danh' : post.authorName}
               </span>
               {post.isAnonymous && (
@@ -86,7 +86,7 @@ export const ForumPostCard: React.FC<ForumPostCardProps> = ({ post, onClick, onR
       </div>
 
       {/* Post Title */}
-      <h2 className="text-lg sm:text-2xl font-black text-slate-900 leading-snug group-hover:text-cyan-300 transition-colors tracking-tight">
+      <h2 className="text-lg sm:text-2xl font-black text-slate-900 leading-snug group-hover:text-blue-700 transition-colors tracking-tight">
         {post.title}
       </h2>
 
