@@ -38,6 +38,7 @@ public class CourseDto
     public double Rating { get; set; }
     public int ReviewCount { get; set; }
     public int PurchasedLearnerCount { get; set; }
+    public int ActiveLearnerCount { get; set; }
     public bool IsBestSeller { get; set; }
     public bool PreviewAvailable { get; set; }
     public int? PreviewLessonId { get; set; }

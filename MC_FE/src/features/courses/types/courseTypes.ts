@@ -79,6 +79,7 @@ export interface Course {
   rating?: number;
   reviewCount?: number;
   purchasedLearnerCount?: number;
+  activeLearnerCount?: number;
   isBestSeller?: boolean;
   previewAvailable?: boolean;
   previewLessonId?: number | null;

@@ -85,7 +85,7 @@ export function mapBackendCourseToUI(
 
     rating: b.rating ?? 0,
     reviewsCount: b.reviewCount ?? 0,
-    studentsCount: b.purchasedLearnerCount ?? 0,
+    studentsCount: b.activeLearnerCount ?? 0,
 
     price: b.price,
 
