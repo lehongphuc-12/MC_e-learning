@@ -14,6 +14,8 @@ public class CourseDto
     public string? CategoryName { get; set; }       // Joined from CATEGORY
     public int InstructorId { get; set; }
     public string? InstructorName { get; set; }     // Joined from USER.FullName
+    public string? InstructorAvatarUrl { get; set; }
+    public string? InstructorBio { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
     public string? Description { get; set; }

@@ -126,6 +126,8 @@ public class CourseService : ICourseService
         CategoryName = course.Category?.CategoryName,
         InstructorId = course.InstructorId,
         InstructorName = course.Instructor?.FullName,
+        InstructorAvatarUrl = course.Instructor?.AvatarUrl,
+        InstructorBio = course.Instructor?.UserProfile?.Bio,
         Title = course.Title,
         Slug = course.Slug,
         Description = course.Description,
@@ -364,6 +366,7 @@ public class CourseService : ICourseService
         var course = await _courseRepository.GetQueryable()
             .Include(c => c.Category)
             .Include(c => c.Instructor)
+                .ThenInclude(instructor => instructor.UserProfile)
             .Include(c => c.ApprovedBy)
             .FirstOrDefaultAsync(c => c.CourseId == courseId);
 

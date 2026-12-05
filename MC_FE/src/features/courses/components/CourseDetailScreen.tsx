@@ -11,7 +11,6 @@ import {
   PlayCircle,
   ChevronDown, 
   ChevronUp, 
-  ShieldCheck, 
   Globe, 
   FileText, 
   Heart, 
@@ -19,7 +18,6 @@ import {
   Users, 
   Tv, 
   Smartphone, 
-  Infinity as InfinityIcon,
   Sparkles,
   LockKeyhole,
   Clock3,
@@ -27,7 +25,6 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { AnimatedTabs, TabItem } from '@/components/ui/animated-tabs';
 import { Course, ScreenType } from '../../../types';
-import { mockCourses } from '../../../data/mockData';
 import { useCourseDetailQuery, useLearnedCoursesQuery } from '../hooks/useCoursesQuery';
 import { courseSyllabusApi } from '../api/courseSyllabusApi';
 import { CourseSyllabusDocumentViewer } from './CourseSyllabusDocumentViewer';
@@ -351,17 +348,20 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
   const reportReviewMutation = useReportCourseReview(numericCourseId);
   const reviewSummary = reviewListQuery.data;
 
-  // Ưu tiên:
-  // 1. Course mới nhất từ backend
-  // 2. Course được truyền vào màn hình
-  // 3. Mock chỉ dùng để giữ UI không crash
-  //
-  // QUAN TRỌNG:
-  // mock course KHÔNG được dùng làm ID gọi backend.
-  const baseCourse =
-    courseQuery.data ||
-    initialCourse ||
-    mockCourses[0];
+  // A route ID must resolve to that exact course from the API. The selected
+  // course in app memory is only used for the legacy route without an ID.
+  const baseCourse = courseQuery.data ?? initialCourse;
+  const displayCourse: Course = baseCourse ?? {
+    id: '', title: '', slug: '', subtitle: '', description: '', category: '',
+    level: 'All Levels', thumbnail: '', instructor: {
+      id: '', name: '', title: '', avatar: '', bio: '', rating: 0,
+      studentsCount: 0, coursesCount: 0,
+    },
+    rating: 0, reviewsCount: 0, studentsCount: 0, price: 0,
+    durationHours: 0, lecturesCount: 0, updatedDate: '', language: '',
+    subtitles: [], learningOutcomes: [], requirements: [], targetAudience: [],
+    curriculum: [], reviews: [],
+  };
 
   const syllabusOutlineQuery = useQuery({
     queryKey: ['courseSyllabus', 'publicOutline', validCourseId],
@@ -375,10 +375,10 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
   const canPreviewFirstLesson = firstLesson?.isPreview === true;
   const splitPreviewLines = (value?: string | null) =>
     value?.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) ?? [];
-  const parsedOutcomes = parseLearningOutcomes(outline?.learningOutcomes ?? baseCourse.learningOutcomes.join('\n'));
+  const parsedOutcomes = parseLearningOutcomes(outline?.learningOutcomes);
   const course: Course = outline ? {
-    ...baseCourse,
-    description: outline.description || baseCourse.description,
+    ...displayCourse,
+    description: outline.description || displayCourse.description,
     requirements: splitPreviewLines(outline.prerequisites),
     targetAudience: splitPreviewLines(outline.targetAudience),
     learningOutcomes: parsedOutcomes.map((item) => [item.code, item.title, item.description].filter(Boolean).join(' — ')),
@@ -396,7 +396,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
     })),
     lecturesCount: outline.totalLessonCount,
     durationHours: Number((outline.totalDurationMinutes / 60).toFixed(1)),
-  } : baseCourse;
+  } : displayCourse;
 
   // Nhận diện khóa học có tặng kèm AI Voice Journey từ thông tin khóa học.
   // Không ảnh hưởng đến các khóa MC thông thường.
@@ -471,11 +471,17 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
 
   // A direct URL refresh has no selectedCourse in memory. Wait for the ID-based
   // request instead of briefly rendering the unrelated first mock course.
-  if (!initialCourse && validCourseId && courseQuery.isLoading) {
+  if (validCourseId && courseQuery.isLoading) {
     return <div className="mx-auto flex min-h-[55vh] max-w-7xl items-center justify-center px-4 text-sm font-semibold text-slate-500">Đang tải thông tin khóa học…</div>;
   }
-  if (!initialCourse && validCourseId && !courseQuery.data) {
-    return <div className="mx-auto flex min-h-[55vh] max-w-7xl items-center justify-center px-4 text-sm font-semibold text-slate-500">Không tìm thấy khóa học này hoặc khóa học không còn được công khai.</div>;
+  if (validCourseId && (!courseQuery.data || courseQuery.isError)) {
+    return <div className="mx-auto flex min-h-[55vh] max-w-7xl flex-col items-center justify-center gap-3 px-4 text-center text-sm font-semibold text-slate-500"><p>{courseQuery.isError ? 'Không tải được thông tin khóa học. Vui lòng thử lại.' : 'Không tìm thấy khóa học này hoặc khóa học không còn được công khai.'}</p>{courseQuery.isError && <button type="button" onClick={() => void courseQuery.refetch()} className="rounded-xl bg-blue-600 px-4 py-2 text-white">Thử tải lại</button>}</div>;
+  }
+  if (rawCourseId && !validCourseId) {
+    return <div className="mx-auto flex min-h-[55vh] items-center justify-center px-4 text-sm font-semibold text-slate-500">Đường dẫn khóa học không hợp lệ.</div>;
+  }
+  if (!validCourseId && !initialCourse) {
+    return <div className="mx-auto flex min-h-[55vh] max-w-7xl items-center justify-center px-4 text-sm font-semibold text-slate-500">Không tìm thấy khóa học.</div>;
   }
 
   return (
@@ -494,12 +500,8 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-8 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 rounded-full text-xs font-bold uppercase tracking-wider">
-                  {course.badge || 'Best Seller'}
-                </span>
-                <span className="px-3 py-1 bg-blue-600/30 border border-blue-500/40 text-blue-300 rounded-full text-xs font-medium">
-                  {course.category}
-                </span>
+                {course.badge && <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 rounded-full text-xs font-bold uppercase tracking-wider">{course.badge}</span>}
+                {course.category && <span className="px-3 py-1 bg-blue-600/30 border border-blue-500/40 text-blue-300 rounded-full text-xs font-medium">{course.category}</span>}
                 <span className="px-3 py-1 bg-slate-800 text-slate-300 rounded-full text-xs font-medium">
                   {course.level}
                 </span>
@@ -509,9 +511,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
                 {course.title}
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl">
-                {course.subtitle}
-              </p>
+              {course.subtitle && <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl">{course.subtitle}</p>}
 
               <div className="flex flex-wrap items-center gap-4 text-xs pt-2">
                 <div className="flex items-center gap-1.5 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
@@ -525,18 +525,15 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
                   <span>{course.studentsCount.toLocaleString()} học viên đã đăng ký</span>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-slate-300">
-                  <Globe className="w-4 h-4 text-slate-400" />
-                  <span>{course.language} (Phụ đề: {course.subtitles.slice(0, 2).join(', ')})</span>
-                </div>
+                {course.language && <div className="flex items-center gap-1.5 text-slate-300"><Globe className="w-4 h-4 text-slate-400" /><span>{course.language}{course.subtitles.length ? ` (Phụ đề: ${course.subtitles.slice(0, 2).join(', ')})` : ''}</span></div>}
               </div>
 
               <div className="flex items-center gap-3 pt-3">
-                <img
+                {course.instructor.avatar ? <img
                   src={course.instructor.avatar}
                   alt={course.instructor.name}
                   className="w-10 h-10 rounded-full object-cover ring-2 ring-blue-500"
-                />
+                /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-bold text-white">{course.instructor.name.slice(0, 1) || 'G'}</div>}
                 <div className="text-xs">
                   <div className="text-slate-400">Giảng viên phụ trách</div>
                   <div className="font-bold text-white text-sm">{course.instructor.name}</div>
@@ -572,17 +569,15 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
           <div className="lg:col-span-8 space-y-10">
             <section id="section-overview" className="space-y-4">
               <h2 className="text-xl font-bold text-slate-900">Tổng quan khóa học</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {course.description}
-              </p>
+              {course.description ? <p className="text-sm text-slate-600 leading-relaxed">{course.description}</p> : <p className="text-sm italic text-slate-400">Chưa có mô tả cho khóa học này.</p>}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
                 <div className="space-y-0.5">
                   <div className="text-slate-400 font-medium">Thời lượng video</div>
-                  <div className="font-bold text-slate-900">{course.durationHours} Giờ HD</div>
+                  <div className="font-bold text-slate-900">{outline ? `${course.durationHours} giờ` : 'Đang cập nhật'}</div>
                 </div>
                 <div className="space-y-0.5">
                   <div className="text-slate-400 font-medium">Số bài học</div>
-                  <div className="font-bold text-slate-900">{course.lecturesCount} Bài học</div>
+                  <div className="font-bold text-slate-900">{outline ? `${course.lecturesCount} bài học` : 'Đang cập nhật'}</div>
                 </div>
                 <div className="space-y-0.5">
                   <div className="text-slate-400 font-medium">Cấp độ</div>
@@ -599,7 +594,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
               <div className="space-y-3">
                 <h2 className="text-sm font-bold text-slate-900">Yêu cầu tham gia khóa học</h2>
                 <ul className="space-y-2 text-xs text-slate-600">
-                  {(course.requirements.length ? course.requirements : ['Không yêu cầu kiến thức đầu vào cụ thể.']).map((req, i) => (
+                  {(course.requirements.length ? course.requirements : ['Chưa cập nhật yêu cầu đầu vào.']).map((req, i) => (
                     <li key={i} className="flex items-start gap-2"><span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-blue-600" /><span>{req}</span></li>
                   ))}
                 </ul>
@@ -607,7 +602,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
               <div className="space-y-3">
                 <h2 className="text-sm font-bold text-slate-900">Khóa học này dành cho ai</h2>
                 <ul className="space-y-2 text-xs text-slate-600">
-                  {(course.targetAudience.length ? course.targetAudience : ['Xem mô tả khóa học để biết khóa học có phù hợp với bạn không.']).map((aud, i) => (
+                  {(course.targetAudience.length ? course.targetAudience : ['Chưa cập nhật đối tượng phù hợp.']).map((aud, i) => (
                     <li key={i} className="flex items-start gap-2"><span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-blue-600" /><span>{aud}</span></li>
                   ))}
                 </ul>
@@ -633,6 +628,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
                     </div>
                   </article>
                 ))}
+                {parsedOutcomes.length === 0 && <p className="text-sm text-slate-500">Chuẩn đầu ra đang được cập nhật.</p>}
               </div>
 
             </section>
@@ -770,26 +766,17 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
             <section id="section-instructor" className="p-6 bg-slate-900 text-white rounded-2xl space-y-4">
               <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">Giảng viên phụ trách</span>
               <div className="flex flex-col sm:flex-row items-start gap-4">
-                <img
+                {course.instructor.avatar ? <img
                   src={course.instructor.avatar}
                   alt={course.instructor.name}
                   className="w-20 h-20 rounded-2xl object-cover ring-2 ring-blue-500 shadow-md"
-                />
+                /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-blue-700 text-2xl font-bold text-white">{course.instructor.name.slice(0, 1) || 'G'}</div>}
                 <div className="space-y-1">
                   <h3 className="text-lg font-bold text-white">{course.instructor.name}</h3>
-                  <p className="text-xs text-blue-300 font-semibold">{course.instructor.title}</p>
-                  <div className="flex items-center gap-4 text-xs text-slate-400 pt-1">
-                    <span className="font-bold text-amber-400">★ {course.instructor.rating} Đánh giá</span>
-                    <span>•</span>
-                    <span>{course.instructor.studentsCount.toLocaleString()} Học viên</span>
-                    <span>•</span>
-                    <span>{course.instructor.coursesCount} Khóa đào tạo</span>
-                  </div>
+                  {course.instructor.title && <p className="text-xs text-blue-300 font-semibold">{course.instructor.title}</p>}
                 </div>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {course.instructor.bio}
-              </p>
+              {course.instructor.bio && <p className="text-xs text-slate-300 leading-relaxed">{course.instructor.bio}</p>}
             </section>
 
             <section id="student-reviews" className="space-y-6">
@@ -854,12 +841,12 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
 
           <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-              <div className="relative aspect-video bg-black group overflow-hidden">
-                <img
+              <div className="relative aspect-video bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 group overflow-hidden">
+                {(course.videoPreviewThumb || course.thumbnail) && <img
                   src={course.videoPreviewThumb || course.thumbnail}
                   alt={course.title}
                   className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-300"
-                />
+                />}
                 {canPreviewFirstLesson && firstLesson ? (
                   <button
                     type="button"
@@ -878,7 +865,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
                   </div>
                 )}
                 <div className="absolute bottom-2 left-3 max-w-[80%] truncate rounded bg-black/70 px-2 py-1 text-[10px] font-bold text-white">
-                  {canPreviewFirstLesson && firstLesson ? `Xem thử: ${firstLesson.title}` : 'Bài học xem trước'}
+                  {canPreviewFirstLesson && firstLesson ? `Xem thử: ${firstLesson.title}` : 'Khóa học'}
                 </div>
               </div>
 
@@ -897,7 +884,7 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
                       </>
                     )}
                   </div>
-                  <p className="text-xs text-rose-500 font-semibold">⚡ Ưu đãi học phí đặc quyền có hạn</p>
+                  {course.originalPrice && course.originalPrice > course.price && <p className="text-xs text-rose-500 font-semibold">⚡ Ưu đãi học phí có thời hạn</p>}
                   {course.price > 0 && <div className={`access-duration-notice mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold leading-5 ${hasExpiredEnrollment ? 'border-blue-200 bg-blue-50 text-blue-950' : 'border-amber-200 bg-amber-50 text-amber-950'}`}>
                     <Clock3 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                     <span>{hasExpiredEnrollment ? 'Quyền học trước đây đã hết hạn. Mua lại khóa học để mở quyền truy cập thêm 3 tháng; tiến độ và lịch sử học vẫn được giữ.' : 'Quyền truy cập khóa học trong 3 tháng kể từ khi thanh toán thành công.'}</span>
@@ -988,32 +975,20 @@ export const CourseDetailScreen: React.FC<CourseDetailScreenProps> = ({
 
                 <div className="space-y-2.5 pt-4 border-t border-slate-100 text-xs text-slate-600">
                   <div className="font-bold text-slate-900">Khóa đào tạo này bao gồm:</div>
-                  <div className="flex items-center gap-2.5">
+                  {outline && <div className="flex items-center gap-2.5">
                     <Tv className="w-4 h-4 text-blue-600" />
-                    <span>{course.durationHours} giờ video bài giảng chất lượng cao</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <FileText className="w-4 h-4 text-blue-600" />
-                    <span>Kịch bản MC và tài liệu thực hành độc quyền</span>
-                  </div>
+                    <span>{course.durationHours} giờ · {course.lecturesCount} bài học</span>
+                  </div>}
                   <div className="flex items-center gap-2.5">
                     <Smartphone className="w-4 h-4 text-blue-600" />
                     <span>Học linh hoạt trên điện thoại, máy tính bảng & laptop</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <InfinityIcon className="w-4 h-4 text-blue-600" />
-                    <span>Truy cập bài học trọn đời không giới hạn</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <Award className="w-4 h-4 text-blue-600" />
-                    <span>Cấp chứng chỉ tốt nghiệp MSEEK sau khóa học</span>
+                    <Clock3 className="w-4 h-4 text-blue-600" />
+                    <span>Quyền truy cập trong 3 tháng kể từ khi thanh toán thành công</span>
                   </div>
                 </div>
 
-                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200/80 flex items-center gap-2 text-xs text-emerald-800 font-medium">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span>Cam kết chất lượng đào tạo và hỗ trợ trực tiếp từ giảng viên</span>
-                </div>
               </div>
             </div>
           </div>
