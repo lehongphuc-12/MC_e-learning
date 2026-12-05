@@ -1,43 +1,40 @@
 
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   AudioLines,
   BarChart3,
-  Search,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   FileAudio,
   FileDown,
-  Download,
-  Headphones,
   History,
   Info,
   Loader2,
   Mic2,
   RefreshCw,
-  RotateCcw,
-  ShieldCheck,
+  Search,
   Sparkles,
   UploadCloud,
-  X,
+  X
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { aiPracticeApi } from '../api/aiPracticeApi';
 import { printAIPracticePDF } from '../api/AIPracticePDF';
-import { AIPracticeRecorder } from '../components/AIPracticeRecorder';
 import { AIPracticeFeedback } from '../components/AIPracticeFeedback';
+import { AIPracticeRecorder } from '../components/AIPracticeRecorder';
 import { toWav16k } from '../components/audioToWav';
 import { useAIPractice } from '../hooks/useAIPractice';
 
+import { lessonApi } from '@/features/courses/api/lessonApi';
 import type {
   AIPracticeHistoryItem,
   AIPracticeResult,
 } from '../types/aiPracticeTypes';
-import { lessonApi } from '@/features/courses/api/lessonApi';
 
 const MAX_AUDIO_SIZE = 20 * 1024 * 1024;
 const MAX_VIDEO_SIZE = 150 * 1024 * 1024;
@@ -783,7 +780,7 @@ export function AIPracticePage() {
                 <section className="rounded-2xl border border-[#dbe6f7] bg-white p-4 shadow-[0_5px_22px_-18px_rgba(20,65,125,.3)]">
                   <h3 className="flex items-center gap-2 text-sm font-black"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#eaf2ff] text-[#1559ff]"><CheckCircle2 size={17}/></span> Tiêu chí đánh giá</h3>
                   <p className="mt-2 text-xs leading-5 text-[#8091ab]">AI phân tích giọng nói dựa trên các yếu tố:</p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">{['Phát âm & thanh điệu','Độ rõ ràng và lưu loát','Nội dung trình bày','Nhịp độ & ngắt nghỉ'].map((v,i)=><div key={v} className="group flex items-center gap-2 rounded-lg border border-transparent bg-[#f3f7fe] px-3 py-2.5 text-xs font-semibold text-[#344f78] transition-all duration-200 hover:translate-x-1 hover:border-[#cbdfff] hover:bg-[#eaf2ff]"><CheckCircle2 size={15} className="text-[#1559ff]"/>{v}<span className="ml-auto text-[10px] font-bold text-[#a2b2ca]">0{i+1}</span></div>)}</div>
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">{['Phát âm & thanh điệu','Độ rõ ràng và lưu loát','Nội dung trình bày'].map((v,i)=><div key={v} className="group flex items-center gap-2 rounded-lg border border-transparent bg-[#f3f7fe] px-3 py-2.5 text-xs font-semibold text-[#344f78] transition-all duration-200 hover:translate-x-1 hover:border-[#cbdfff] hover:bg-[#eaf2ff]"><CheckCircle2 size={15} className="text-[#1559ff]"/>{v}<span className="ml-auto text-[10px] font-bold text-[#a2b2ca]">0{i+1}</span></div>)}</div>
                 </section>
 
                 <section className="rounded-2xl border border-[#d1e1fc] bg-gradient-to-br from-[#eff6ff] to-[#e2edff] p-4">
