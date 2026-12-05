@@ -126,6 +126,8 @@ public class CourseService : ICourseService
         CategoryName = course.Category?.CategoryName,
         InstructorId = course.InstructorId,
         InstructorName = course.Instructor?.FullName,
+        InstructorAvatarUrl = course.Instructor?.AvatarUrl,
+        InstructorBio = course.Instructor?.UserProfile?.Bio,
         Title = course.Title,
         Slug = course.Slug,
         Description = course.Description,
@@ -252,6 +254,7 @@ public class CourseService : ICourseService
         query = query.Where(c => c.Status == CourseStatus.PUBLISHED);
         var response = await ExecutePaginatedQueryAsync(query, page, limit);
         await ApplyPurchasePopularityAsync(response.Data);
+        await ApplyActiveLearnerCountsAsync(response.Data);
         await ApplyPreviewLessonsAsync(response.Data);
         return response;
     }
@@ -330,6 +333,31 @@ public class CourseService : ICourseService
         }
     }
 
+    // Keep the public learner count aligned with the instructor's enrolled
+    // student list: only distinct learners with an active, unexpired enrollment.
+    private async Task ApplyActiveLearnerCountsAsync(IReadOnlyCollection<CourseDto> courses)
+    {
+        if (courses.Count == 0) return;
+
+        var courseIds = courses.Select(course => course.CourseId).Distinct().ToList();
+        var now = DateTime.UtcNow;
+        var counts = await _enrollmentRepository.GetQueryable()
+            .AsNoTracking()
+            .Where(enrollment => courseIds.Contains(enrollment.CourseId) &&
+                enrollment.Status == "ACTIVE" &&
+                (!enrollment.ExpiresAt.HasValue || enrollment.ExpiresAt.Value >= now))
+            .GroupBy(enrollment => enrollment.CourseId)
+            .Select(group => new
+            {
+                CourseId = group.Key,
+                LearnerCount = group.Select(enrollment => enrollment.LearnerId).Distinct().Count()
+            })
+            .ToDictionaryAsync(item => item.CourseId, item => item.LearnerCount);
+
+        foreach (var course in courses)
+            course.ActiveLearnerCount = counts.GetValueOrDefault(course.CourseId);
+    }
+
     // -------------------------------------------------------------------------
     // Execute pagination — shared between both list methods
     // -------------------------------------------------------------------------
@@ -364,11 +392,13 @@ public class CourseService : ICourseService
         var course = await _courseRepository.GetQueryable()
             .Include(c => c.Category)
             .Include(c => c.Instructor)
+                .ThenInclude(instructor => instructor.UserProfile)
             .Include(c => c.ApprovedBy)
             .FirstOrDefaultAsync(c => c.CourseId == courseId);
 
         if (course is null) return null;
         var dto = MapToDto(course);
+        await ApplyActiveLearnerCountsAsync(new[] { dto });
         await ApplyReviewSummariesAsync(new[] { dto });
         await ApplyPreviewLessonsAsync(new[] { dto });
         return dto;

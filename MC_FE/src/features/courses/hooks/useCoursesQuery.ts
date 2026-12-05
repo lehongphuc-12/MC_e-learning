@@ -52,15 +52,11 @@ export function mapBackendCourseToUI(
     title: b.title,
     slug: b.slug,
 
-    subtitle:
-      b.description ||
-      'Professional Masterclass Course',
+    subtitle: b.description || '',
 
     description: b.description || '',
 
-    category:
-      b.categoryName ||
-      'General Communication',
+    category: b.categoryName || '',
 
     level:
       b.level === 'BEGINNER'
@@ -71,47 +67,29 @@ export function mapBackendCourseToUI(
         ? 'Advanced'
         : 'All Levels',
 
-    thumbnail:
-      b.thumbnailUrl ||
-      'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=800&q=80',
+    thumbnail: b.thumbnailUrl || '',
 
-    videoPreviewThumb:
-      b.thumbnailUrl ||
-      'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80',
+    videoPreviewThumb: b.thumbnailUrl || '',
 
     instructor: {
       id: String(b.instructorId),
 
-      name:
-        b.instructorName ||
-        'Expert Mentor',
-
-      title:
-        'Master Host & Instructor',
-
-      avatar:
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-
-      bio:
-        'Professional instructor with years of live stage and broadcasting experience.',
-
-      rating: 4.9,
-      studentsCount: 1250,
-      coursesCount: 3,
-      badge: 'Master Mentor',
-      verified: true,
+      name: b.instructorName || 'Giảng viên',
+      title: '',
+      avatar: b.instructorAvatarUrl || '',
+      bio: b.instructorBio || '',
+      rating: 0,
+      studentsCount: 0,
+      coursesCount: 0,
     },
 
     rating: b.rating ?? 0,
     reviewsCount: b.reviewCount ?? 0,
-    studentsCount: b.purchasedLearnerCount ?? 0,
+    studentsCount: b.activeLearnerCount ?? 0,
 
     price: b.price,
 
-    originalPrice:
-      b.price > 0
-        ? Math.round(b.price * 1.3)
-        : undefined,
+    originalPrice: undefined,
 
     badge: b.isFree || b.price === 0
       ? 'Free'
@@ -119,8 +97,8 @@ export function mapBackendCourseToUI(
         ? 'Best Seller'
         : undefined,
 
-    durationHours: 8.5,
-    lecturesCount: 24,
+    durationHours: 0,
+    lecturesCount: 0,
 
     updatedDate: new Date(
       b.updatedAt || b.createdAt
@@ -129,31 +107,16 @@ export function mapBackendCourseToUI(
       year: 'numeric',
     }),
 
-    language: 'English',
-
-    subtitles: [
-      'English',
-      'Vietnamese',
-    ],
-
-    learningOutcomes: [
-      'Master stage presence and vocal resonance.',
-      'Handle live audience interactions with poise and confidence.',
-      'Access downloadable scripts and timeline templates.',
-    ],
-
-    requirements: [
-      'Basic passion for public speaking and presentation.',
-    ],
-
-    targetAudience: [
-      'Event hosts, public speakers, and corporate leaders.',
-    ],
+    language: '',
+    subtitles: [],
+    learningOutcomes: [],
+    requirements: [],
+    targetAudience: [],
 
     curriculum: [],
     reviews: [],
 
-    featured: true,
+    featured: false,
     purchasedLearnerCount: b.purchasedLearnerCount ?? 0,
     isBestSeller: b.isBestSeller ?? false,
     previewAvailable: b.previewAvailable ?? false,

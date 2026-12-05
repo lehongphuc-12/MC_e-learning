@@ -51,13 +51,12 @@ public class PaymentService : IPaymentService
             return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Bạn không có quyền thanh toán cho ghi danh này.");
 
         var isGiftOnlyAccess = await _courseGiftAccess.IsGiftOnlyAccessAsync(enrollment.CourseId, currentUserId, DateTime.UtcNow);
-        var isGiftTarget = await _courseGiftAccess.IsGiftCourseAsync(enrollment.CourseId);
         var canRepurchaseExpiredEnrollment =
             string.Equals(enrollment.Status, "EXPIRED", StringComparison.OrdinalIgnoreCase);
 
         if (!string.Equals(enrollment.Status, "PENDING_PAYMENT", StringComparison.OrdinalIgnoreCase) &&
             !canRepurchaseExpiredEnrollment &&
-            !(isGiftTarget && isGiftOnlyAccess && string.Equals(enrollment.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase)))
+            !(isGiftOnlyAccess && string.Equals(enrollment.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase)))
             return ApiResponse<CreatePaymentResponseDto>.FailureResponse(
                 string.Equals(enrollment.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase)
                     ? "Khóa học đã được kích hoạt."
@@ -154,8 +153,7 @@ public class PaymentService : IPaymentService
             if (string.Equals(candidate.Status, "PENDING_PAYMENT", StringComparison.OrdinalIgnoreCase)) continue;
             if (string.Equals(candidate.Status, "EXPIRED", StringComparison.OrdinalIgnoreCase)) continue;
             if (string.Equals(candidate.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase) &&
-                await _courseGiftAccess.IsGiftOnlyAccessAsync(candidate.CourseId, currentUserId, DateTime.UtcNow) &&
-                await _courseGiftAccess.IsGiftCourseAsync(candidate.CourseId)) continue;
+                await _courseGiftAccess.IsGiftOnlyAccessAsync(candidate.CourseId, currentUserId, DateTime.UtcNow)) continue;
             invalidEnrollment = candidate;
             break;
         }
@@ -196,7 +194,6 @@ public class PaymentService : IPaymentService
             var paidEnrollment = enrollments.First(e => e.EnrollmentId == paidEnrollmentId);
             var mayRepurchaseExpired = string.Equals(paidEnrollment.Status, "EXPIRED", StringComparison.OrdinalIgnoreCase);
             var mayRepurchaseGiftTarget = string.Equals(paidEnrollment.Status, "ACTIVE", StringComparison.OrdinalIgnoreCase) &&
-                await _courseGiftAccess.IsGiftCourseAsync(paidEnrollment.CourseId) &&
                 await _courseGiftAccess.IsGiftOnlyAccessAsync(paidEnrollment.CourseId, currentUserId, DateTime.UtcNow);
             if (!mayRepurchaseExpired && !mayRepurchaseGiftTarget)
                 return ApiResponse<CreatePaymentResponseDto>.FailureResponse("Một hoặc nhiều khóa học trong giỏ đã được thanh toán.");

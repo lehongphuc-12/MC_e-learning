@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   X,
   MessageSquare,
@@ -48,13 +49,14 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
   const [reportReason, setReportReason] = useState<string>('SPAM');
   const [reportDetails, setReportDetails] = useState<string>('');
   const [reportSubmitting, setReportSubmitting] = useState<boolean>(false);
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [position, setPosition] = useState<{ top: number; left: number; side: 'top' | 'bottom' } | null>(null);
 
   const popoverRef = useRef<HTMLDivElement>(null);
   const reportModalRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const currentUser = useAuthStore((state) => state.user);
+  const prefersReducedMotion = useReducedMotion();
   const isSelf = currentUser && Number(currentUser.id) === userId;
 
   useEffect(() => {
@@ -92,8 +94,10 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
       const rect = anchorEl.getBoundingClientRect();
 
       let top = rect.top - cardHeight - gap;
+      let side: 'top' | 'bottom' = 'top';
       if (top < padding) {
         top = rect.bottom + gap;
+        side = 'bottom';
       }
       if (top + cardHeight > window.innerHeight - padding) {
         top = Math.max(padding, window.innerHeight - cardHeight - padding);
@@ -105,11 +109,12 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
       }
       left = Math.max(padding, left);
 
-      setPosition({ top, left });
+      setPosition({ top, left, side });
     } else {
       setPosition({
         top: Math.max(padding, (window.innerHeight - cardHeight) / 2),
         left: Math.max(padding, (window.innerWidth - cardWidth) / 2),
+        side: 'top',
       });
     }
   }, [isOpen, userId, anchorEl]);
@@ -184,7 +189,7 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
     };
   }, [isOpen, userId, showReportModal, showMenu, anchorEl, onClose]);
 
-  if (!isOpen || !userId) return null;
+  if (!isOpen || !userId || !position) return null;
 
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return 'N/A';
@@ -257,16 +262,24 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
 
   return createPortal(
     <>
-      <div
+      <motion.div
+        key={userId}
         ref={popoverRef}
         role="dialog"
         aria-label="Thông tin người dùng"
-        style={
-          position
-            ? { top: `${position.top}px`, left: `${position.left}px` }
-            : { top: '-9999px', left: '-9999px', visibility: 'hidden' }
-        }
-        className="fixed z-50 w-[344px] max-w-[calc(100vw-24px)] rounded-2xl bg-slate-900 border border-slate-700/80 shadow-[0_16px_40px_-8px_rgba(2,6,23,0.65)] p-4 text-white animate-in fade-in zoom-in-95 duration-150"
+        style={{ top: `${position.top}px`, left: `${position.left}px`, transformOrigin: position.side === 'bottom' ? 'top left' : 'bottom left' }}
+        initial={{
+          opacity: 0,
+          scale: prefersReducedMotion ? 1 : 0.97,
+          y: prefersReducedMotion ? 0 : position.side === 'bottom' ? -7 : 7,
+          filter: prefersReducedMotion ? 'blur(0px)' : 'blur(4px)',
+        }}
+        animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{
+          duration: prefersReducedMotion ? 0.12 : 0.24,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className="fixed z-50 w-[344px] max-w-[calc(100vw-24px)] rounded-2xl border border-slate-700/80 bg-slate-900 p-4 text-white shadow-[0_16px_40px_-8px_rgba(2,6,23,0.65)]"
       >
         <button
           type="button"
@@ -384,7 +397,7 @@ export const ForumUserProfileModal: React.FC<ForumUserProfileModalProps> = ({
             <p className="text-xs text-slate-400">Không thể tải thông tin người dùng.</p>
           </div>
         )}
-      </div>
+      </motion.div>
 
       {/* Report User Modal */}
       {showReportModal && profile && (
