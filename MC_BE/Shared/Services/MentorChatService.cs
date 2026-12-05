@@ -1,9 +1,12 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using MC_BE.Core.Entities;
 using MC_BE.Features.Courses.DTOs;
+using MC_BE.Shared.Repositories.Interfaces;
 using MC_BE.Shared.Services.Interfaces;
 using MC_BE.Shared.Settings;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MC_BE.Features.Courses.Services.Interfaces;
@@ -16,6 +19,7 @@ public class MentorChatService : IMentorChatService
     private readonly MentorChatSettings _settings;
     private readonly ILogger<MentorChatService> _logger;
     private readonly ICourseService _courseService;
+    private readonly IGenericRepository<Lesson>? _lessonRepository;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -25,12 +29,14 @@ public class MentorChatService : IMentorChatService
         HttpClient httpClient,
         IOptions<MentorChatSettings> options,
         ICourseService courseService,
-        ILogger<MentorChatService> logger)
+        ILogger<MentorChatService> logger,
+        IGenericRepository<Lesson>? lessonRepository = null)
     {
         _httpClient = httpClient;
         _settings = options.Value;
         _logger = logger;
         _courseService = courseService;
+        _lessonRepository = lessonRepository;
 
         var baseUrl = string.IsNullOrWhiteSpace(_settings.BaseUrl) ? "http://localhost:8000" : _settings.BaseUrl.TrimEnd('/');
         _httpClient.BaseAddress = new Uri(baseUrl);
@@ -50,13 +56,16 @@ public class MentorChatService : IMentorChatService
     {
         var safeTopK = Math.Clamp(request.TopK <= 0 ? 4 : request.TopK, 1, 12);
         var courseContext = await BuildCourseContextAsync(courseId);
+        var lessonContext = await BuildLessonContextAsync(courseId, request.ActiveLessonId ?? request.LessonId, ct);
         var pythonPayload = new PythonChatRequest
         {
             CourseId = courseId,
             Message = request.Message,
             LessonId = request.LessonId,
             TopK = safeTopK,
-            CourseContext = courseContext
+            History = SanitizeHistory(request.History),
+            CourseContext = courseContext,
+            LessonContext = lessonContext
         };
 
         var json = JsonSerializer.Serialize(pythonPayload, JsonOptions);
@@ -89,6 +98,7 @@ public class MentorChatService : IMentorChatService
     {
         var safeTopK = Math.Clamp(request.TopK <= 0 ? 4 : request.TopK, 1, 12);
         var courseContext = await BuildCourseContextAsync(courseId);
+        var lessonContext = await BuildLessonContextAsync(courseId, request.ActiveLessonId ?? request.LessonId, ct);
 
         var pythonPayload = new PythonChatRequest
         {
@@ -96,7 +106,9 @@ public class MentorChatService : IMentorChatService
             Message = request.Message,
             LessonId = request.LessonId,
             TopK = safeTopK,
-            CourseContext = courseContext
+            History = SanitizeHistory(request.History),
+            CourseContext = courseContext,
+            LessonContext = lessonContext
         };
 
         var json = JsonSerializer.Serialize(pythonPayload, JsonOptions);
@@ -280,5 +292,44 @@ public class MentorChatService : IMentorChatService
             SkillTags = course.SkillTags,
             PrerequisiteCourseTitle = course.PrerequisiteCourseTitle
         };
+    }
+
+    private async Task<LessonContextDto?> BuildLessonContextAsync(int courseId, int? lessonId, CancellationToken ct)
+    {
+        if (_lessonRepository == null || !lessonId.HasValue) return null;
+
+        var lesson = await _lessonRepository.GetQueryable()
+            .AsNoTracking()
+            .Include(l => l.Module)
+            .Where(l => l.CourseId == courseId && l.LessonId == lessonId.Value)
+            .Select(l => new LessonContextDto
+            {
+                LessonId = l.LessonId,
+                LessonTitle = l.Title,
+                ChapterTitle = l.Module != null ? l.Module.Title : null,
+                LessonOrder = l.OrderIndex,
+                LessonType = l.LessonType != null ? l.LessonType.ToString() : null,
+                Description = l.Description
+            })
+            .FirstOrDefaultAsync(ct);
+
+        return lesson;
+    }
+
+    private static List<ChatHistoryItemDto>? SanitizeHistory(List<ChatHistoryItemDto>? history)
+    {
+        if (history == null || history.Count == 0) return null;
+
+        var cleaned = history
+            .Where(h => !string.IsNullOrWhiteSpace(h.Content) && (h.Role == "user" || h.Role == "assistant"))
+            .TakeLast(6)
+            .Select(h => new ChatHistoryItemDto
+            {
+                Role = h.Role,
+                Content = h.Content.Trim()
+            })
+            .ToList();
+
+        return cleaned.Count > 0 ? cleaned : null;
     }
 }

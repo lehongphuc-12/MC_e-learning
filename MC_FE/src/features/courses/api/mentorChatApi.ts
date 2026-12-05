@@ -11,6 +11,16 @@ export interface MentorSourceCitation {
   score?: number;
 }
 
+export interface MentorChatHistoryItem {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface MentorChatOptions {
+  history?: MentorChatHistoryItem[];
+  activeLessonId?: number;
+}
+
 export interface MentorChatResponse {
   answer: string;
   course_id: number;
@@ -38,11 +48,19 @@ export const mentorChatApi = {
   /**
    * Hỏi đáp với AI Mentor trong phạm vi khóa học (REST thông thường)
    */
-  async askMentor(courseId: number, message: string, lessonId?: number, topK = 4): Promise<MentorChatResponse> {
+  async askMentor(
+    courseId: number,
+    message: string,
+    lessonId?: number,
+    topK = 4,
+    options?: MentorChatOptions
+  ): Promise<MentorChatResponse> {
     const payload = {
       message,
       lesson_id: lessonId || null,
-      top_k: topK
+      active_lesson_id: options?.activeLessonId || null,
+      top_k: topK,
+      history: options?.history?.length ? options.history : undefined
     };
 
     const envelope = await request<ApiEnvelope<MentorChatResponse>>(`/courses/${courseId}/mentor-chat`, {
@@ -65,7 +83,8 @@ export const mentorChatApi = {
       onSources?: (sources: MentorSourceCitation[]) => void;
       onChunk?: (text: string) => void;
       onError?: (err: Error) => void;
-    }
+    },
+    options?: MentorChatOptions
   ): Promise<void> {
     const token = useAuthStore.getState().token;
     const response = await fetch(`${API_BASE_URL}/courses/${courseId}/mentor-chat/stream`, {
@@ -77,7 +96,9 @@ export const mentorChatApi = {
       body: JSON.stringify({
         message,
         lesson_id: lessonId || null,
-        top_k: topK
+        active_lesson_id: options?.activeLessonId || null,
+        top_k: topK,
+        history: options?.history?.length ? options.history : undefined
       })
     });
 

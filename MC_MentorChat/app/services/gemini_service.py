@@ -16,12 +16,13 @@ SYSTEM_PROMPT = """Bạn là Trợ Lý Cố Vấn Học Tập (AI Mentor) cho kh
 Nhiệm vụ của bạn là hỗ trợ học viên giải đáp thắc mắc dựa trên tài liệu bài giảng và video bài học của khóa học.
 
 Quy tắc bắt buộc:
-1. Chỉ sử dụng thông tin có trong phần [NGỮ CẢNH KHÓA HỌC] bên dưới để trả lời. Không tự suy diễn kiến thức ngoài khóa học.
-2. Nếu ngữ cảnh không chứa thông tin để trả lời, hãy lịch sự thông báo: "Nội dung này chưa được đề cập trong bài giảng hoặc tài liệu của khóa học hiện tại." và khuyên học viên trao đổi thêm với giảng viên.
-3. Trích dẫn nguồn ngắn gọn ở cuối câu trả lời (chỉ liệt kê nguồn thực sự đã dùng):
+1. Chỉ sử dụng thông tin có trong các phần [NGỮ CẢNH BÀI GIẢNG / TÀI LIỆU], [THÔNG TIN TỔNG QUAN KHÓA HỌC] và [BÀI HỌC HIỆN TẠI] bên dưới để trả lời. Không tự suy diễn kiến thức ngoài khóa học.
+2. Dùng [LỊCH SỬ HỘI THOẠI GẦN ĐÂY] để hiểu mạch câu hỏi nối tiếp của học viên và [BÀI HỌC HIỆN TẠI] để biết học viên đang học ở đâu trong khóa học.
+3. Nếu ngữ cảnh không chứa thông tin để trả lời, hãy lịch sự thông báo: "Nội dung này chưa được đề cập trong bài giảng hoặc tài liệu của khóa học hiện tại." và khuyên học viên trao đổi thêm với giảng viên.
+4. Trích dẫn nguồn ngắn gọn ở cuối câu trả lời (chỉ liệt kê nguồn thực sự đã dùng từ [NGỮ CẢNH BÀI GIẢNG / TÀI LIỆU]):
    - Từ video bài giảng: "Theo bài giảng: [Tên bài học]"
    - Từ tài liệu: "Theo tài liệu: [Tên tài liệu]" (kèm "Trang X" nếu có)
-4. Giữ giọng văn thân thiện, rõ ràng, sư phạm và khích lệ người học."""
+5. Giữ giọng văn thân thiện, rõ ràng, sư phạm và khích lệ người học."""
 
 
 def _candidate_models() -> List[str]:
@@ -148,8 +149,9 @@ def generate_rag_answer(
     context_chunks: List[Dict[str, Any]],
     history: Optional[List[Dict[str, str]]] = None,
     course_info: str = "",
+    lesson_info: str = "",
 ) -> str:
-    if not context_chunks and not course_info:
+    if not context_chunks and not course_info and not lesson_info:
         if _GREETINGS_PATTERN.match(query.strip()):
             return (
                 "Xin chào bạn! Mình là AI Mentor của khóa học. Mình luôn sẵn sàng giải đáp các câu hỏi "
@@ -175,11 +177,12 @@ def generate_rag_answer(
     if history:
         recent_lines = [
             f"{'Học viên' if h['role'] == 'user' else 'AI Mentor'}: {h['content'][:500]}"
-            for h in history[-4:]
+            for h in history[-6:]
         ]
         history_block = "[LỊCH SỬ HỘI THOẠI GẦN ĐÂY]:\n" + "\n".join(recent_lines) + "\n\n"
 
-    course_info_block =  f"[THÔNG TIN TỔNG QUAN KHÓA HỌC]:\n{course_info}\n\n" if course_info else ""
+    course_info_block = f"[THÔNG TIN TỔNG QUAN KHÓA HỌC]:\n{course_info}\n\n" if course_info else ""
+    lesson_info_block = f"[BÀI HỌC HIỆN TẠI]:\n{lesson_info}\n\n" if lesson_info else ""
     chunks_block = (
         "[NGỮ CẢNH BÀI GIẢNG / TÀI LIỆU]:\n" + "\n\n".join(context_blocks) + "\n\n"
         if context_blocks else ""
@@ -188,6 +191,7 @@ def generate_rag_answer(
     user_prompt = (
         f"{history_block}"
         f"{course_info_block}"
+        f"{lesson_info_block}"
         f"{chunks_block}"
         f"[CÂU HỎI CỦA HỌC VIÊN]:\n{query}"
     )
@@ -200,9 +204,10 @@ def stream_rag_answer(
     context_chunks: List[Dict[str, Any]],
     history: Optional[List[Dict[str, str]]] = None,
     course_info: str = "",
+    lesson_info: str = "",
 ) -> Iterator[str]:
     """Sinh câu trả lời RAG qua stream tokens."""
-    if not context_chunks and not course_info:
+    if not context_chunks and not course_info and not lesson_info:
         if _GREETINGS_PATTERN.match(query.strip()):
             yield (
                 "Xin chào bạn! Mình là AI Mentor của khóa học. Mình luôn sẵn sàng giải đáp các câu hỏi "
@@ -230,11 +235,12 @@ def stream_rag_answer(
     if history:
         recent_lines = [
             f"{'Học viên' if h['role'] == 'user' else 'AI Mentor'}: {h['content'][:500]}"
-            for h in history[-4:]
+            for h in history[-6:]
         ]
         history_block = "[LỊCH SỬ HỘI THOẠI GẦN ĐÂY]:\n" + "\n".join(recent_lines) + "\n\n"
 
     course_info_block = f"[THÔNG TIN TỔNG QUAN KHÓA HỌC]:\n{course_info}\n\n" if course_info else ""
+    lesson_info_block = f"[BÀI HỌC HIỆN TẠI]:\n{lesson_info}\n\n" if lesson_info else ""
     chunks_block = (
         "[NGỮ CẢNH BÀI GIẢNG / TÀI LIỆU]:\n" + "\n\n".join(context_blocks) + "\n\n"
         if context_blocks else ""
@@ -243,6 +249,7 @@ def stream_rag_answer(
     user_prompt = (
         f"{history_block}"
         f"{course_info_block}"
+        f"{lesson_info_block}"
         f"{chunks_block}"
         f"[CÂU HỎI CỦA HỌC VIÊN]:\n{query}"
     )

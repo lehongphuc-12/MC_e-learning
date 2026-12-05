@@ -7,9 +7,9 @@ from app.rag.chunker import (
 )
 from app.rag.embeddings import generate_embeddings_batch
 from app.rag.qdrant_service import upsert_chunks
-from app.rag.retriever import retrieve_course_chunks
-from app.services.llm_service import generate_rag_answer, stream_rag_answer
-from app.models.schemas import ChatResponse, SourceItem, CourseContext
+from app.rag.retriever import retrieve_course_chunks, _is_conversational_smalltalk
+from app.services.llm_service import generate_rag_answer, stream_rag_answer, rewrite_query_with_history
+from app.models.schemas import ChatResponse, SourceItem, CourseContext, LessonContext
 
 logger = logging.getLogger("mentorchat.rag_service")
 
@@ -31,6 +31,22 @@ def _format_course_context(course_context: Optional[CourseContext]) -> str:
         lines.append(f"- Khóa học tiên quyết: {course_context.prerequisite_course_title}")
     if course_context.description:
         lines.append(f"- Mô tả khóa học: {course_context.description}")
+    return "\n".join(lines)
+
+
+def _format_lesson_context(lesson_context: Optional[LessonContext]) -> str:
+    if not lesson_context:
+        return ""
+    lines = []
+    if lesson_context.chapter_title:
+        lines.append(f"- Chương / Phần: {lesson_context.chapter_title}")
+    if lesson_context.lesson_title:
+        order_prefix = f"Bài {lesson_context.lesson_order}: " if lesson_context.lesson_order is not None else ""
+        lines.append(f"- Bài học đang xem: {order_prefix}{lesson_context.lesson_title}")
+    if lesson_context.lesson_type:
+        lines.append(f"- Loại bài học: {lesson_context.lesson_type}")
+    if lesson_context.description:
+        lines.append(f"- Mô tả bài học: {lesson_context.description}")
     return "\n".join(lines)
 
 class RAGService:
@@ -166,19 +182,25 @@ class RAGService:
         top_k: int = 4,
         provider: Optional[str] = None,
         course_context: Optional[CourseContext] = None,
+        history: Optional[List[Dict[str, str]]] = None,
+        lesson_context: Optional[LessonContext] = None,
     ) -> ChatResponse:
         """Truy xuất nội dung trong khóa và gọi LLM trả lời."""
         safe_top_k = max(1, min(12, top_k))
 
+        search_query = question
+        if history and not _is_conversational_smalltalk(question):
+            search_query = rewrite_query_with_history(question, history, provider=provider)
+
         logger.info(
-            "[RAGService/AnswerQuestion] course_id=%s lesson_id=%s top_k=%s (requested=%s) provider=%s — đang truy xuất chunks...",
-            course_id, lesson_id, safe_top_k, top_k, provider,
+            "[RAGService/AnswerQuestion] course_id=%s lesson_id=%s top_k=%s (requested=%s) provider=%s history_len=%d — đang truy xuất chunks...",
+            course_id, lesson_id, safe_top_k, top_k, provider, len(history) if history else 0,
         )
 
         try:
             chunks = retrieve_course_chunks(
                 course_id=course_id,
-                query=question,
+                query=search_query,
                 lesson_id=lesson_id,
                 top_k=safe_top_k
             )
@@ -202,11 +224,15 @@ class RAGService:
 
         try:
             course_info = _format_course_context(course_context)
+            lesson_info = _format_lesson_context(lesson_context)
             answer = generate_rag_answer(
-                query=question, 
-                context_chunks=chunks, 
-                provider=provider, 
-                course_info=course_info)
+                query=question,
+                context_chunks=chunks,
+                provider=provider,
+                course_info=course_info,
+                history=history,
+                lesson_info=lesson_info,
+            )
         except Exception as e:
             logger.error(
                 "[RAGService/AnswerQuestion] course_id=%s — LỖI gọi LLM để tạo câu trả lời: %s",
@@ -245,20 +271,26 @@ class RAGService:
         top_k: int = 4,
         provider: Optional[str] = None,
         course_context: Optional[CourseContext] = None,
+        history: Optional[List[Dict[str, str]]] = None,
+        lesson_context: Optional[LessonContext] = None,
     ):
         """
         Truy xuất ngữ cảnh RAG và trả về (sources, token_stream) phục vụ Server-Sent Events.
         """
         safe_top_k = max(1, min(12, top_k))
 
+        search_query = question
+        if history and not _is_conversational_smalltalk(question):
+            search_query = rewrite_query_with_history(question, history, provider=provider)
+
         logger.info(
-            "[RAGService/AnswerQuestionStream] course_id=%s lesson_id=%s top_k=%s provider=%s — đang truy xuất chunks...",
-            course_id, lesson_id, safe_top_k, provider,
+            "[RAGService/AnswerQuestionStream] course_id=%s lesson_id=%s top_k=%s provider=%s history_len=%d — đang truy xuất chunks...",
+            course_id, lesson_id, safe_top_k, provider, len(history) if history else 0,
         )
 
         chunks = retrieve_course_chunks(
             course_id=course_id,
-            query=question,
+            query=search_query,
             lesson_id=lesson_id,
             top_k=safe_top_k
         )
@@ -281,9 +313,13 @@ class RAGService:
             course_id, len(sources),
         )
         course_info = _format_course_context(course_context)
+        lesson_info = _format_lesson_context(lesson_context)
         token_stream = stream_rag_answer(
-            query=question, 
-            context_chunks=chunks, 
+            query=question,
+            context_chunks=chunks,
             provider=provider,
-            course_info=course_info,)
+            course_info=course_info,
+            history=history,
+            lesson_info=lesson_info,
+        )
         return sources, token_stream
