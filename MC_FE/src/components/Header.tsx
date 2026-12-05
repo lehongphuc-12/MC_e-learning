@@ -244,7 +244,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
 
                 {/* AI VOICE COACH */}
-                <button
+                {/* <button
                   id="nav-ai-coach-btn"
                   type="button"
                   onClick={() => onNavigate('ai-voice-coach')}
@@ -266,7 +266,7 @@ export const Header: React.FC<HeaderProps> = ({
                         : 'w-0 group-hover:w-5'
                     }`}
                   />
-                </button>
+                </button> */}
 
                 {/* FORUM */}
                 <button
