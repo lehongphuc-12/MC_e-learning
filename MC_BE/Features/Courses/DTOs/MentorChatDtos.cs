@@ -3,6 +3,15 @@ using System.Text.Json.Serialization;
 
 namespace MC_BE.Features.Courses.DTOs;
 
+public class ChatHistoryItemDto
+{
+    [JsonPropertyName("role")]
+    public string Role { get; set; } = string.Empty;
+
+    [JsonPropertyName("content")]
+    public string Content { get; set; } = string.Empty;
+}
+
 public class MentorChatRequestDto
 {
     [Required(ErrorMessage = "Nội dung câu hỏi không được để trống.")]
@@ -12,9 +21,15 @@ public class MentorChatRequestDto
     [JsonPropertyName("lesson_id")]
     public int? LessonId { get; set; }
 
+    [JsonPropertyName("active_lesson_id")]
+    public int? ActiveLessonId { get; set; }
+
     [Range(1, 12, ErrorMessage = "top_k phải nằm trong khoảng từ 1 đến 12.")]
     [JsonPropertyName("top_k")]
     public int TopK { get; set; } = 4;
+
+    [JsonPropertyName("history")]
+    public List<ChatHistoryItemDto>? History { get; set; }
 }
 
 public class PythonChatRequest
@@ -32,8 +47,14 @@ public class PythonChatRequest
     [JsonPropertyName("top_k")]
     public int TopK { get; set; } = 4;
 
+    [JsonPropertyName("history")]
+    public List<ChatHistoryItemDto>? History { get; set; }
+
     [JsonPropertyName("course_context")]
     public CourseContextDto? CourseContext { get; set; }
+
+    [JsonPropertyName("lesson_context")]
+    public LessonContextDto? LessonContext { get; set; }
 }
 
 public class MentorSourceItemDto
@@ -156,6 +177,27 @@ public class CourseContextDto
 
     [JsonPropertyName("prerequisite_course_title")]
     public string? PrerequisiteCourseTitle { get; set; }
+}
+
+public class LessonContextDto
+{
+    [JsonPropertyName("lesson_id")]
+    public int? LessonId { get; set; }
+
+    [JsonPropertyName("lesson_title")]
+    public string? LessonTitle { get; set; }
+
+    [JsonPropertyName("chapter_title")]
+    public string? ChapterTitle { get; set; }
+
+    [JsonPropertyName("lesson_order")]
+    public int? LessonOrder { get; set; }
+
+    [JsonPropertyName("lesson_type")]
+    public string? LessonType { get; set; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
 }
 
 

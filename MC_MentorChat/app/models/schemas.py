@@ -11,6 +11,21 @@ class CourseContext(BaseModel):
     skill_tags: Optional[str] = None
     prerequisite_course_title: Optional[str] = None
 
+
+class LessonContext(BaseModel):
+    lesson_id: Optional[int] = None
+    lesson_title: Optional[str] = None
+    chapter_title: Optional[str] = None
+    lesson_order: Optional[int] = None
+    lesson_type: Optional[str] = None
+    description: Optional[str] = None
+
+
+class ChatMessageItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
 # --- Dành cho Endpoint Hỏi Đáp (Chat) ---
 class ChatRequest(BaseModel):
     course_id: int = Field(..., description="ID khóa học hiện tại (bắt buộc để cô lập RAG)")
@@ -21,7 +36,12 @@ class ChatRequest(BaseModel):
         default=None,
         description="Ghi đè LLM provider cho request này. None → dùng LLM_PROVIDER trong .env"
     )
+    history: Optional[List[ChatMessageItem]] = Field(
+        default=None,
+        description="Lịch sử hội thoại gần đây để hiểu câu hỏi nối tiếp"
+    )
     course_context: Optional[CourseContext] = None
+    lesson_context: Optional[LessonContext] = None
 
 
 class SourceItem(BaseModel):

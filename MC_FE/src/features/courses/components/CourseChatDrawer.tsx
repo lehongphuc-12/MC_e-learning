@@ -233,12 +233,24 @@ export const CourseChatDrawer: React.FC<CourseChatDrawerProps> = ({
       sources: []
     };
 
+    const recentHistory = messages
+      .filter((m) => m.id !== 'welcome-msg' && m.content.trim().length > 0)
+      .slice(-6)
+      .map((m) => ({
+        role: m.role,
+        content: m.content
+      }));
+
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
     setInputValue('');
     setIsTyping(true);
 
     const cId = Number(courseId);
     const targetLessonId = searchInCurrentLessonOnly && activeLesson?.lessonId ? activeLesson.lessonId : undefined;
+    const chatOptions = {
+      history: recentHistory,
+      activeLessonId: activeLesson?.lessonId
+    };
 
     try {
       // 1. Thử gọi SSE Streaming để học viên thấy chữ chạy mượt mà ngay lập tức
@@ -270,11 +282,11 @@ export const CourseChatDrawer: React.FC<CourseChatDrawerProps> = ({
             )
           );
         }
-      });
+      }, chatOptions);
     } catch (streamErr: any) {
       console.warn('Lỗi khi streaming, tự động chuyển về REST thông thường:', streamErr);
       try {
-        const res = await mentorChatApi.askMentor(cId, text, targetLessonId);
+        const res = await mentorChatApi.askMentor(cId, text, targetLessonId, 4, chatOptions);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId
