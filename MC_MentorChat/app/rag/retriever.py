@@ -37,41 +37,14 @@ def _is_conversational_smalltalk(text: str) -> bool:
     return len(tokens) <= 3 and all(tok in _VI_STOPWORDS for tok in tokens)
 
 
-def retrieve_course_chunks(
-    course_id: int, 
-    query: str, 
-    lesson_id: Optional[int] = None, 
-    top_k: int = 4
+def _execute_hybrid_search(
+    course_id: int,
+    query: str,
+    query_vector: List[float],
+    lesson_id: Optional[int],
+    safe_top_k: int,
 ) -> List[Dict[str, Any]]:
-    """
-    Hybrid Search (Dense Vector + Full-Text Keyword Match + RRF Fusion) kết hợp Score Threshold.
-    
-    1. Dense Search: Truy vấn tương đồng ngữ nghĩa bằng embedding câu hỏi, áp dụng
-       score_threshold = settings.MIN_RELEVANCE_SCORE (0.48) để loại bỏ nhiễu.
-    2. Keyword Search: Dùng Qdrant Full-Text MatchText trên trường 'content' để bắt chính xác
-       thuật ngữ chuyên ngành MC ("cột hơi", "khẩu hình miệng", "prompter", "cue card") và
-       số bài/chương ("Bài 1", "Chương 2").
-    3. RRF (Reciprocal Rank Fusion): Kết hợp xếp hạng đa chiều với hằng số K=60.
-    4. Guardrail: Nếu câu hỏi ngoài lề hoặc không chunk nào vượt ngưỡng, trả về [] (không trích dẫn giả).
-    """
-    safe_top_k = max(1, min(12, top_k))
-
-    logger.info(
-        "[Retriever/Hybrid] course_id=%s lesson_id=%s top_k=%d (threshold=%.2f) — Bắt đầu tìm kiếm: '%.100s'",
-        course_id, lesson_id, safe_top_k, settings.MIN_RELEVANCE_SCORE, query,
-    )
-
-    # 1. Tạo Query Vector (task_type=RETRIEVAL_QUERY)
-    try:
-        query_vector = generate_embedding(query, task_type="RETRIEVAL_QUERY")
-    except Exception as e:
-        logger.error(
-            "[Retriever] course_id=%s — LỖI tạo query embedding: %s",
-            course_id, e, exc_info=True,
-        )
-        raise RuntimeError(f"Không thể tạo embedding cho câu hỏi: {e}") from e
-
-    # 2. Xây dựng bộ lọc bắt buộc theo course_id (và lesson_id nếu có)
+    """Thực thi Hybrid Search (Dense + Keyword + RRF) với phạm vi course_id và lesson_id (nếu có)."""
     must_conditions = [
         FieldCondition(
             key="course_id",
@@ -89,7 +62,7 @@ def retrieve_course_chunks(
 
     dense_filter = Filter(must=must_conditions)
 
-    # 3. Dense Vector Search với score_threshold
+    # Dense Vector Search với score_threshold
     dense_hits = []
     try:
         if hasattr(qdrant_client, "query_points"):
@@ -110,13 +83,13 @@ def retrieve_course_chunks(
                 score_threshold=settings.MIN_RELEVANCE_SCORE,
             )
         logger.info(
-            "[Retriever/Dense] course_id=%s — Tìm thấy %d điểm vượt ngưỡng score_threshold=%.2f",
-            course_id, len(dense_hits), settings.MIN_RELEVANCE_SCORE,
+            "[Retriever/Dense] course_id=%s lesson_id=%s — Tìm thấy %d điểm vượt ngưỡng score_threshold=%.2f",
+            course_id, lesson_id, len(dense_hits), settings.MIN_RELEVANCE_SCORE,
         )
     except Exception as e:
         logger.warning("[Retriever/Dense] course_id=%s — Cảnh báo khi tìm kiếm dense: %s", course_id, e)
 
-    # 4. Sparse / Full-Text Keyword Search (nếu không phải câu hỏi xã giao)
+    # Sparse / Full-Text Keyword Search (nếu không phải câu hỏi xã giao)
     kw_hits = []
     clean_kw = _clean_for_keyword(query)
     is_smalltalk = _is_conversational_smalltalk(query)
@@ -139,21 +112,16 @@ def retrieve_course_chunks(
             )
             kw_hits = scroll_res or []
             logger.info(
-                "[Retriever/Keyword] course_id=%s — Tìm thấy %d điểm khớp từ khóa '%s'",
-                course_id, len(kw_hits), clean_kw,
+                "[Retriever/Keyword] course_id=%s lesson_id=%s — Tìm thấy %d điểm khớp từ khóa '%s'",
+                course_id, lesson_id, len(kw_hits), clean_kw,
             )
         except Exception as e:
             logger.debug("[Retriever/Keyword] Không thực hiện được full-text search: %s", e)
 
-    # 5. Guardrail: Nếu không có kết quả từ cả Dense lẫn Keyword (hoặc là câu chào hỏi đơn thuần)
     if not dense_hits and not kw_hits:
-        logger.info(
-            "[Retriever/Guardrail] course_id=%s — Không có chunk liên quan (dense=0, kw=0, smalltalk=%s). Trả về [].",
-            course_id, is_smalltalk,
-        )
         return []
 
-    # 6. Reciprocal Rank Fusion (RRF) để kết hợp Dense & Keyword
+    # Reciprocal Rank Fusion (RRF) để kết hợp Dense & Keyword
     RRF_K = 60.0
     rrf_scores: Dict[str, float] = {}
     point_payloads: Dict[str, Dict[str, Any]] = {}
@@ -187,6 +155,66 @@ def retrieve_course_chunks(
             "page_number": payload.get("page_number"),
             "score": display_score
         })
+
+    return results
+
+
+def retrieve_course_chunks(
+    course_id: int, 
+    query: str, 
+    lesson_id: Optional[int] = None, 
+    top_k: int = 4
+) -> List[Dict[str, Any]]:
+    """
+    Hybrid Search (Dense Vector + Full-Text Keyword Match + RRF Fusion) kết hợp Score Threshold.
+    Nếu lọc theo lesson_id không có kết quả đạt ngưỡng, tự động fallback tìm trên toàn khóa học.
+    """
+    safe_top_k = max(1, min(12, top_k))
+
+    logger.info(
+        "[Retriever/Hybrid] course_id=%s lesson_id=%s top_k=%d (threshold=%.2f) — Bắt đầu tìm kiếm: '%.100s'",
+        course_id, lesson_id, safe_top_k, settings.MIN_RELEVANCE_SCORE, query,
+    )
+
+    # 1. Tạo Query Vector (task_type=RETRIEVAL_QUERY)
+    try:
+        query_vector = generate_embedding(query, task_type="RETRIEVAL_QUERY")
+    except Exception as e:
+        logger.error(
+            "[Retriever] course_id=%s — LỖI tạo query embedding: %s",
+            course_id, e, exc_info=True,
+        )
+        raise RuntimeError(f"Không thể tạo embedding cho câu hỏi: {e}") from e
+
+    # 2. Tìm kiếm theo phạm vi chỉ định (course_id + lesson_id nếu có)
+    results = _execute_hybrid_search(
+        course_id=course_id,
+        query=query,
+        query_vector=query_vector,
+        lesson_id=lesson_id,
+        safe_top_k=safe_top_k,
+    )
+
+    # 3. Fallback: nếu đang lọc theo lesson_id mà không có kết quả đạt ngưỡng → mở rộng tìm toàn khóa
+    if not results and lesson_id is not None and not _is_conversational_smalltalk(query):
+        logger.info(
+            "[Retriever/Fallback] course_id=%s lesson_id=%s — Không tìm thấy chunk phù hợp trong bài học, mở rộng tìm toàn khóa...",
+            course_id, lesson_id,
+        )
+        results = _execute_hybrid_search(
+            course_id=course_id,
+            query=query,
+            query_vector=query_vector,
+            lesson_id=None,
+            safe_top_k=safe_top_k,
+        )
+
+    if not results:
+        logger.info(
+            "[Retriever/Guardrail] course_id=%s — Không có chunk liên quan. Trả về [].",
+            course_id,
+        )
+        return []
 
     logger.info(
         "[Retriever/Hybrid] course_id=%s — Trả về %d chunks sau RRF, top score: %s",

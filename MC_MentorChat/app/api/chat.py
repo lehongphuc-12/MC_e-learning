@@ -63,6 +63,10 @@ async def chat_in_course(
         raise HTTPException(status_code=422, detail="Câu hỏi không được để trống.")
 
     try:
+        history_dicts = (
+            [{"role": m.role, "content": m.content} for m in req.history]
+            if req.history else None
+        )
         # run_in_threadpool: đẩy toàn bộ pipeline RAG (Qdrant query + LLM call)
         # sang thread pool — event loop không bị block, các request khác xử lý song song
         result = await run_in_threadpool(
@@ -73,6 +77,8 @@ async def chat_in_course(
             req.top_k,
             req.provider,
             req.course_context,
+            history_dicts,
+            req.lesson_context,
         )
         logger.info(
             "[Chat] course_id=%s — trả lời thành công, %d nguồn được trích dẫn.",
@@ -111,6 +117,10 @@ async def chat_in_course_stream(
 
     async def event_generator():
         try:
+            history_dicts = (
+                [{"role": m.role, "content": m.content} for m in req.history]
+                if req.history else None
+            )
             sources, token_stream = await run_in_threadpool(
                 RAGService.answer_question_stream,
                 req.course_id,
@@ -119,6 +129,8 @@ async def chat_in_course_stream(
                 req.top_k,
                 req.provider,
                 req.course_context,
+                history_dicts,
+                req.lesson_context,
             )
             # 1. Phát event 'sources' chứa danh sách tài liệu/bài giảng dẫn chứng
             sources_data = [s.model_dump() for s in sources]
