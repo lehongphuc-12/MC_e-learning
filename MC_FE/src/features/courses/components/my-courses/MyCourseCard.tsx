@@ -106,7 +106,7 @@ export const MyCourseCard: React.FC<MyCourseCardProps> = ({
           {!hasCourseAccess ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500 text-white shadow-md">
               <Lock className="w-3.5 h-3.5" />
-              Hết hạn
+              {item.isExpired ? 'Hết hạn' : 'Đã khóa'}
             </span>
           ) : isItemCompleted ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500 text-white shadow-md">
@@ -196,7 +196,7 @@ export const MyCourseCard: React.FC<MyCourseCardProps> = ({
               {!hasCourseAccess
                 ? item.isExpired
                   ? `Quyền học đã hết hạn ${expiresAt.toLocaleDateString('vi-VN')}`
-                  : 'Quyền quà tặng không còn hiệu lực'
+                  : 'Quyền truy cập quà tặng hiện không hoạt động'
                 : `${daysUntilExpiry! <= 0 ? 'Còn dưới 1 ngày' : `Còn ${daysUntilExpiry} ngày`} · hết hạn ${expiresAt.toLocaleDateString('vi-VN')}`}
             </p>
           ) : (

@@ -68,21 +68,28 @@ public sealed class CourseGiftAccessService : ICourseGiftAccessService
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         var policy = await _db.CourseGiftPolicies.OrderBy(x => x.PolicyId).FirstOrDefaultAsync(cancellationToken);
 
-        if (request.GiftCourseId.HasValue)
+        // Clearing the configured gift course removes only the policy. Grants already
+        // issued to learners are stored separately and must remain intact.
+        if (!request.GiftCourseId.HasValue)
         {
-            var target = await _db.Courses.FirstOrDefaultAsync(c => c.CourseId == request.GiftCourseId.Value, cancellationToken);
-            if (target is null)
-                throw new KeyNotFoundException("Không tìm thấy khóa học được chọn làm khóa AI tặng kèm.");
-            if (request.IsActive && (target.Status != CourseStatus.PUBLISHED || target.IsFree || target.Price <= 0))
-                throw new InvalidOperationException("Khóa AI phải được Admin xuất bản và có giá bán lớn hơn 0 để vừa bán riêng vừa tặng kèm.");
+            if (policy is not null)
+            {
+                _db.CourseGiftPolicies.Remove(policy);
+                await _db.SaveChangesAsync(cancellationToken);
+            }
 
-            policy ??= new CourseGiftPolicy { PolicyId = 1, GiftCourseId = target.CourseId };
-            policy.GiftCourseId = target.CourseId;
-        }
-        else if (policy is null)
-        {
+            await transaction.CommitAsync(cancellationToken);
             return new CourseGiftPolicyDto { IsActive = false };
         }
+
+        var target = await _db.Courses.FirstOrDefaultAsync(c => c.CourseId == request.GiftCourseId.Value, cancellationToken);
+        if (target is null)
+            throw new KeyNotFoundException("Không tìm thấy khóa học được chọn làm khóa AI tặng kèm.");
+        if (request.IsActive && (target.Status != CourseStatus.PUBLISHED || target.IsFree || target.Price <= 0))
+            throw new InvalidOperationException("Khóa AI phải được Admin xuất bản và có giá bán lớn hơn 0 để vừa bán riêng vừa tặng kèm.");
+
+        policy ??= new CourseGiftPolicy { PolicyId = 1, GiftCourseId = target.CourseId };
+        policy.GiftCourseId = target.CourseId;
 
         policy!.IsActive = request.IsActive;
         policy.UpdatedByAdminId = adminId;
@@ -142,7 +149,6 @@ public sealed class CourseGiftAccessService : ICourseGiftAccessService
         var policy = await _db.CourseGiftPolicies.AsNoTracking()
             .OrderBy(x => x.PolicyId)
             .FirstOrDefaultAsync(cancellationToken);
-        if (policy is null) return;
 
         foreach (var item in paymentItems)
         {
@@ -151,37 +157,65 @@ public sealed class CourseGiftAccessService : ICourseGiftAccessService
             // The payment item is the purchase-time snapshot; current course pricing may have changed after checkout.
             if (!paidCourseExists || item.Amount <= 0) continue;
 
-            var isDirectGiftCoursePurchase = item.CourseId == policy.GiftCourseId;
-            if (!isDirectGiftCoursePurchase && !policy.IsActive) continue;
-            var targetCourseId = isDirectGiftCoursePurchase ? item.CourseId : policy.GiftCourseId;
-            var sourceType = isDirectGiftCoursePurchase ? DirectPurchaseSource : GiftSource;
-
-            var exists = await _db.CourseAccessGrants.AnyAsync(g =>
-                g.SourcePaymentItemId == item.PaymentItemId &&
-                g.CourseId == targetCourseId &&
-                g.SourceType == sourceType, cancellationToken);
-            if (exists) continue;
-
             var sourceEnrollment = item.Enrollment ?? await _db.Enrollments
                 .FirstOrDefaultAsync(e => e.EnrollmentId == item.EnrollmentId, cancellationToken);
             if (sourceEnrollment is null) continue;
 
-            _db.CourseAccessGrants.Add(new CourseAccessGrant
-            {
-                LearnerId = sourceEnrollment.LearnerId,
-                CourseId = targetCourseId,
-                SourceType = sourceType,
-                SourcePaymentItemId = item.PaymentItemId,
-                SourceEnrollmentId = sourceEnrollment.EnrollmentId,
-                Status = Active,
-                GrantedAt = grantedAt,
-                ExpiresAt = sourceEnrollment.ExpiresAt
-            });
+            var isConfiguredGiftCoursePurchase = policy?.GiftCourseId == item.CourseId;
+            // Once a course has used grant-based access, it remains grant-managed so
+            // historical gift grants can be preserved. A later direct purchase must
+            // therefore create its own grant even after the admin removes the policy.
+            var hasGrantManagedHistory = await _db.CourseAccessGrants.AnyAsync(
+                g => g.CourseId == item.CourseId, cancellationToken);
+            var isDirectPurchaseOfManagedCourse = isConfiguredGiftCoursePurchase || hasGrantManagedHistory;
+            var shouldGrantGiftCourse = policy?.IsActive == true && !isConfiguredGiftCoursePurchase;
 
-            if (!isDirectGiftCoursePurchase)
+            if (isDirectPurchaseOfManagedCourse)
             {
+                var grantExists = await _db.CourseAccessGrants.AnyAsync(g =>
+                    g.SourcePaymentItemId == item.PaymentItemId &&
+                    g.CourseId == item.CourseId &&
+                    g.SourceType == DirectPurchaseSource, cancellationToken);
+                if (!grantExists)
+                {
+                    _db.CourseAccessGrants.Add(new CourseAccessGrant
+                    {
+                        LearnerId = sourceEnrollment.LearnerId,
+                        CourseId = item.CourseId,
+                        SourceType = DirectPurchaseSource,
+                        SourcePaymentItemId = item.PaymentItemId,
+                        SourceEnrollmentId = sourceEnrollment.EnrollmentId,
+                        Status = Active,
+                        GrantedAt = grantedAt,
+                        ExpiresAt = sourceEnrollment.ExpiresAt
+                    });
+                }
+            }
+
+            if (shouldGrantGiftCourse)
+            {
+                var giftCourseId = policy!.GiftCourseId;
+                var giftGrantExists = await _db.CourseAccessGrants.AnyAsync(g =>
+                    g.SourcePaymentItemId == item.PaymentItemId &&
+                    g.CourseId == giftCourseId &&
+                    g.SourceType == GiftSource, cancellationToken);
+                if (!giftGrantExists)
+                {
+                    _db.CourseAccessGrants.Add(new CourseAccessGrant
+                    {
+                        LearnerId = sourceEnrollment.LearnerId,
+                        CourseId = giftCourseId,
+                        SourceType = GiftSource,
+                        SourcePaymentItemId = item.PaymentItemId,
+                        SourceEnrollmentId = sourceEnrollment.EnrollmentId,
+                        Status = Active,
+                        GrantedAt = grantedAt,
+                        ExpiresAt = sourceEnrollment.ExpiresAt
+                    });
+                }
+
                 var giftedCourseTitle = await _db.Courses.AsNoTracking()
-                    .Where(c => c.CourseId == targetCourseId)
+                    .Where(c => c.CourseId == giftCourseId)
                     .Select(c => c.Title)
                     .FirstOrDefaultAsync(cancellationToken) ?? "khóa học AI";
                 _db.Notifications.Add(new Notification
@@ -201,11 +235,12 @@ public sealed class CourseGiftAccessService : ICourseGiftAccessService
                 x.SourcePaymentItemId == item.PaymentItemId, cancellationToken);
             if (!entitlementExists)
             {
+                var hasGiftEntitlement = shouldGrantGiftCourse;
                 _db.VoiceAiEntitlements.Add(new VoiceAiEntitlement
                 {
                     LearnerId = sourceEnrollment.LearnerId,
-                    SourceType = isDirectGiftCoursePurchase ? "AI_PURCHASE" : "MC_GIFT",
-                    SourceCourseId = isDirectGiftCoursePurchase ? item.CourseId : sourceEnrollment.CourseId,
+                    SourceType = hasGiftEntitlement ? "MC_GIFT" : "AI_PURCHASE",
+                    SourceCourseId = item.CourseId,
                     SourceEnrollmentId = sourceEnrollment.EnrollmentId,
                     SourcePaymentItemId = item.PaymentItemId,
                     GrantedAt = grantedAt,
@@ -214,8 +249,8 @@ public sealed class CourseGiftAccessService : ICourseGiftAccessService
                 });
             }
 
-            if (!isDirectGiftCoursePurchase)
-                await EnsureLearningEnrollmentAsync(sourceEnrollment.LearnerId, targetCourseId, sourceEnrollment.ExpiresAt, grantedAt, cancellationToken);
+            if (shouldGrantGiftCourse)
+                await EnsureLearningEnrollmentAsync(sourceEnrollment.LearnerId, policy!.GiftCourseId, sourceEnrollment.ExpiresAt, grantedAt, cancellationToken);
         }
     }
 

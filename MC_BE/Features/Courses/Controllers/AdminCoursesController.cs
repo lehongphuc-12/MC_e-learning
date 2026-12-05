@@ -54,7 +54,11 @@ public class AdminCoursesController : ControllerBase
         try
         {
             var policy = await _courseGiftAccessService.UpdatePolicyAsync(request, adminId.Value, cancellationToken);
-            await _activityLogger.RecordAsync(adminId.Value, "GIFT_POLICY_UPDATED", "COURSE_GIFT_POLICY", null, "Cập nhật chính sách khóa học tặng.", HttpContext.TraceIdentifier);
+            var action = request.GiftCourseId.HasValue ? "GIFT_POLICY_UPDATED" : "GIFT_POLICY_REMOVED";
+            var description = request.GiftCourseId.HasValue
+                ? "Cập nhật chính sách khóa học tặng."
+                : "Gỡ khóa học khỏi chính sách tặng; quyền đã cấp được giữ nguyên.";
+            await _activityLogger.RecordAsync(adminId.Value, action, "COURSE_GIFT_POLICY", null, description, HttpContext.TraceIdentifier);
             return Ok(ApiResponse<CourseGiftPolicyDto>.SuccessResponse(policy, "Đã cập nhật chính sách tặng khóa AI."));
         }
         catch (KeyNotFoundException ex)
