@@ -115,6 +115,23 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
     }
   };
 
+  const handleRemoveGiftCourse = async () => {
+    if (!giftPolicy.giftCourseId) return;
+    if (!window.confirm('Gỡ khóa học khỏi chính sách quà tặng? Quyền đã cấp cho học viên hiện tại vẫn được giữ.')) return;
+
+    setGiftSaving(true);
+    setGiftMessage(null);
+    try {
+      const saved = await adminApi.updateCourseGiftPolicy({ giftCourseId: null, isActive: false });
+      setGiftPolicy(saved);
+      setGiftMessage('Đã gỡ khóa khỏi chính sách tặng. Quyền đã cấp cho học viên hiện tại vẫn được giữ đến khi hết hạn hoặc bị thu hồi theo chính sách.');
+    } catch (error) {
+      setGiftMessage(error instanceof Error ? error.message : 'Không thể gỡ khóa khỏi chính sách tặng.');
+    } finally {
+      setGiftSaving(false);
+    }
+  };
+
   const handleRefreshClick = async () => {
     if (!onRefresh) return;
     setIsRefreshing(true);
@@ -421,6 +438,9 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
             <p className="text-xs leading-relaxed text-[var(--admin-text-secondary)]">
               Chọn một khóa AI đã xuất bản và đang bán. Khi học viên thanh toán thành công một khóa trả phí khác, hệ thống sẽ tự động cấp quyền vào khóa AI này; quyền tặng gắn với khóa đã mua và được thu hồi khi chứng chỉ khóa đó được cấp.
             </p>
+            <p className="text-xs leading-relaxed text-[var(--admin-text-secondary)]">
+              Gỡ khóa tại đây chỉ dừng việc cấp quà cho giao dịch mới; quyền đã cấp cho học viên hiện tại vẫn được giữ.
+            </p>
           </div>
 
           {giftLoading ? (
@@ -475,6 +495,45 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
                 </label>
               </div>
 
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <Gift className="h-4 w-4 text-amber-600" />
+                    <span>Khóa đang được cấu hình làm quà</span>
+                  </div>
+                  {giftPolicy.giftCourseId && (
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      giftPolicy.isActive
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}>
+                      {giftPolicy.isActive ? <CheckCircle className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+                      {giftPolicy.isActive ? 'Đang cấp quà' : 'Đang tạm dừng'}
+                    </span>
+                  )}
+                </div>
+                {giftPolicy.giftCourseId ? (
+                  <div className="mt-3 rounded-xl border border-amber-100 bg-white px-4 py-3">
+                    <p className="font-semibold text-slate-900">
+                      {giftCandidates.find((course) => course.courseId === giftPolicy.giftCourseId)?.title ??
+                        giftPolicy.giftCourseTitle ?? `Khóa học #${giftPolicy.giftCourseId}`}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {(() => {
+                        const selected = giftCandidates.find((course) => course.courseId === giftPolicy.giftCourseId);
+                        return selected
+                          ? `${selected.price.toLocaleString('vi-VN')} VNĐ · Giảng viên: ${selected.instructorName}`
+                          : 'Khóa hiện không nằm trong danh sách khóa đủ điều kiện mới; cấu hình quà hiện tại vẫn được giữ.';
+                      })()}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-600">
+                    Chưa có khóa nào được cấu hình làm quà tặng.
+                  </p>
+                )}
+              </div>
+
               {giftMessage && (
                 <p
                   role="status"
@@ -485,7 +544,17 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({
                 </p>
               )}
 
-              <div className="flex justify-end pt-2">
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                {giftPolicy.giftCourseId && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveGiftCourse()}
+                    disabled={giftSaving}
+                    className="px-4 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 disabled:opacity-50 text-rose-700 font-semibold text-sm transition-colors cursor-pointer"
+                  >
+                    Gỡ khóa quà tặng
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void handleSaveGiftPolicy()}
