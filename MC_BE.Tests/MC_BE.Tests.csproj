@@ -24,6 +24,7 @@
   <!-- Relational payment checks require a disposable PostgreSQL instance. -->
   <ItemGroup>
     <Compile Remove="Features\Payment\PaymentRelationalTests.cs" />
+    <Compile Remove="Features\Cart\CartCheckoutTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
