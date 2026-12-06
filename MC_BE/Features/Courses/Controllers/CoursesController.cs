@@ -1,4 +1,5 @@
 using MC_BE.Core.DTOs;
+using MC_BE.Core.Enums;
 using MC_BE.Features.Admin.Services;
 using MC_BE.Features.Courses.DTOs;
 using MC_BE.Features.Courses.Services.Interfaces;
@@ -175,14 +176,28 @@ public class CoursesController : ControllerBase
 
     // -------------------------------------------------------------------------
     // GET /api/courses/{id}
-    // Returns a single course (accessible to authenticated users)
+    // Publicly returns published course details. Authenticated users retain
+    // the existing ability to inspect non-public courses.
     // -------------------------------------------------------------------------
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<CourseDto>>> GetCourse(int id)
     {
         var course = await _courseService.GetCourseByIdAsync(id);
-        if (course is null)
+        if (course is null ||
+            (User.Identity?.IsAuthenticated != true && course.Status != CourseStatus.PUBLISHED))
             return NotFound(ApiResponse<CourseDto>.FailureResponse($"Course with ID {id} not found."));
+
+        // Approval metadata is for instructor/admin workflows, not the public catalog.
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            course.SubmittedAt = null;
+            course.ApprovedAt = null;
+            course.ApprovedById = null;
+            course.ApprovedByName = null;
+            course.SubmissionNote = null;
+            course.RejectionReason = null;
+        }
 
         return Ok(ApiResponse<CourseDto>.SuccessResponse(course));
     }
