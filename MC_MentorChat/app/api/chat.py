@@ -3,7 +3,7 @@ import logging
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Header, Depends
 from fastapi.responses import StreamingResponse
-from starlette.concurrency import run_in_threadpool
+from starlette.concurrency import run_in_threadpool, iterate_in_threadpool
 from app.core.config import settings
 from app.models.schemas import (
     ChatRequest, 
@@ -136,8 +136,8 @@ async def chat_in_course_stream(
             sources_data = [s.model_dump() for s in sources]
             yield f"event: sources\ndata: {json.dumps({'sources': sources_data}, ensure_ascii=False)}\n\n"
 
-            # 2. Phát từng token văn bản qua event 'chunk'
-            for token in token_stream:
+            # 2. Phát từng token văn bản qua event 'chunk' (không block event loop)
+            async for token in iterate_in_threadpool(token_stream):
                 if token:
                     yield f"event: chunk\ndata: {json.dumps({'text': token}, ensure_ascii=False)}\n\n"
 
