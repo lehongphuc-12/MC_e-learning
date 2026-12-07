@@ -50,6 +50,7 @@ using MC_BE.Features.VoiceAssessment.Providers;
 using MC_BE.Features.VoiceAssessment.Providers.Interfaces;
 using Microsoft.Extensions.Options;
 using MC_BE.Features.VoiceJourney.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 var builder = WebApplication.CreateBuilder(args);
 
 // ============================================================
@@ -121,25 +122,39 @@ builder.Services.AddCors(options =>
 // ============================================================
 // RATE LIMITING — protect auth endpoints from brute-force / spam
 // ============================================================
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Tin cậy Nginx reverse proxy trong mạng nội bộ Docker
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddRateLimiter(rateLimiterOptions =>
 {
-    // Auth endpoints: 10 requests per IP per minute
-    rateLimiterOptions.AddFixedWindowLimiter("AuthPolicy", options =>
-    {
-        options.PermitLimit = 10;
-        options.Window = TimeSpan.FromMinutes(1);
-        options.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        options.QueueLimit = 0;
-    });
+    // Auth endpoints: 15 requests / IP / phút
+    rateLimiterOptions.AddPolicy("AuthPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
 
-    // General API: 200 requests per IP per minute
-    rateLimiterOptions.AddFixedWindowLimiter("GeneralPolicy", options =>
-    {
-        options.PermitLimit = 200;
-        options.Window = TimeSpan.FromMinutes(1);
-        options.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        options.QueueLimit = 5;
-    });
+    // General API: 200 requests / IP / phút
+    rateLimiterOptions.AddPolicy("GeneralPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 200,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 5
+            }));
 
     rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
@@ -561,6 +576,7 @@ using (var scope = app.Services.CreateScope())
 // ============================================================
 // HTTP PIPELINE
 // ============================================================
+app.UseForwardedHeaders();
 app.UseRouting();
 app.UseCors("AllowFrontend");
 app.UseRateLimiter();
