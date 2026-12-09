@@ -147,16 +147,13 @@ public class CourseRecommendationService : ICourseRecommendationService
 
     /// <summary>
     /// Truy vấn danh sách khóa học PUBLISHED chưa có trong danh sách đã đăng ký của học viên.
+    /// Chỉ chiếu (project) đúng các cột cần thiết và đếm số lượng ở phía DB để tránh Cartesian Explosion
+    /// và tránh tải cột Transcript nặng từ bảng lessons.
     /// </summary>
-    private async Task<List<Course>> GetUnownedPublishedCoursesAsync(HashSet<int> enrolledCourseIds)
+    private async Task<List<CandidateCourseProjection>> GetUnownedPublishedCoursesAsync(HashSet<int> enrolledCourseIds)
     {
         var query = _context.Courses
             .AsNoTracking()
-            .Include(c => c.Category)
-            .Include(c => c.Instructor)
-            .Include(c => c.Lessons)
-            .Include(c => c.Enrollments)
-            .Include(c => c.PrerequisiteCourse)
             .Where(c => c.Status == CourseStatus.PUBLISHED);
 
         if (enrolledCourseIds.Count > 0)
@@ -164,14 +161,36 @@ public class CourseRecommendationService : ICourseRecommendationService
             query = query.Where(c => !enrolledCourseIds.Contains(c.CourseId));
         }
 
-        return await query.ToListAsync();
+        return await query
+            .Select(c => new CandidateCourseProjection
+            {
+                CourseId = c.CourseId,
+                Title = c.Title,
+                Slug = c.Slug,
+                Description = c.Description,
+                ThumbnailUrl = c.ThumbnailUrl,
+                CategoryId = c.CategoryId,
+                CategoryName = c.Category != null ? c.Category.CategoryName : null,
+                InstructorId = c.InstructorId,
+                InstructorName = c.Instructor != null ? c.Instructor.FullName : null,
+                Level = c.Level,
+                Price = c.Price,
+                IsFree = c.IsFree,
+                SkillTags = c.SkillTags,
+                PrerequisiteCourseId = c.PrerequisiteCourseId,
+                PrerequisiteCourseTitle = c.PrerequisiteCourse != null ? c.PrerequisiteCourse.Title : null,
+                EnrollmentsCount = c.Enrollments.Count(),
+                LessonsCount = c.Lessons.Count(),
+                TotalDurationMinutes = c.Lessons.Sum(l => (int?)l.DurationMinutes) ?? 0
+            })
+            .ToListAsync();
     }
 
     /// <summary>
     /// Tính điểm phù hợp (TotalScore) và xếp hạng các khóa học chưa sở hữu.
     /// </summary>
     private async Task<List<CourseRecommendationDto>> ScoreAndRankCandidateCoursesAsync(
-        List<Course> candidateCourses,
+        List<CandidateCourseProjection> candidateCourses,
         List<SkillWeakness> weakSkills,
         HashSet<string> targetCategories,
         CourseLevel learnerLevel,
@@ -194,7 +213,7 @@ public class CourseRecommendationService : ICourseRecommendationService
             .ToDictionaryAsync(item => item.CourseId);
 
         int maxEnrollments = candidateCourses
-            .Select(c => c.Enrollments?.Count ?? 0)
+            .Select(c => c.EnrollmentsCount)
             .DefaultIfEmpty(1)
             .Max();
         if (maxEnrollments <= 0) maxEnrollments = 1;
@@ -243,7 +262,7 @@ public class CourseRecommendationService : ICourseRecommendationService
     }
 
     private CourseRecommendationDto ScoreCourse(
-        Course course,
+        CandidateCourseProjection course,
         List<SkillWeakness> weakSkills,
         HashSet<string> targetCategories,
         CourseLevel targetLevel,
@@ -303,15 +322,15 @@ public class CourseRecommendationService : ICourseRecommendationService
         double categoryPoint = 0.0;
         string? matchedCategoryName = null;
 
-        if (course.Category != null && !string.IsNullOrWhiteSpace(course.Category.CategoryName))
+        if (!string.IsNullOrWhiteSpace(course.CategoryName))
         {
             if (targetCategories.Any(tc =>
-                string.Equals(tc, course.Category.CategoryName, StringComparison.OrdinalIgnoreCase) ||
-                course.Category.CategoryName.Contains(tc, StringComparison.OrdinalIgnoreCase) ||
-                tc.Contains(course.Category.CategoryName, StringComparison.OrdinalIgnoreCase)))
+                string.Equals(tc, course.CategoryName, StringComparison.OrdinalIgnoreCase) ||
+                course.CategoryName.Contains(tc, StringComparison.OrdinalIgnoreCase) ||
+                tc.Contains(course.CategoryName, StringComparison.OrdinalIgnoreCase)))
             {
                 categoryPoint = 0.6;
-                matchedCategoryName = course.Category.CategoryName;
+                matchedCategoryName = course.CategoryName;
             }
         }
 
@@ -353,13 +372,13 @@ public class CourseRecommendationService : ICourseRecommendationService
         if (course.PrerequisiteCourseId.HasValue && completedCourseIds.Contains(course.PrerequisiteCourseId.Value))
         {
             nextStepScore = 1.0;
-            prerequisiteCourseTitle = course.PrerequisiteCourse?.Title ?? $"Khóa học #{course.PrerequisiteCourseId.Value}";
+            prerequisiteCourseTitle = course.PrerequisiteCourseTitle ?? $"Khóa học #{course.PrerequisiteCourseId.Value}";
         }
 
         // ---------------------------------------------------------------------
         // 4. PopularityScore (trọng số 0.10, thang 0.0 -> 1.0)
         // ---------------------------------------------------------------------
-        int enrollmentsCount = course.Enrollments?.Count ?? 0;
+        int enrollmentsCount = course.EnrollmentsCount;
         double normEnrollment = Math.Min(1.0, (double)enrollmentsCount / maxEnrollments);
 
         // Use actual learner ratings; keep unrated courses neutral in ranking.
@@ -399,9 +418,9 @@ public class CourseRecommendationService : ICourseRecommendationService
         {
             recommendationReason = $"Phù hợp với định hướng {matchedCategoryName} của bạn";
         }
-        else if (categoryAndLevelScore >= 0.6 && course.Category != null)
+        else if (categoryAndLevelScore >= 0.6 && !string.IsNullOrWhiteSpace(course.CategoryName))
         {
-            recommendationReason = $"Phù hợp với định hướng {course.Category.CategoryName} của bạn";
+            recommendationReason = $"Phù hợp với định hướng {course.CategoryName} của bạn";
         }
         else if (reviewCount > 0)
         {
@@ -413,7 +432,7 @@ public class CourseRecommendationService : ICourseRecommendationService
         }
 
         // Tính thời lượng hiển thị từ các bài học
-        string duration = FormatCourseDuration(course.Lessons);
+        string duration = FormatCourseDuration(course.LessonsCount, course.TotalDurationMinutes);
 
         // Tính giá gốc và phần trăm giảm giá hiển thị
         decimal price = course.Price;
@@ -427,9 +446,9 @@ public class CourseRecommendationService : ICourseRecommendationService
             Slug = course.Slug,
             Description = course.Description,
             ThumbnailUrl = course.ThumbnailUrl,
-            CategoryName = course.Category?.CategoryName,
+            CategoryName = course.CategoryName,
             CategoryId = course.CategoryId,
-            InstructorName = course.Instructor?.FullName ?? "Giảng viên MC Chuyên nghiệp",
+            InstructorName = course.InstructorName ?? "Giảng viên MC Chuyên nghiệp",
             InstructorId = course.InstructorId,
             Level = course.Level?.ToString(),
             Duration = duration,
@@ -441,7 +460,7 @@ public class CourseRecommendationService : ICourseRecommendationService
             IsFree = course.IsFree,
             SkillTags = course.SkillTags,
             PrerequisiteCourseId = course.PrerequisiteCourseId,
-            PrerequisiteCourseTitle = course.PrerequisiteCourse?.Title,
+            PrerequisiteCourseTitle = course.PrerequisiteCourseTitle,
 
             TotalScore = totalScore,
             SkillGapScore = Math.Round(skillGapScore, 2),
@@ -453,11 +472,10 @@ public class CourseRecommendationService : ICourseRecommendationService
         };
     }
 
-    private static string FormatCourseDuration(ICollection<Lesson>? lessons)
+    private static string FormatCourseDuration(int lessonsCount, int totalMinutes)
     {
-        if (lessons == null || lessons.Count == 0) return "Chưa cập nhật";
-        int totalMinutes = lessons.Sum(l => l.DurationMinutes);
-        if (totalMinutes <= 0) return $"{lessons.Count} bài học";
+        if (lessonsCount <= 0) return "Chưa cập nhật";
+        if (totalMinutes <= 0) return $"{lessonsCount} bài học";
 
         int hours = totalMinutes / 60;
         int minutes = totalMinutes % 60;
@@ -707,6 +725,28 @@ public class CourseRecommendationService : ICourseRecommendationService
     {
         if (string.IsNullOrWhiteSpace(tags)) return new();
         return tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    }
+
+    private sealed class CandidateCourseProjection
+    {
+        public int CourseId { get; init; }
+        public string Title { get; init; } = string.Empty;
+        public string? Slug { get; init; }
+        public string? Description { get; init; }
+        public string? ThumbnailUrl { get; init; }
+        public int? CategoryId { get; init; }
+        public string? CategoryName { get; init; }
+        public int InstructorId { get; init; }
+        public string? InstructorName { get; init; }
+        public CourseLevel? Level { get; init; }
+        public decimal Price { get; init; }
+        public bool IsFree { get; init; }
+        public string? SkillTags { get; init; }
+        public int? PrerequisiteCourseId { get; init; }
+        public string? PrerequisiteCourseTitle { get; init; }
+        public int EnrollmentsCount { get; init; }
+        public int LessonsCount { get; init; }
+        public int TotalDurationMinutes { get; init; }
     }
 
     private class SkillWeakness

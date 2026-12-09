@@ -21,7 +21,7 @@ public sealed class R2ObjectDeletionWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
         while (!stoppingToken.IsCancellationRequested)
         {
             try

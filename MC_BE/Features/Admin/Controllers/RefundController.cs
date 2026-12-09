@@ -330,7 +330,7 @@ public sealed class RefundWorker(IServiceScopeFactory scopes, ILogger<RefundWork
             } catch (Exception ex) {
                 logger.LogWarning(ex, "Refund scan unavailable");
             }
-            try { await Task.Delay(TimeSpan.FromSeconds(60), token); }
+            try { await Task.Delay(TimeSpan.FromMinutes(5), token); }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { break; }
         }
     }
