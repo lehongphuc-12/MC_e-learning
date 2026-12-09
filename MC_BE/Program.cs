@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.RateLimiting;
 using MC_BE.Core.Entities;
+using MC_BE.Features.Admin.Middleware;
 using MC_BE.Features.Admin.Services;
 using MC_BE.Features.Admin.Services.Interfaces;
 using MC_BE.Features.Forum.Services;
@@ -571,7 +572,32 @@ using (var scope = app.Services.CreateScope())
                 ""OrderIndex"" integer NOT NULL DEFAULT 0,
                 CONSTRAINT fk_rubric_criteria_script FOREIGN KEY (""ScriptId"") REFERENCES speaking_scripts(""ScriptID"") ON DELETE CASCADE
             );
+            CREATE TABLE IF NOT EXISTS daily_traffic_stats (
+                ""Id"" SERIAL PRIMARY KEY,
+                ""Date"" date NOT NULL UNIQUE,
+                ""VisitCount"" integer NOT NULL DEFAULT 0,
+                ""UniqueVisitors"" integer NOT NULL DEFAULT 0
+            );
         ");
+
+        if (!context.DailyTrafficStats.Any())
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var sampleVisits = new[] { 9, 11, 16, 15, 24, 31, 19 };
+            var sampleUniques = new[] { 7, 8, 12, 11, 18, 23, 14 };
+            var seedRows = new List<DailyTrafficStat>(7);
+            for (int i = 0; i < 7; i++)
+            {
+                seedRows.Add(new DailyTrafficStat
+                {
+                    Date = today.AddDays(-(6 - i)),
+                    VisitCount = sampleVisits[i],
+                    UniqueVisitors = sampleUniques[i]
+                });
+            }
+            context.DailyTrafficStats.AddRange(seedRows);
+            context.SaveChanges();
+        }
     }
     catch (Exception ex)
     {
@@ -589,6 +615,7 @@ app.UseRateLimiter();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<TrafficTrackingMiddleware>();
 
 // ============================================================
 // SIGNALR HUBS
