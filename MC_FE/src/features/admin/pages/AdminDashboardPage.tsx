@@ -3,6 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '../components/AdminLayout';
 import { AdminOverviewTab } from '../components/AdminOverviewTab';
+import { OverviewSkeleton } from '../components/overview/OverviewSkeleton';
+import {
+  addDays,
+  formatApiDate,
+  getIsoWeekStart,
+} from '../components/overview/WeekPickerPopover';
 import { AdminUsersTab } from '../components/AdminUsersTab';
 import { AdminCoursesTab } from '../components/AdminCoursesTab';
 import { AdminCategoriesTab } from '../components/AdminCategoriesTab';
@@ -79,6 +85,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [revenueLoading, setRevenueLoading] = useState(false);
   const [revenueError, setRevenueError] = useState<string | null>(null);
   const [loadedRevenueYear, setLoadedRevenueYear] = useState<number | null>(null);
+  const [trafficWeekStart, setTrafficWeekStart] = useState<Date>(() =>
+    getIsoWeekStart(new Date())
+  );
+  const [trafficLoading, setTrafficLoading] = useState(false);
+
+  const handleTrafficWeekChange = async (weekStart: Date) => {
+    setTrafficWeekStart(weekStart);
+    setTrafficLoading(true);
+    try {
+      const sunday = addDays(weekStart, 6);
+      const updatedStats = await adminApi.getDashboardStats(formatApiDate(sunday));
+      setStats(updatedStats);
+    } catch (err) {
+      console.error('Không tải được thống kê lượng truy cập theo tuần:', err);
+    } finally {
+      setTrafficLoading(false);
+    }
+  };
 
   const changeRevenueYear = async (year: number) => {
     if (year < 2000 || year > new Date().getFullYear() || year === revenueYear) return;
@@ -501,21 +525,25 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       pendingApprovalsCount={pendingApprovalsCount}
     >
       {tabLoading ? (
-        <div role="status" aria-live="polite" aria-label="Đang tải dữ liệu" className="space-y-6">
-          <div className="space-y-2">
-            <div className="h-7 w-56 rounded-lg bg-[var(--admin-bg-control)] animate-pulse" />
-            <div className="h-4 w-80 max-w-full rounded-lg bg-[var(--admin-bg-control)] animate-pulse" />
+        activeTab === 'overview' ? (
+          <OverviewSkeleton />
+        ) : (
+          <div role="status" aria-live="polite" aria-label="Đang tải dữ liệu" className="space-y-6">
+            <div className="space-y-2">
+              <div className="h-7 w-56 rounded-lg bg-[var(--admin-bg-control)] animate-pulse" />
+              <div className="h-4 w-80 max-w-full rounded-lg bg-[var(--admin-bg-control)] animate-pulse" />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-24 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] p-5 animate-pulse"
+                />
+              ))}
+            </div>
+            <div className="h-72 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] animate-pulse" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-24 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] p-5 animate-pulse"
-              />
-            ))}
-          </div>
-          <div className="h-72 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-bg-surface)] animate-pulse" />
-        </div>
+        )
       ) : (
         <div className="w-full min-w-0 max-w-full space-y-4 sm:space-y-6 [overflow-wrap:anywhere] max-md:space-y-3 max-md:[&>*]:min-w-0 max-md:[&>*]:max-w-full">
           {activeTab === 'overview' && stats && (
@@ -526,6 +554,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               revenueYear={revenueYear}
               revenueLoading={revenueLoading}
               onRevenueYearChange={changeRevenueYear}
+              trafficWeekStart={trafficWeekStart}
+              trafficLoading={trafficLoading}
+              onTrafficWeekChange={handleTrafficWeekChange}
               recentLogs={logs}
               onNavigateTab={(tab) => handleTabChange(tab)}
             />
