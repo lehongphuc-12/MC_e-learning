@@ -161,8 +161,8 @@ public class AdminStatsService : IAdminStatsService
                 recentEnrollmentDates.Count(dt => dt >= day && dt < nextDay));
         }
 
-        // Thống kê lượng truy cập nền tảng (theo tuần Thứ 2 -> Chủ Nhật & tổng toàn thời gian)
-        var todayDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        // Thống kê lượng truy cập nền tảng theo múi giờ Việt Nam (UTC+7)
+        var todayDate = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var daysSinceMonday = ((int)todayDate.DayOfWeek + 6) % 7;
         var currentWeekSunday = todayDate.AddDays(6 - daysSinceMonday);
         var trafficEnd = trafficEndDate ?? currentWeekSunday;

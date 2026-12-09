@@ -74,7 +74,7 @@ public class TrafficTrackingMiddleware
     {
         try
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
             var userId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
             var ip = context.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
                      ?? context.Connection.RemoteIpAddress?.ToString()
