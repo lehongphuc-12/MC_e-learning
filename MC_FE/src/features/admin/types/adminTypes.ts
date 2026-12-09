@@ -174,6 +174,37 @@ export interface AdminCategory {
   status: 'active' | 'inactive';
 }
 
+export interface CourseCategoryStat {
+  categoryId: number;
+  categoryName: string;
+  courseCount: number;
+}
+
+export interface TopCourseStat {
+  courseId: number;
+  title: string;
+  instructorName: string;
+  enrollmentCount: number;
+  revenue: number;
+}
+
+export interface KpiTrends {
+  revenue7Days: number[];
+  enrollments7Days: number[];
+}
+
+export interface DailyTrafficPoint {
+  date: string;
+  fullDate?: string;
+  visits: number;
+}
+
+export interface TrafficStats {
+  totalVisits: number;
+  todayVisits: number;
+  dailyTraffic: DailyTrafficPoint[];
+}
+
 export interface AdminStats {
   totalRevenue: number;
   revenueGrowth: number;
@@ -186,6 +217,10 @@ export interface AdminStats {
   pendingCourseApprovals: number;
   pendingPayoutsCount: number;
   pendingPayoutsAmount: number;
+  coursesByCategory: CourseCategoryStat[];
+  topCourses: TopCourseStat[];
+  kpiTrends: KpiTrends;
+  trafficStats: TrafficStats;
 }
 
 export interface RevenueDataPoint {
@@ -256,4 +291,15 @@ export const emptyAdminStats: AdminStats = {
   pendingCourseApprovals: 0,
   pendingPayoutsCount: 0,
   pendingPayoutsAmount: 0,
+  coursesByCategory: [],
+  topCourses: [],
+  kpiTrends: {
+    revenue7Days: [0, 0, 0, 0, 0, 0, 0],
+    enrollments7Days: [0, 0, 0, 0, 0, 0, 0],
+  },
+  trafficStats: {
+    totalVisits: 0,
+    todayVisits: 0,
+    dailyTraffic: [],
+  },
 };

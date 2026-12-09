@@ -293,3 +293,27 @@
 .admin-hub-root[data-admin-theme='light'] .rounded-xl.border {
   box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
 }
+
+/* Slim Custom Scrollbar for Admin Dashboard Bento Cards */
+.admin-slim-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.admin-slim-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.admin-slim-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-slim-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+
+.admin-slim-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.55);
+}
