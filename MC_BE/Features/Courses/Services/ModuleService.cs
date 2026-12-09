@@ -2,6 +2,7 @@ using MC_BE.Core.Entities;
 using MC_BE.Features.Courses.DTOs;
 using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Shared.Repositories.Interfaces;
+using MC_BE.Shared.Services;
 using MC_BE.Shared.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,7 @@ public class ModuleService : IModuleService
     private readonly IGenericRepository<CourseMaterial> _materialRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IR2StorageService _r2;
+    private readonly ICacheService _cache;
 
     public ModuleService(
         IGenericRepository<Module> moduleRepository,
@@ -22,7 +24,8 @@ public class ModuleService : IModuleService
         IGenericRepository<Lesson> lessonRepository,
         IGenericRepository<CourseMaterial> materialRepository,
         IUnitOfWork unitOfWork,
-        IR2StorageService r2)
+        IR2StorageService r2,
+        ICacheService? cache = null)
     {
         _moduleRepository = moduleRepository;
         _courseRepository = courseRepository;
@@ -30,6 +33,7 @@ public class ModuleService : IModuleService
         _materialRepository = materialRepository;
         _unitOfWork = unitOfWork;
         _r2 = r2;
+        _cache = cache ?? NullCacheService.Instance;
     }
 
     private ModuleDto MapToDto(Module module)
@@ -97,26 +101,129 @@ public class ModuleService : IModuleService
         return null;
     }
 
-    public async Task<List<ModuleDto>> GetModulesByCourseIdAsync(int courseId)
+    private ModuleDto MapProjectionToDto(ModuleProjection module)
     {
-        var modules = await _moduleRepository.GetQueryable()
-            .Include(m => m.Lessons)
-                .ThenInclude(l => l.CourseMaterials)
-            .Where(m => m.CourseId == courseId)
-            .OrderBy(m => m.OrderIndex)
-            .ToListAsync();
+        var lessons = module.Lessons
+            .OrderBy(l => l.OrderIndex)
+            .Select(l =>
+            {
+                var r2Key = FindR2VideoObjectKey(l.Materials);
+                return new LessonDto
+                {
+                    LessonId = l.LessonId,
+                    CourseId = l.CourseId,
+                    ModuleId = l.ModuleId,
+                    Title = l.Title,
+                    Description = l.Description,
+                    LessonType = l.LessonType,
+                    OrderIndex = l.OrderIndex,
+                    DurationMinutes = l.DurationMinutes,
+                    IsPreview = l.IsPreview,
+                    Status = l.Status,
+                    CreatedAt = l.CreatedAt,
+                    VideoUrl = r2Key is not null ? null : GetExternalVideoUrl(l.Materials),
+                    HasVideo = r2Key is not null,
+                    RequiresPlaybackUrl = r2Key is not null
+                };
+            })
+            .ToList();
 
-        return modules.Select(MapToDto).ToList();
+        return new ModuleDto
+        {
+            ModuleId = module.ModuleId,
+            CourseId = module.CourseId,
+            Title = module.Title,
+            Description = module.Description,
+            OrderIndex = module.OrderIndex,
+            CreatedAt = module.CreatedAt,
+            UpdatedAt = module.UpdatedAt,
+            LessonsCount = lessons.Count,
+            TotalDurationMinutes = lessons.Sum(l => l.DurationMinutes),
+            Lessons = lessons
+        };
     }
 
-    public async Task<ModuleDto?> GetModuleByIdAsync(int moduleId)
+    private static IQueryable<ModuleProjection> ProjectModules(IQueryable<Module> query)
     {
-        var module = await _moduleRepository.GetQueryable()
-            .Include(m => m.Lessons)
-                .ThenInclude(l => l.CourseMaterials)
-            .FirstOrDefaultAsync(m => m.ModuleId == moduleId);
+        return query
+            .AsNoTracking()
+            .Select(m => new ModuleProjection
+            {
+                ModuleId = m.ModuleId,
+                CourseId = m.CourseId,
+                Title = m.Title,
+                Description = m.Description,
+                OrderIndex = m.OrderIndex,
+                CreatedAt = m.CreatedAt,
+                UpdatedAt = m.UpdatedAt,
+                Lessons = m.Lessons
+                    .OrderBy(l => l.OrderIndex)
+                    .Select(l => new LessonProjection
+                    {
+                        LessonId = l.LessonId,
+                        CourseId = l.CourseId,
+                        ModuleId = l.ModuleId,
+                        Title = l.Title,
+                        Description = l.Description,
+                        LessonType = l.LessonType,
+                        OrderIndex = l.OrderIndex,
+                        DurationMinutes = l.DurationMinutes,
+                        IsPreview = l.IsPreview,
+                        Status = l.Status,
+                        CreatedAt = l.CreatedAt,
+                        Materials = l.CourseMaterials
+                            .Select(cm => new CourseMaterial
+                            {
+                                MaterialType = cm.MaterialType,
+                                FileUrl = cm.FileUrl,
+                                ObjectKey = cm.ObjectKey
+                            })
+                            .ToList()
+                    })
+                    .ToList()
+            });
+    }
 
-        return MapToDto(module);
+    public Task<List<ModuleDto>> GetModulesByCourseIdAsync(int courseId)
+    {
+        return _cache.GetOrCreateAsync(
+            CacheKeys.ModulesByCourse(courseId),
+            async () =>
+            {
+                var modules = await ProjectModules(
+                        _moduleRepository.GetQueryable()
+                            .Where(m => m.CourseId == courseId)
+                            .OrderBy(m => m.OrderIndex))
+                    .ToListAsync();
+
+                return modules.Select(MapProjectionToDto).ToList();
+            },
+            CacheKeys.ShortTtl);
+    }
+
+    public Task<ModuleDto?> GetModuleByIdAsync(int moduleId)
+    {
+        return _cache.GetOrCreateAsync(
+            CacheKeys.ModuleById(moduleId),
+            async () =>
+            {
+                var module = await ProjectModules(
+                        _moduleRepository.GetQueryable()
+                            .Where(m => m.ModuleId == moduleId))
+                    .FirstOrDefaultAsync();
+
+                return module is null ? null : MapProjectionToDto(module);
+            },
+            CacheKeys.ShortTtl);
+    }
+
+    private void InvalidateModuleCache(int courseId, int? moduleId = null)
+    {
+        _cache.Remove(CacheKeys.ModulesByCourse(courseId));
+        if (moduleId.HasValue)
+        {
+            _cache.Remove(CacheKeys.ModuleById(moduleId.Value));
+        }
     }
 
     public async Task<ModuleDto?> CreateModuleAsync(int courseId, int instructorId, CreateModuleRequest request)
@@ -136,6 +243,7 @@ public class ModuleService : IModuleService
 
         await _moduleRepository.AddAsync(module);
         await _unitOfWork.SaveChangesAsync();
+        InvalidateModuleCache(courseId, module.ModuleId);
 
         return MapToDto(module);
     }
@@ -144,13 +252,9 @@ public class ModuleService : IModuleService
     {
         var module = await _moduleRepository.GetQueryable()
             .Include(m => m.Course)
-            .Include(m => m.Lessons)
-                .ThenInclude(l => l.CourseMaterials)
             .FirstOrDefaultAsync(m => m.ModuleId == moduleId);
 
         if (module == null || module.Course == null || module.Course.InstructorId != instructorId) return null;
-
-        if (module == null || module.Course?.InstructorId != instructorId) return null;
 
         module.Title = request.Title.Trim();
         module.Description = request.Description?.Trim();
@@ -159,8 +263,9 @@ public class ModuleService : IModuleService
 
         _moduleRepository.Update(module);
         await _unitOfWork.SaveChangesAsync();
+        InvalidateModuleCache(module.CourseId, module.ModuleId);
 
-        return MapToDto(module);
+        return await GetModuleByIdAsync(moduleId);
     }
 
     public async Task<bool> DeleteModuleAsync(int moduleId, int instructorId)
@@ -180,6 +285,7 @@ public class ModuleService : IModuleService
 
         _moduleRepository.Remove(module);
         await _unitOfWork.SaveChangesAsync();
+        InvalidateModuleCache(module.CourseId, module.ModuleId);
         return true;
     }
 
@@ -250,7 +356,36 @@ public class ModuleService : IModuleService
             createdModules.Add(module);
         }
 
+        InvalidateModuleCache(courseId);
         return await GetModulesByCourseIdAsync(courseId);
+    }
+
+    private sealed class ModuleProjection
+    {
+        public int ModuleId { get; init; }
+        public int CourseId { get; init; }
+        public string Title { get; init; } = string.Empty;
+        public string? Description { get; init; }
+        public int OrderIndex { get; init; }
+        public DateTime CreatedAt { get; init; }
+        public DateTime UpdatedAt { get; init; }
+        public List<LessonProjection> Lessons { get; init; } = new();
+    }
+
+    private sealed class LessonProjection
+    {
+        public int LessonId { get; init; }
+        public int CourseId { get; init; }
+        public int? ModuleId { get; init; }
+        public string Title { get; init; } = string.Empty;
+        public string? Description { get; init; }
+        public Core.Enums.LessonType? LessonType { get; init; }
+        public int OrderIndex { get; init; }
+        public int DurationMinutes { get; init; }
+        public bool IsPreview { get; init; }
+        public Core.Enums.LessonStatus Status { get; init; }
+        public DateTime CreatedAt { get; init; }
+        public List<CourseMaterial> Materials { get; init; } = new();
     }
 }
 

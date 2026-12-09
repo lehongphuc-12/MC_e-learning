@@ -46,7 +46,7 @@ public sealed class PaymentReconciliationWorker(IServiceScopeFactory scopes, ILo
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex) { logger.LogError(ex, "Payment reconciliation batch failed"); }
-            try { await Task.Delay(TimeSpan.FromSeconds(60), stoppingToken); }
+            try { await Task.Delay(TimeSpan.FromMinutes(3), stoppingToken); }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
         }
     }
