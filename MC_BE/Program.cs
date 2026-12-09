@@ -582,7 +582,7 @@ using (var scope = app.Services.CreateScope())
 
         if (!context.DailyTrafficStats.Any())
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
             var sampleVisits = new[] { 9, 11, 16, 15, 24, 31, 19 };
             var sampleUniques = new[] { 7, 8, 12, 11, 18, 23, 14 };
             var seedRows = new List<DailyTrafficStat>(7);
