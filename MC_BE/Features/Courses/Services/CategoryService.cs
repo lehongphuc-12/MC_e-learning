@@ -3,6 +3,8 @@ using MC_BE.Core.Enums;
 using MC_BE.Features.Courses.DTOs;
 using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Shared.Repositories.Interfaces;
+using MC_BE.Shared.Services;
+using MC_BE.Shared.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace MC_BE.Features.Courses.Services;
@@ -11,47 +13,55 @@ public class CategoryService : ICategoryService
 {
     private readonly IGenericRepository<Category> _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICacheService _cache;
 
     public CategoryService(
         IGenericRepository<Category> categoryRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ICacheService? cache = null)
     {
         _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
+        _cache = cache ?? NullCacheService.Instance;
     }
 
-    public async Task<List<CategoryDto>> GetAllCategoriesAsync()
+    public Task<List<CategoryDto>> GetAllCategoriesAsync()
     {
-        return await _categoryRepository.GetQueryable()
-            .Where(c => c.Status == CategoryStatus.ACTIVE)
-            .OrderBy(c => c.CategoryName)
-            .Select(c => new CategoryDto
-            {
-                CategoryId = c.CategoryId,
-                CategoryName = c.CategoryName,
-                Description = c.Description,
-                Status = c.Status.ToString(),
-                CoursesCount = c.Courses.Count,
-            })
-            .ToListAsync();
+        return _cache.GetOrCreateAsync(
+            CacheKeys.CategoriesActiveAll,
+            async () => await _categoryRepository.GetQueryable()
+                .AsNoTracking()
+                .Where(c => c.Status == CategoryStatus.ACTIVE)
+                .OrderBy(c => c.CategoryName)
+                .Select(c => new CategoryDto
+                {
+                    CategoryId = c.CategoryId,
+                    CategoryName = c.CategoryName,
+                    Description = c.Description,
+                    Status = c.Status.ToString(),
+                    CoursesCount = c.Courses.Count,
+                })
+                .ToListAsync(),
+            CacheKeys.LongTtl);
     }
 
-    public async Task<CategoryDto?> GetCategoryByIdAsync(int categoryId)
+    public Task<CategoryDto?> GetCategoryByIdAsync(int categoryId)
     {
-        var cat = await _categoryRepository.GetQueryable()
-            .Include(c => c.Courses)
-            .FirstOrDefaultAsync(c => c.CategoryId == categoryId);
-
-        if (cat is null) return null;
-
-        return new CategoryDto
-        {
-            CategoryId   = cat.CategoryId,
-            CategoryName = cat.CategoryName,
-            Description  = cat.Description,
-            Status       = cat.Status.ToString(),
-            CoursesCount = cat.Courses.Count,
-        };
+        return _cache.GetOrCreateAsync(
+            CacheKeys.CategoryById(categoryId),
+            async () => await _categoryRepository.GetQueryable()
+                .AsNoTracking()
+                .Where(c => c.CategoryId == categoryId)
+                .Select(c => new CategoryDto
+                {
+                    CategoryId = c.CategoryId,
+                    CategoryName = c.CategoryName,
+                    Description = c.Description,
+                    Status = c.Status.ToString(),
+                    CoursesCount = c.Courses.Count,
+                })
+                .FirstOrDefaultAsync(),
+            CacheKeys.MediumTtl);
     }
 
     public async Task<List<CategoryDto>> GetAdminCategoriesAsync()
@@ -84,6 +94,7 @@ public class CategoryService : ICategoryService
 
         await _categoryRepository.AddAsync(entity);
         await _unitOfWork.SaveChangesAsync();
+        _cache.RemoveByPrefix(CacheKeys.CategoriesPrefix);
 
         return new CategoryDto
         {
@@ -113,6 +124,7 @@ public class CategoryService : ICategoryService
 
         _categoryRepository.Update(category);
         await _unitOfWork.SaveChangesAsync();
+        _cache.RemoveByPrefix(CacheKeys.CategoriesPrefix);
 
         return new CategoryDto
         {
@@ -144,6 +156,7 @@ public class CategoryService : ICategoryService
         }
 
         await _unitOfWork.SaveChangesAsync();
+        _cache.RemoveByPrefix(CacheKeys.CategoriesPrefix);
         return true;
     }
 
@@ -155,6 +168,7 @@ public class CategoryService : ICategoryService
         category.Status = category.Status == CategoryStatus.ACTIVE ? CategoryStatus.INACTIVE : CategoryStatus.ACTIVE;
         _categoryRepository.Update(category);
         await _unitOfWork.SaveChangesAsync();
+        _cache.RemoveByPrefix(CacheKeys.CategoriesPrefix);
         return true;
     }
 }

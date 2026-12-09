@@ -2,6 +2,7 @@ using MC_BE.Core.Entities;
 using MC_BE.Features.Courses.DTOs;
 using MC_BE.Features.Courses.Services.Interfaces;
 using MC_BE.Shared.Repositories.Interfaces;
+using MC_BE.Shared.Services;
 using MC_BE.Shared.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,7 @@ public class ModuleService : IModuleService
     private readonly IGenericRepository<CourseMaterial> _materialRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IR2StorageService _r2;
+    private readonly ICacheService _cache;
 
     public ModuleService(
         IGenericRepository<Module> moduleRepository,
@@ -22,7 +24,8 @@ public class ModuleService : IModuleService
         IGenericRepository<Lesson> lessonRepository,
         IGenericRepository<CourseMaterial> materialRepository,
         IUnitOfWork unitOfWork,
-        IR2StorageService r2)
+        IR2StorageService r2,
+        ICacheService? cache = null)
     {
         _moduleRepository = moduleRepository;
         _courseRepository = courseRepository;
@@ -30,6 +33,7 @@ public class ModuleService : IModuleService
         _materialRepository = materialRepository;
         _unitOfWork = unitOfWork;
         _r2 = r2;
+        _cache = cache ?? NullCacheService.Instance;
     }
 
     private ModuleDto MapToDto(Module module)
@@ -180,25 +184,46 @@ public class ModuleService : IModuleService
             });
     }
 
-    public async Task<List<ModuleDto>> GetModulesByCourseIdAsync(int courseId)
+    public Task<List<ModuleDto>> GetModulesByCourseIdAsync(int courseId)
     {
-        var modules = await ProjectModules(
-                _moduleRepository.GetQueryable()
-                    .Where(m => m.CourseId == courseId)
-                    .OrderBy(m => m.OrderIndex))
-            .ToListAsync();
+        return _cache.GetOrCreateAsync(
+            CacheKeys.ModulesByCourse(courseId),
+            async () =>
+            {
+                var modules = await ProjectModules(
+                        _moduleRepository.GetQueryable()
+                            .Where(m => m.CourseId == courseId)
+                            .OrderBy(m => m.OrderIndex))
+                    .ToListAsync();
 
-        return modules.Select(MapProjectionToDto).ToList();
+                return modules.Select(MapProjectionToDto).ToList();
+            },
+            CacheKeys.ShortTtl);
     }
 
-    public async Task<ModuleDto?> GetModuleByIdAsync(int moduleId)
+    public Task<ModuleDto?> GetModuleByIdAsync(int moduleId)
     {
-        var module = await ProjectModules(
-                _moduleRepository.GetQueryable()
-                    .Where(m => m.ModuleId == moduleId))
-            .FirstOrDefaultAsync();
+        return _cache.GetOrCreateAsync(
+            CacheKeys.ModuleById(moduleId),
+            async () =>
+            {
+                var module = await ProjectModules(
+                        _moduleRepository.GetQueryable()
+                            .Where(m => m.ModuleId == moduleId))
+                    .FirstOrDefaultAsync();
 
-        return module is null ? null : MapProjectionToDto(module);
+                return module is null ? null : MapProjectionToDto(module);
+            },
+            CacheKeys.ShortTtl);
+    }
+
+    private void InvalidateModuleCache(int courseId, int? moduleId = null)
+    {
+        _cache.Remove(CacheKeys.ModulesByCourse(courseId));
+        if (moduleId.HasValue)
+        {
+            _cache.Remove(CacheKeys.ModuleById(moduleId.Value));
+        }
     }
 
     public async Task<ModuleDto?> CreateModuleAsync(int courseId, int instructorId, CreateModuleRequest request)
@@ -218,6 +243,7 @@ public class ModuleService : IModuleService
 
         await _moduleRepository.AddAsync(module);
         await _unitOfWork.SaveChangesAsync();
+        InvalidateModuleCache(courseId, module.ModuleId);
 
         return MapToDto(module);
     }
@@ -237,6 +263,7 @@ public class ModuleService : IModuleService
 
         _moduleRepository.Update(module);
         await _unitOfWork.SaveChangesAsync();
+        InvalidateModuleCache(module.CourseId, module.ModuleId);
 
         return await GetModuleByIdAsync(moduleId);
     }
@@ -258,6 +285,7 @@ public class ModuleService : IModuleService
 
         _moduleRepository.Remove(module);
         await _unitOfWork.SaveChangesAsync();
+        InvalidateModuleCache(module.CourseId, module.ModuleId);
         return true;
     }
 
@@ -328,6 +356,7 @@ public class ModuleService : IModuleService
             createdModules.Add(module);
         }
 
+        InvalidateModuleCache(courseId);
         return await GetModulesByCourseIdAsync(courseId);
     }
 

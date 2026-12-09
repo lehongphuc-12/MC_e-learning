@@ -160,6 +160,12 @@ builder.Services.AddRateLimiter(rateLimiterOptions =>
 });
 
 // ============================================================
+// CACHING (IMemoryCache + ICacheService)
+// ============================================================
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+
+// ============================================================
 // REPOSITORY / UNIT OF WORK
 // ============================================================
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
