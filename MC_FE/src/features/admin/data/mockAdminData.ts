@@ -21,6 +21,17 @@ export const initialAdminStats: AdminStats = {
   pendingCourseApprovals: 0,
   pendingPayoutsCount: 0,
   pendingPayoutsAmount: 0,
+  coursesByCategory: [],
+  topCourses: [],
+  kpiTrends: {
+    revenue7Days: [0, 0, 0, 0, 0, 0, 0],
+    enrollments7Days: [0, 0, 0, 0, 0, 0, 0],
+  },
+  trafficStats: {
+    totalVisits: 0,
+    todayVisits: 0,
+    dailyTraffic: [],
+  },
 };
 
 export const mockRevenueChartData: RevenueDataPoint[] = [];
