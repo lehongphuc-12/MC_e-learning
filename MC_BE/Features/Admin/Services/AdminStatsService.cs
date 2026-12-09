@@ -24,7 +24,7 @@ public class AdminStatsService : IAdminStatsService
         _context = context;
     }
 
-    public async Task<AdminStatsDto> GetDashboardStatsAsync()
+    public async Task<AdminStatsDto> GetDashboardStatsAsync(DateOnly? trafficEndDate = null)
     {
         var totalUsers = await _context.Users.CountAsync();
 
@@ -72,6 +72,130 @@ public class AdminStatsService : IAdminStatsService
         var currentCourses = await _context.Courses.CountAsync(c => c.CreatedAt >= monthStart);
         var previousCourses = await _context.Courses.CountAsync(c => c.CreatedAt >= previousStart && c.CreatedAt < monthStart);
 
+        // Phân bổ khóa học theo danh mục
+        var coursesWithCategory = await _context.Courses
+            .AsNoTracking()
+            .Select(c => new
+            {
+                CategoryId = c.CategoryId ?? 0,
+                CategoryName = c.Category != null ? c.Category.CategoryName : "Chưa phân loại"
+            })
+            .ToListAsync();
+
+        var coursesByCategory = coursesWithCategory
+            .GroupBy(x => new { x.CategoryId, x.CategoryName })
+            .Select(g => new CourseCategoryStatDto
+            {
+                CategoryId = g.Key.CategoryId,
+                CategoryName = g.Key.CategoryName,
+                CourseCount = g.Count()
+            })
+            .OrderByDescending(x => x.CourseCount)
+            .ThenBy(x => x.CategoryName)
+            .ToList();
+
+        // Top 5 khóa học theo lượt đăng ký & doanh thu
+        var courseSummaries = await _context.Courses
+            .AsNoTracking()
+            .Select(c => new
+            {
+                c.CourseId,
+                c.Title,
+                InstructorName = c.Instructor != null ? c.Instructor.FullName : "Giảng viên"
+            })
+            .ToListAsync();
+
+        var enrollmentCountsByCourse = await _context.Enrollments
+            .AsNoTracking()
+            .Where(e => e.EnrolledAt.HasValue || e.Status == "ACTIVE" || e.Status == "COMPLETED")
+            .GroupBy(e => e.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count);
+
+        var revenueByCourse = await _context.PaymentItems
+            .AsNoTracking()
+            .Where(pi => pi.Payment.Status == "SUCCESS")
+            .GroupBy(pi => pi.CourseId)
+            .Select(g => new { CourseId = g.Key, Revenue = g.Sum(pi => pi.Amount) })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Revenue);
+
+        var topCourses = courseSummaries
+            .Select(c => new TopCourseStatDto
+            {
+                CourseId = c.CourseId,
+                Title = c.Title,
+                InstructorName = c.InstructorName,
+                EnrollmentCount = enrollmentCountsByCourse.GetValueOrDefault(c.CourseId, 0),
+                Revenue = revenueByCourse.GetValueOrDefault(c.CourseId, 0m)
+            })
+            .OrderByDescending(c => c.EnrollmentCount)
+            .ThenByDescending(c => c.Revenue)
+            .ThenBy(c => c.CourseId)
+            .Take(5)
+            .ToList();
+
+        // Xu hướng 7 ngày gần nhất cho sparkline KPI
+        var todayUtc = DateTime.UtcNow.Date;
+        var sevenDaysStart = todayUtc.AddDays(-6);
+
+        var recentEnrollmentDates = await _context.Enrollments
+            .AsNoTracking()
+            .Where(e => e.CreatedAt >= sevenDaysStart)
+            .Select(e => e.CreatedAt)
+            .ToListAsync();
+
+        var revenue7Days = new List<decimal>(7);
+        var enrollments7Days = new List<int>(7);
+
+        for (int offset = 0; offset < 7; offset++)
+        {
+            var day = sevenDaysStart.AddDays(offset);
+            var nextDay = day.AddDays(1);
+
+            revenue7Days.Add(
+                successfulPayments
+                    .Where(p => p.CreatedAt >= day && p.CreatedAt < nextDay)
+                    .Sum(p => p.Amount));
+
+            enrollments7Days.Add(
+                recentEnrollmentDates.Count(dt => dt >= day && dt < nextDay));
+        }
+
+        // Thống kê lượng truy cập nền tảng (theo tuần Thứ 2 -> Chủ Nhật & tổng toàn thời gian)
+        var todayDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        var daysSinceMonday = ((int)todayDate.DayOfWeek + 6) % 7;
+        var currentWeekSunday = todayDate.AddDays(6 - daysSinceMonday);
+        var trafficEnd = trafficEndDate ?? currentWeekSunday;
+        var trafficStartDate = trafficEnd.AddDays(-6);
+
+        var totalVisits = await _context.DailyTrafficStats
+            .AsNoTracking()
+            .SumAsync(t => (int?)t.VisitCount) ?? 0;
+
+        var todayVisits = await _context.DailyTrafficStats
+            .AsNoTracking()
+            .Where(t => t.Date == todayDate)
+            .Select(t => (int?)t.VisitCount)
+            .FirstOrDefaultAsync() ?? 0;
+
+        var recentTrafficRows = await _context.DailyTrafficStats
+            .AsNoTracking()
+            .Where(t => t.Date >= trafficStartDate && t.Date <= trafficEnd)
+            .ToDictionaryAsync(t => t.Date, t => t.VisitCount);
+
+        var dailyTraffic = new List<DailyTrafficPointDto>(7);
+
+        for (int offset = 0; offset < 7; offset++)
+        {
+            var d = trafficStartDate.AddDays(offset);
+            dailyTraffic.Add(new DailyTrafficPointDto
+            {
+                Date = d.ToString("dd/MM"),
+                FullDate = d.ToString("dd/MM/yyyy"),
+                Visits = recentTrafficRows.GetValueOrDefault(d, 0)
+            });
+        }
+
         return new AdminStatsDto
         {
             TotalRevenue = totalRevenue,
@@ -84,7 +208,20 @@ public class AdminStatsService : IAdminStatsService
             CoursesGrowth = Growth(currentCourses, previousCourses),
             PendingCourseApprovals = pendingCourseApprovals,
             PendingPayoutsCount = 0,
-            PendingPayoutsAmount = 0
+            PendingPayoutsAmount = 0,
+            CoursesByCategory = coursesByCategory,
+            TopCourses = topCourses,
+            KpiTrends = new KpiTrendsDto
+            {
+                Revenue7Days = revenue7Days,
+                Enrollments7Days = enrollments7Days
+            },
+            TrafficStats = new TrafficStatsDto
+            {
+                TotalVisits = totalVisits,
+                TodayVisits = todayVisits,
+                DailyTraffic = dailyTraffic
+            }
         };
     }
 
