@@ -29,6 +29,7 @@ public class SmartMcDbContext : DbContext
 
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AdminActivityLog> AdminActivityLogs => Set<AdminActivityLog>();
+    public DbSet<DailyTrafficStat> DailyTrafficStats => Set<DailyTrafficStat>();
     public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
     public DbSet<SupportRequestMessage> SupportRequestMessages => Set<SupportRequestMessage>();
     public DbSet<Role> Roles { get; set; } = null!;

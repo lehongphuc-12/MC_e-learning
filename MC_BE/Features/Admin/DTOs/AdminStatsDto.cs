@@ -16,6 +16,46 @@ public class AdminStatsDto
     public int PendingCourseApprovals { get; set; }
     public int PendingPayoutsCount { get; set; }
     public decimal PendingPayoutsAmount { get; set; }
+    public List<CourseCategoryStatDto> CoursesByCategory { get; set; } = new();
+    public List<TopCourseStatDto> TopCourses { get; set; } = new();
+    public KpiTrendsDto KpiTrends { get; set; } = new();
+    public TrafficStatsDto TrafficStats { get; set; } = new();
+}
+
+public class TrafficStatsDto
+{
+    public int TotalVisits { get; set; }
+    public int TodayVisits { get; set; }
+    public List<DailyTrafficPointDto> DailyTraffic { get; set; } = new();
+}
+
+public class DailyTrafficPointDto
+{
+    public string Date { get; set; } = string.Empty;
+    public string FullDate { get; set; } = string.Empty;
+    public int Visits { get; set; }
+}
+
+public class CourseCategoryStatDto
+{
+    public int CategoryId { get; set; }
+    public string CategoryName { get; set; } = string.Empty;
+    public int CourseCount { get; set; }
+}
+
+public class TopCourseStatDto
+{
+    public int CourseId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string InstructorName { get; set; } = string.Empty;
+    public int EnrollmentCount { get; set; }
+    public decimal Revenue { get; set; }
+}
+
+public class KpiTrendsDto
+{
+    public List<decimal> Revenue7Days { get; set; } = new();
+    public List<int> Enrollments7Days { get; set; } = new();
 }
 
 public class RevenueDataPointDto

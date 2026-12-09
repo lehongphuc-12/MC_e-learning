@@ -43,11 +43,11 @@ public class AdminController : ControllerBase
     // ============================================================
 
     [HttpGet("stats")]
-    public async Task<ActionResult<ApiResponse<AdminStatsDto>>> GetDashboardStats()
+    public async Task<ActionResult<ApiResponse<AdminStatsDto>>> GetDashboardStats([FromQuery] DateOnly? trafficEndDate = null)
     {
         try
         {
-            var stats = await _adminStatsService.GetDashboardStatsAsync();
+            var stats = await _adminStatsService.GetDashboardStatsAsync(trafficEndDate);
             return Ok(ApiResponse<AdminStatsDto>.SuccessResponse(stats, "Lấy dữ liệu thống kê Admin thành công."));
         }
         catch (Exception ex)
