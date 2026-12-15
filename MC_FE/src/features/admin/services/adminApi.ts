@@ -94,9 +94,10 @@ export const adminApi = {
     return response.data?.message ?? response.message ?? (approve ? 'Đã xử lý yêu cầu xóa.' : 'Đã từ chối yêu cầu.');
   },
 
-  async getDashboardStats(): Promise<AdminStats> {
+  async getDashboardStats(trafficEndDate?: string): Promise<AdminStats> {
     try {
-      const res = await request<{ success: boolean; data: any }>('/admin/stats');
+      const url = `/admin/stats${trafficEndDate ? `?trafficEndDate=${encodeURIComponent(trafficEndDate)}` : ''}`;
+      const res = await request<{ success: boolean; data: any }>(url);
       if (res && res.success && res.data) {
         return {
           totalRevenue: Number(res.data.totalRevenue) || 0,
@@ -110,22 +111,45 @@ export const adminApi = {
           pendingCourseApprovals: Number(res.data.pendingCourseApprovals) || 0,
           pendingPayoutsCount: Number(res.data.pendingPayoutsCount) || 0,
           pendingPayoutsAmount: Number(res.data.pendingPayoutsAmount) || 0,
+          coursesByCategory: Array.isArray(res.data.coursesByCategory)
+            ? res.data.coursesByCategory.map((c: any) => ({
+                categoryId: Number(c.categoryId) || 0,
+                categoryName: String(c.categoryName || 'Chưa phân loại'),
+                courseCount: Number(c.courseCount) || 0,
+              }))
+            : [],
+          topCourses: Array.isArray(res.data.topCourses)
+            ? res.data.topCourses.map((c: any) => ({
+                courseId: Number(c.courseId) || 0,
+                title: String(c.title || ''),
+                instructorName: String(c.instructorName || 'Giảng viên'),
+                enrollmentCount: Number(c.enrollmentCount) || 0,
+                revenue: Number(c.revenue) || 0,
+              }))
+            : [],
+          kpiTrends: {
+            revenue7Days: Array.isArray(res.data.kpiTrends?.revenue7Days)
+              ? res.data.kpiTrends.revenue7Days.map((v: any) => Number(v) || 0)
+              : [0, 0, 0, 0, 0, 0, 0],
+            enrollments7Days: Array.isArray(res.data.kpiTrends?.enrollments7Days)
+              ? res.data.kpiTrends.enrollments7Days.map((v: any) => Number(v) || 0)
+              : [0, 0, 0, 0, 0, 0, 0],
+          },
+          trafficStats: {
+            totalVisits: Number(res.data.trafficStats?.totalVisits) || 0,
+            todayVisits: Number(res.data.trafficStats?.todayVisits) || 0,
+            dailyTraffic: Array.isArray(res.data.trafficStats?.dailyTraffic)
+              ? res.data.trafficStats.dailyTraffic.map((d: any) => ({
+                  date: String(d.date || ''),
+                  fullDate: d.fullDate ? String(d.fullDate) : undefined,
+                  visits: Number(d.visits) || 0,
+                }))
+              : [],
+          },
         };
       }
     } catch (_) {}
-    return {
-      totalRevenue: 0,
-      revenueGrowth: 0,
-      totalUsers: 0,
-      usersGrowth: 0,
-      activeStudents: 0,
-      totalInstructors: 0,
-      totalCourses: 0,
-      coursesGrowth: 0,
-      pendingCourseApprovals: 0,
-      pendingPayoutsCount: 0,
-      pendingPayoutsAmount: 0,
-    };
+    return { ...emptyAdminStats };
   },
 
   async getRevenueChart(year?: number): Promise<RevenueDataPoint[]> {
