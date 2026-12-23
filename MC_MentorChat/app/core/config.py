@@ -19,7 +19,7 @@ def _parse_list(raw: str) -> List[str]:
 class Settings:
     # --- LLM Provider Selection ---
     # "aiportalapi" (Claude-Opus-4.5) | "gemini" (Google Gemini) | "hybrid" (thử aiportalapi, fallback gemini)
-    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "aiportalapi").lower()
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini").lower()
 
     # --- 1. AI Portal (OpenAI-compatible, e.g. Claude-Opus-4.5) ---
     PORTAL_BASE_URL: str = os.getenv("PORTAL_BASE_URL", "https://aiportalapi.stu-platform.live/jpe")
@@ -43,7 +43,7 @@ class Settings:
             ]
         )
     )
-    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     GEMINI_FALLBACK_MODELS: List[str] = [
         m.strip()
         for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash,gemini-2.0-flash,gemini-flash-latest").split(",")
